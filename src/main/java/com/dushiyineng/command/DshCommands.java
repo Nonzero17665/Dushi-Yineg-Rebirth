@@ -75,6 +75,7 @@ public final class DshCommands {
 	public static void register() {
 		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> register(dispatcher));
 		ServerTickEvents.END_SERVER_TICK.register(DshCommands::tickProbes);
+		ServerTickEvents.END_SERVER_TICK.register(GuardSelfTest::tick);
 	}
 
 	private static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
@@ -86,6 +87,7 @@ public final class DshCommands {
 				.then(Commands.literal("skills").executes(DshCommands::listSkills))
 				.then(Commands.literal("selftest")
 						.executes(ctx -> selftest(ctx, SELFTEST_DISTANCE, false))
+						.then(Commands.literal("guard").executes(DshCommands::guardTest))
 						.then(Commands.argument("distance", DoubleArgumentType.doubleArg(1.0, 24.0))
 								.executes(ctx -> selftest(ctx, DoubleArgumentType.getDouble(ctx, "distance"), false))
 								.then(Commands.literal("chain")
@@ -144,6 +146,15 @@ public final class DshCommands {
 		Dushiyineng.LOGGER.info("[selftest] 已布置 起手={} 距离={} 连段={} 起手tick={}",
 				started ? "成功" : "失败", distance, chain, server.getTickCount());
 		return started ? 1 : 0;
+	}
+
+	private static int guardTest(CommandContext<CommandSourceStack> ctx) {
+		CommandSourceStack source = ctx.getSource();
+		ServerLevel level = source.getLevel();
+		BlockPos base = BlockPos.containing(source.getPosition());
+		int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, base.getX(), base.getZ());
+		Vec3 origin = new Vec3(base.getX() + 0.5, surface, base.getZ() + 0.5);
+		return GuardSelfTest.start(level, origin);
 	}
 
 	private static void tickProbes(MinecraftServer server) {

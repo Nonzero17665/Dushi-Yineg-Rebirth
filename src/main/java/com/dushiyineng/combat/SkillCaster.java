@@ -78,6 +78,8 @@ public final class SkillCaster {
 		if (state.onCooldown(level.getGameTime())) {
 			return false;
 		}
+		// 起手即放下防御：一手举盾一手出拳会让三态判定失去意义。
+		GuardController.stop(caster);
 		startSegment(level, caster, state, id);
 		return true;
 	}

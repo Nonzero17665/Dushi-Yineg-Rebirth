@@ -1,5 +1,6 @@
 package com.dushiyineng;
 
+import com.dushiyineng.combat.GuardController;
 import com.dushiyineng.combat.SkillCaster;
 import com.dushiyineng.command.DshCommands;
 import com.dushiyineng.core.DshAttachments;
@@ -40,9 +41,25 @@ public final class Dushiyineng implements ModInitializer {
 			server.execute(() -> SkillCaster.cast(player.serverLevel(), player, payload.skill()));
 		});
 
+		ServerPlayNetworking.registerGlobalReceiver(DshNetworking.GuardPayload.TYPE, (payload, context) -> {
+			ServerPlayer player = context.player();
+			MinecraftServer server = player.getServer();
+			if (server == null) {
+				return;
+			}
+			server.execute(() -> {
+				if (payload.active()) {
+					GuardController.start(player.serverLevel(), player);
+				} else {
+					GuardController.stop(player);
+				}
+			});
+		});
+
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			for (ServerLevel level : server.getAllLevels()) {
 				SkillCaster.tickLevel(level);
+				GuardController.tick(level);
 			}
 		});
 

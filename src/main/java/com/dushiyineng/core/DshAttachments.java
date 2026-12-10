@@ -27,6 +27,14 @@ public final class DshAttachments {
 	private DshAttachments() {
 	}
 
+	/** 防御状态：体力与破防截止。体力落盘，防御姿态本身不落盘。 */
+	public static final AttachmentType<com.dushiyineng.combat.GuardState> GUARD = AttachmentRegistry.create(
+			ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "guard"),
+			builder -> builder
+					.persistent(com.dushiyineng.combat.GuardState.CODEC)
+					.initializer(com.dushiyineng.combat.GuardState::new)
+					.copyOnDeath());
+
 	public static void init() {
 		// 类加载即完成注册。
 	}

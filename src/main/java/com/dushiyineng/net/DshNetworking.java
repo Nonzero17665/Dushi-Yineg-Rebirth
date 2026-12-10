@@ -21,6 +21,22 @@ public final class DshNetworking {
 		PayloadTypeRegistry.playS2C().register(SkillStartPayload.TYPE, SkillStartPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(SkillEndPayload.TYPE, SkillEndPayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(SkillCastPayload.TYPE, SkillCastPayload.CODEC);
+		PayloadTypeRegistry.playC2S().register(GuardPayload.TYPE, GuardPayload.CODEC);
+	}
+
+	/** 客户端告知防御键的按下与松开。服务端只认这个意图，不接受"我在防御"的自述。 */
+	public record GuardPayload(boolean active) implements CustomPacketPayload {
+		public static final Type<GuardPayload> TYPE =
+				new Type<>(ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "guard"));
+
+		public static final StreamCodec<RegistryFriendlyByteBuf, GuardPayload> CODEC = StreamCodec.of(
+				(buf, payload) -> buf.writeBoolean(payload.active()),
+				buf -> new GuardPayload(buf.readBoolean()));
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
 	}
 
 	/** 客户端请求施展一个技能。服务端只当作"意图"，能否起手由服务端裁定。 */

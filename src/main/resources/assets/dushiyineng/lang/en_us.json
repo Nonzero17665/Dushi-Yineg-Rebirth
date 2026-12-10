@@ -1,5 +1,6 @@
 {
 	"key.categories.dushiyineng": "Urban Aberrant",
 	"key.dushiyineng.cast": "Cast Skill",
-	"death.attack.skill_impact": "%1$s was struck down by %2$s"
+	"death.attack.skill_impact": "%1$s was struck down by %2$s",
+	"key.dushiyineng.guard": "Guard"
 }

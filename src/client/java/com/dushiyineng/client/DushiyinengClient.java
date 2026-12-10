@@ -27,6 +27,20 @@ public final class DushiyinengClient implements ClientModInitializer {
 			GLFW.GLFW_KEY_R,
 			"key.categories.dushiyineng"));
 
+	/**
+	 * 防御键。按住生效。
+	 *
+	 * <p>没有做成"空手右键"：空手右键在服务端不产生持续的使用状态，服务器无从判断何时松手，
+	 * 完美防御的 20 tick 窗口就无从计算；而且会跟放方块、其他模组的右键交互打架。
+	 */
+	private static final KeyMapping GUARD = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+			"key.dushiyineng.guard",
+			InputConstants.Type.KEYSYM,
+			GLFW.GLFW_KEY_V,
+			"key.categories.dushiyineng"));
+
+	private boolean guardHeld;
+
 	@Override
 	public void onInitializeClient() {
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
@@ -34,6 +48,12 @@ public final class DushiyinengClient implements ClientModInitializer {
 				if (client.player != null) {
 					ClientPlayNetworking.send(new DshNetworking.SkillCastPayload(SkillIds.BASIC_STRIKE));
 				}
+			}
+
+			boolean held = client.player != null && GUARD.isDown();
+			if (held != guardHeld) {
+				guardHeld = held;
+				ClientPlayNetworking.send(new DshNetworking.GuardPayload(held));
 			}
 		});
 	}
