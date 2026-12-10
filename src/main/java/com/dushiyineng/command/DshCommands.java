@@ -2,6 +2,7 @@ package com.dushiyineng.command;
 
 import com.dushiyineng.Dushiyineng;
 import com.dushiyineng.combat.CombatState;
+import com.dushiyineng.combat.EnergyPool;
 import com.dushiyineng.combat.SkillCaster;
 import com.dushiyineng.core.DshAttachments;
 import com.dushiyineng.core.SkillIds;
@@ -85,9 +86,11 @@ public final class DshCommands {
 						.then(Commands.argument("skill", StringArgumentType.string())
 								.executes(DshCommands::cast)))
 				.then(Commands.literal("skills").executes(DshCommands::listSkills))
+				.then(Commands.literal("energy").executes(DshCommands::energyQuery))
 				.then(Commands.literal("selftest")
 						.executes(ctx -> selftest(ctx, SELFTEST_DISTANCE, false))
 						.then(Commands.literal("guard").executes(DshCommands::guardTest))
+						.then(Commands.literal("energy").executes(DshCommands::energyTest))
 						.then(Commands.argument("distance", DoubleArgumentType.doubleArg(1.0, 24.0))
 								.executes(ctx -> selftest(ctx, DoubleArgumentType.getDouble(ctx, "distance"), false))
 								.then(Commands.literal("chain")
@@ -155,6 +158,50 @@ public final class DshCommands {
 		int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, base.getX(), base.getZ());
 		Vec3 origin = new Vec3(base.getX() + 0.5, surface, base.getZ() + 0.5);
 		return GuardSelfTest.start(level, origin);
+	}
+
+	private static int energyQuery(CommandContext<CommandSourceStack> ctx) {
+		ServerPlayer player;
+		try {
+			player = ctx.getSource().getPlayerOrException();
+		} catch (Exception e) {
+			ctx.getSource().sendFailure(Component.literal("该命令需要以玩家身份执行"));
+			return 0;
+		}
+		EnergyPool pool = player.getAttachedOrCreate(DshAttachments.ENERGY);
+		ctx.getSource().sendSuccess(
+				() -> Component.literal(String.format("能量 %.1f / %.1f", pool.current(), pool.max())), false);
+		return (int) pool.current();
+	}
+
+	/** 能量不足时必须拒绝起手，而不是欠费施法。这是唯一可自动化的验证点。 */
+	private static int energyTest(CommandContext<CommandSourceStack> ctx) {
+		CommandSourceStack source = ctx.getSource();
+		ServerLevel level = source.getLevel();
+		BlockPos base = BlockPos.containing(source.getPosition());
+		int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, base.getX(), base.getZ());
+		Vec3 origin = new Vec3(base.getX() + 0.5, surface, base.getZ() + 0.5);
+
+		Mob caster = spawn(level, EntityType.ZOMBIE, origin);
+		if (caster == null) {
+			source.sendFailure(Component.literal("实体生成失败"));
+			return 0;
+		}
+		EnergyPool pool = caster.getAttachedOrCreate(DshAttachments.ENERGY);
+
+		pool.setCurrent(5.0F);
+		boolean poor = SkillCaster.cast(level, caster, SkillIds.BASIC_STRIKE);
+		float poorLeft = pool.current();
+
+		pool.setCurrent(100.0F);
+		boolean rich = SkillCaster.cast(level, caster, SkillIds.BASIC_STRIKE);
+		float richLeft = pool.current();
+
+		Dushiyineng.LOGGER.info(
+				"[energytest] 能量5起手={} 余量={} | 能量100起手={} 余量={}（技能消耗=8）",
+				poor, poorLeft, rich, richLeft);
+		caster.discard();
+		return rich && !poor ? 1 : 0;
 	}
 
 	private static void tickProbes(MinecraftServer server) {

@@ -1,5 +1,6 @@
 package com.dushiyineng;
 
+import com.dushiyineng.combat.EnergyPool;
 import com.dushiyineng.combat.GuardController;
 import com.dushiyineng.combat.SkillCaster;
 import com.dushiyineng.command.DshCommands;
@@ -59,7 +60,7 @@ public final class Dushiyineng implements ModInitializer {
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			for (ServerLevel level : server.getAllLevels()) {
 				SkillCaster.tickLevel(level);
-				GuardController.tick(level);
+				EnergyPool.tickLevel(level);
 			}
 		});
 

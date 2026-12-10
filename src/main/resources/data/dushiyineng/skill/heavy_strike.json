@@ -6,5 +6,6 @@
 	"range": 8.0,
 	"angle": 120.0,
 	"damage": 7.0,
+	"cost": 14.0,
 	"next": "dushiyineng:combo_finish"
 }

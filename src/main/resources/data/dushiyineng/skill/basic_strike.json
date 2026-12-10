@@ -6,5 +6,6 @@
 	"range": 8.0,
 	"angle": 90.0,
 	"damage": 4.0,
+	"cost": 8.0,
 	"next": "dushiyineng:heavy_strike"
 }

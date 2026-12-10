@@ -25,6 +25,7 @@ public record SkillType(
 		double range,
 		double angle,
 		double damage,
+		double cost,
 		@Nullable ResourceLocation animation,
 		@Nullable ResourceLocation next
 ) {
@@ -36,12 +37,13 @@ public record SkillType(
 			Codec.doubleRange(0.5, 16.0).optionalFieldOf("range", 3.0).forGetter(SkillType::range),
 			Codec.doubleRange(1.0, 360.0).optionalFieldOf("angle", 90.0).forGetter(SkillType::angle),
 			Codec.doubleRange(0.0, 200.0).optionalFieldOf("damage", 2.0).forGetter(SkillType::damage),
+			Codec.doubleRange(0.0, 100.0).optionalFieldOf("cost", 0.0).forGetter(SkillType::cost),
 			ResourceLocation.CODEC.optionalFieldOf("animation")
 					.forGetter(s -> Optional.ofNullable(s.animation())),
 			ResourceLocation.CODEC.optionalFieldOf("next")
 					.forGetter(s -> Optional.ofNullable(s.next()))
-	).apply(instance, (windup, impact, recovery, shape, range, angle, damage, animation, next) ->
-			new SkillType(windup, impact, recovery, shape, range, angle, damage,
+	).apply(instance, (windup, impact, recovery, shape, range, angle, damage, cost, animation, next) ->
+			new SkillType(windup, impact, recovery, shape, range, angle, damage, cost,
 					animation.orElse(null), next.orElse(null))));
 
 	public SkillType {

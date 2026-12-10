@@ -85,6 +85,7 @@ public final class GuardController {
 		}
 
 		GuardState guard = target.getAttachedOrCreate(DshAttachments.GUARD);
+		EnergyPool energy = target.getAttachedOrCreate(DshAttachments.ENERGY);
 		long now = level.getGameTime();
 		if (guard.isBroken(now)) {
 			GUARDING.remove(target.getUUID());
@@ -94,8 +95,8 @@ public final class GuardController {
 		boolean perfect = now - startTick <= PERFECT_WINDOW_TICKS;
 		float cost = amount * STAMINA_PER_DAMAGE;
 
-		if (!perfect && guard.stamina() < cost) {
-			// 体力打空：破防，本次伤害全额进账，并且一段时间内不能再防。
+		if (!perfect && !energy.has(cost)) {
+			// 能量打空：破防，本次伤害全额进账，并且一段时间内不能再防。
 			guard.breakUntil(now + BREAK_TICKS);
 			GUARDING.remove(target.getUUID());
 			feedback(level, target, true);
@@ -103,26 +104,10 @@ public final class GuardController {
 		}
 
 		if (!perfect) {
-			guard.consume(cost);
+			energy.spend(cost, now);
 		}
 		feedback(level, target, false);
 		return perfect ? amount * PERFECT_FACTOR : amount * GUARD_FACTOR;
-	}
-
-	/** 每 tick 恢复体力。只在防御者身上跑，没有防御者时开销为零。 */
-	public static void tick(ServerLevel level) {
-		if (GUARDING.isEmpty()) {
-			return;
-		}
-		for (var player : level.players()) {
-			GuardState guard = player.getAttached(DshAttachments.GUARD);
-			if (guard == null) {
-				continue;
-			}
-			if (isGuarding(player)) {
-				guard.regenerate();
-			}
-		}
 	}
 
 	/** 格挡反馈：火花 + 闷响。没有面板，也不该有。 */

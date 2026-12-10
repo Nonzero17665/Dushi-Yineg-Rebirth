@@ -27,6 +27,14 @@ public final class DshAttachments {
 	private DshAttachments() {
 	}
 
+	/** 通用能量池。全项目只有这一条，本源共用，防御与出手共用。 */
+	public static final AttachmentType<com.dushiyineng.combat.EnergyPool> ENERGY = AttachmentRegistry.create(
+			ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "energy"),
+			builder -> builder
+					.persistent(com.dushiyineng.combat.EnergyPool.CODEC)
+					.initializer(com.dushiyineng.combat.EnergyPool::new)
+					.copyOnDeath());
+
 	/** 防御状态：体力与破防截止。体力落盘，防御姿态本身不落盘。 */
 	public static final AttachmentType<com.dushiyineng.combat.GuardState> GUARD = AttachmentRegistry.create(
 			ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "guard"),

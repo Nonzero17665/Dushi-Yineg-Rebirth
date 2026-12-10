@@ -67,6 +67,7 @@ public final class SkillCaster {
 				// 末段：收招期间不接受任何接续。
 				return false;
 			} else if (current.inCancelWindow(state.tick())) {
+				QUEUED.remove(caster.getUUID());
 				startSegment(level, caster, state, current.next());
 				return true;
 			} else {
@@ -78,22 +79,31 @@ public final class SkillCaster {
 		if (state.onCooldown(level.getGameTime())) {
 			return false;
 		}
+		EnergyPool energy = caster.getAttachedOrCreate(DshAttachments.ENERGY);
+		if (!energy.has((float) type.cost())) {
+			// 能量不足：拒绝起手，而不是欠费施法。
+			return false;
+		}
 		// 起手即放下防御：一手举盾一手出拳会让三态判定失去意义。
 		GuardController.stop(caster);
-		startSegment(level, caster, state, id);
-		return true;
+		return startSegment(level, caster, state, id);
 	}
 
-	/** 起手或接续一段。冷却按段重置，所以三段打完才开始算整条链的冷却。 */
-	private static void startSegment(ServerLevel level, LivingEntity caster, CombatState state, ResourceLocation id) {
+	/** 起手或接续一段。扣费在这里做，链式接续与独立起手走同一条扣费路径。 */
+	private static boolean startSegment(ServerLevel level, LivingEntity caster, CombatState state, ResourceLocation id) {
 		SkillType type = SkillTable.get().get(id);
 		if (type == null) {
-			return;
+			return false;
+		}
+		EnergyPool energy = caster.getAttachedOrCreate(DshAttachments.ENERGY);
+		if (!energy.spend((float) type.cost(), level.getGameTime())) {
+			return false;
 		}
 		state.start(id);
 		state.setCooldownUntil(level.getGameTime() + type.total() + COOLDOWN_AFTER_TICKS);
 		ACTIVE.put(caster.getUUID(), caster);
 		broadcast(level, caster, new DshNetworking.SkillStartPayload(caster.getId(), id, type.total()));
+		return true;
 	}
 
 	/** 硬控打断：立即结束，不进入收招。 */
