@@ -1,0 +1,107 @@
+plugins {
+	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
+}
+
+repositories {
+	// Loom 已自动加入 Minecraft 与依赖所需的仓库；仅在此追加第三方模组仓库。
+}
+
+loom {
+	splitEnvironmentSourceSets()
+
+	mods {
+		"dushiyineng" {
+			sourceSet sourceSets.main
+			sourceSet sourceSets.client
+		}
+	}
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	mappings loom.officialMojangMappings()
+	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+}
+
+processResources {
+	def version = project.version
+	inputs.property "version", version
+
+	filesMatching("fabric.mod.json") {
+		expand "version": version
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 21
+	it.options.encoding = 'UTF-8'
+}
+
+java {
+	withSourcesJar()
+	sourceCompatibility = JavaVersion.VERSION_21
+	targetCompatibility = JavaVersion.VERSION_21
+}
+
+// ---------------------------------------------------------------------------
+// 零 UI 边界静态检查
+// 设计约束：等级变化、事件发现、情报获取一律不得通过面板/弹窗/音效/动作栏提示
+// 直达玩家，只能经由环境化反馈。这条边界靠构建期扫描守住，不靠自觉。
+// ---------------------------------------------------------------------------
+abstract class NoUiLintTask extends DefaultTask {
+	@InputFiles
+	abstract ConfigurableFileCollection getSources()
+
+	@OutputFile
+	abstract RegularFileProperty getReportFile()
+
+	private static final List<String> FORBIDDEN = [
+		'net/minecraft/client/gui/screen/',
+		'net.minecraft.client.gui.screen.',
+		'HudRenderCallback',
+		'net/minecraft/client/toast/',
+		'net.minecraft.client.toast.',
+		'PlayerListHud',
+	]
+
+	@TaskAction
+	void lint() {
+		List<String> hits = []
+		getSources().files.each { root ->
+			if (!root.exists()) {
+				return
+			}
+			root.eachFileRecurse { f ->
+				if (!f.name.endsWith('.java')) {
+					return
+				}
+				String rel = root.toPath().relativize(f.toPath()).toString().replace('\\', '/')
+				int lineNo = 0
+				f.eachLine { line ->
+					lineNo++
+					for (String token : FORBIDDEN) {
+						if (line.contains(token)) {
+							hits.add("${rel}:${lineNo} -> ${token} | ${line.trim()}")
+						}
+					}
+				}
+			}
+		}
+		File out = getReportFile().get().asFile
+		out.parentFile.mkdirs()
+		out.text = hits.isEmpty() ? 'no-ui-lint: OK' : hits.join(System.lineSeparator())
+		if (!hits.isEmpty()) {
+			throw new GradleException("no-ui-lint 发现 ${hits.size()} 处越界：\n" + hits.join('\n'))
+		}
+	}
+}
+
+tasks.register('noUiLint', NoUiLintTask) {
+	sources.from(files(sourceSets.main.java.srcDirs, sourceSets.client.java.srcDirs))
+	reportFile.set(layout.buildDirectory.file('reports/no-ui-lint.txt'))
+}
+
+tasks.named('check') {
+	dependsOn 'noUiLint'
+}
