@@ -35,14 +35,13 @@ public final class CombatStateMachine {
 
 		if (phase == SkillPhase.IMPACT) {
 			behavior.onImpactTick(level, caster, target, tick - type.windup());
-		} else if (phase == SkillPhase.RECOVERY && tick == type.windup() + type.impactWindow()) {
-			behavior.onEnd(level, caster, false);
 		}
 
 		state.advance();
 
 		if (state.tick() >= type.total()) {
 			state.stop();
+			behavior.onEnd(level, caster, false);
 		}
 	}
 

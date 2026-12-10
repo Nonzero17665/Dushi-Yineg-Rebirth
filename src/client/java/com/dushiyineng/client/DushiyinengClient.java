@@ -1,14 +1,40 @@
 package com.dushiyineng.client;
 
+import com.dushiyineng.core.SkillIds;
+import com.dushiyineng.net.DshNetworking;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.KeyMapping;
+import org.lwjgl.glfw.GLFW;
 
 /**
  * 客户端入口。
  *
- * <p>客户端只做渲染与动画回放，不持有任何权威状态，也不得新增任何信息面板。
+ * <p>客户端只发"我想放这个技能"，不发命中、不发伤害。能不能放、打没打中，全由服务端说了算。
+ * 也不注册任何信息面板 —— 技能的代价与冷却只能从动作、音色、受击表现里读出来。
  */
 public final class DushiyinengClient implements ClientModInitializer {
+	/**
+	 * S1 的临时绑定：一个键对应一个技能。S2 换成技能槽位后这里只剩发送逻辑，
+	 * 按钮本身保留。
+	 */
+	private static final KeyMapping CAST = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+			"key.dushiyineng.cast",
+			InputConstants.Type.KEYSYM,
+			GLFW.GLFW_KEY_R,
+			"key.categories.dushiyineng"));
+
 	@Override
 	public void onInitializeClient() {
+		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+			while (CAST.consumeClick()) {
+				if (client.player != null) {
+					ClientPlayNetworking.send(new DshNetworking.SkillCastPayload(SkillIds.BASIC_STRIKE));
+				}
+			}
+		});
 	}
 }

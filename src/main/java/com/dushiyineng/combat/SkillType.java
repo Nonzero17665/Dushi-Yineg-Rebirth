@@ -2,28 +2,43 @@ package com.dushiyineng.combat;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import java.util.Optional;
+import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.Nullable;
 
 /**
- * 一个技能的时间骨架。只描述时序，不含伤害数值，也不含名字。
+ * 一个技能的全部定义。数据包驱动，改 JSON 不需要重编译。
  *
- * <p>id 由数据包里的文件路径决定（{@code data/<命名空间>/dushiyineng/skill/<id>.json}），
- * 不写在 JSON 里 —— 避免"文件名"和"内部 id"两个真相来源。
+ * <p>id 由数据包文件路径决定（{@code data/<命名空间>/skill/<id>.json}），不写在 JSON 里。
  *
- * <p>时序单位是 tick（20 tick = 1 秒）。基线：轻击 0.7s（14 tick）、中技 1.1s（22 tick）、
- * 大招 1.8s（36 tick）；命中帧落在起手段的 55%–70%。
+ * <p>时序单位是 tick（20 tick = 1 秒）。命中帧由 windup 决定，动画片段只是表现——
+ * 两者通过 {@code animation} 字段关联，但判定不依赖动画是否已加载。
  *
- * <p>刻意不包含任何"战力"字段：五类本源各自结算，不存在统一的强度标量。
+ * <p>刻意不含任何"战力"字段：同一个技能可以被多类本源学会，但每类本源用自己的计量扣费，
+ * 换算是不存在的。
  */
 public record SkillType(
 		int windup,
 		int impactWindow,
-		int recovery
+		int recovery,
+		SkillShape shape,
+		double range,
+		double angle,
+		double damage,
+		@Nullable ResourceLocation animation
 ) {
 	public static final Codec<SkillType> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 			Codec.intRange(0, 100).fieldOf("windup").forGetter(SkillType::windup),
 			Codec.intRange(1, 100).fieldOf("impact_window").forGetter(SkillType::impactWindow),
-			Codec.intRange(0, 100).fieldOf("recovery").forGetter(SkillType::recovery)
-	).apply(instance, SkillType::new));
+			Codec.intRange(0, 100).fieldOf("recovery").forGetter(SkillType::recovery),
+			SkillShape.CODEC.optionalFieldOf("shape", SkillShape.FORWARD_BOX).forGetter(SkillType::shape),
+			Codec.doubleRange(0.5, 16.0).optionalFieldOf("range", 3.0).forGetter(SkillType::range),
+			Codec.doubleRange(1.0, 360.0).optionalFieldOf("angle", 90.0).forGetter(SkillType::angle),
+			Codec.doubleRange(0.0, 200.0).optionalFieldOf("damage", 2.0).forGetter(SkillType::damage),
+			ResourceLocation.CODEC.optionalFieldOf("animation")
+					.forGetter(s -> Optional.ofNullable(s.animation()))
+	).apply(instance, (windup, impact, recovery, shape, range, angle, damage, animation) ->
+			new SkillType(windup, impact, recovery, shape, range, angle, damage, animation.orElse(null))));
 
 	public SkillType {
 		if (windup + impactWindow + recovery <= 0) {
@@ -61,5 +76,10 @@ public record SkillType(
 
 	public boolean inCancelWindow(int tick) {
 		return recovery > 0 && tick >= total() - cancelWindow() && tick < total();
+	}
+
+	/** 是否为旋身类技能（横扫一周）。 */
+	public boolean isSpin() {
+		return angle >= 180.0;
 	}
 }

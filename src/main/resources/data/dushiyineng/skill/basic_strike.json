@@ -1,5 +1,9 @@
 {
 	"windup": 6,
 	"impact_window": 2,
-	"recovery": 6
+	"recovery": 6,
+	"shape": "forward_box",
+	"range": 8.0,
+	"angle": 90.0,
+	"damage": 4.0
 }

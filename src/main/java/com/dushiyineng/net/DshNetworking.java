@@ -20,6 +20,22 @@ public final class DshNetworking {
 	public static void init() {
 		PayloadTypeRegistry.playS2C().register(SkillStartPayload.TYPE, SkillStartPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(SkillEndPayload.TYPE, SkillEndPayload.CODEC);
+		PayloadTypeRegistry.playC2S().register(SkillCastPayload.TYPE, SkillCastPayload.CODEC);
+	}
+
+	/** 客户端请求施展一个技能。服务端只当作"意图"，能否起手由服务端裁定。 */
+	public record SkillCastPayload(ResourceLocation skill) implements CustomPacketPayload {
+		public static final Type<SkillCastPayload> TYPE =
+				new Type<>(ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "skill_cast"));
+
+		public static final StreamCodec<RegistryFriendlyByteBuf, SkillCastPayload> CODEC = StreamCodec.of(
+				(buf, payload) -> buf.writeResourceLocation(payload.skill()),
+				buf -> new SkillCastPayload(buf.readResourceLocation()));
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
 	}
 
 	/** 开始一段技能动作。 */

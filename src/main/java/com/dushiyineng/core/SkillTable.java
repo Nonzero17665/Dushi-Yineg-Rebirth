@@ -9,6 +9,7 @@ import com.mojang.logging.LogUtils;
 import com.mojang.serialization.JsonOps;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 import net.fabricmc.fabric.api.resource.IdentifiableResourceReloadListener;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
 import net.minecraft.resources.ResourceLocation;
@@ -80,6 +81,11 @@ public final class SkillTable extends SimpleJsonResourceReloadListener implement
 
 	public int size() {
 		return skills.size();
+	}
+
+	/** 全部技能 id。仅供开发者命令与调试使用，不下发客户端。 */
+	public Set<ResourceLocation> ids() {
+		return skills.keySet();
 	}
 
 	@Override
