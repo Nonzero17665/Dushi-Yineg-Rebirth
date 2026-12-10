@@ -10,8 +10,12 @@ import net.minecraft.resources.ResourceLocation;
  * 依赖世界状态的静态初始化。
  */
 public final class SkillIds {
-	/** S1 唯一的近身技能。S2 起会由技能槽位取代。 */
+	/** 三段连击的入口（轻击）。同一个键连按即可接出下一段。 */
 	public static final ResourceLocation BASIC_STRIKE = id("basic_strike");
+	/** 第二段：重击。 */
+	public static final ResourceLocation HEAVY_STRIKE = id("heavy_strike");
+	/** 第三段：终结技。 */
+	public static final ResourceLocation COMBO_FINISH = id("combo_finish");
 
 	private SkillIds() {
 	}

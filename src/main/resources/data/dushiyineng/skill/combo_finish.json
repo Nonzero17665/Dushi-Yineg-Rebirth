@@ -1,0 +1,9 @@
+{
+	"windup": 9,
+	"impact_window": 2,
+	"recovery": 6,
+	"shape": "horizontal_plane",
+	"range": 8.0,
+	"angle": 180.0,
+	"damage": 10.0
+}

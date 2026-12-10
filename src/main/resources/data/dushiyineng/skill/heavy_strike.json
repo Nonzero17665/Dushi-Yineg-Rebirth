@@ -1,0 +1,10 @@
+{
+	"windup": 3,
+	"impact_window": 3,
+	"recovery": 8,
+	"shape": "forward_box",
+	"range": 8.0,
+	"angle": 120.0,
+	"damage": 7.0,
+	"next": "dushiyineng:combo_finish"
+}

@@ -32,13 +32,25 @@ public final class SkillCaster {
 	/** 正在施法的实体。只放活跃者，空表即零开销。 */
 	private static final Map<UUID, LivingEntity> ACTIVE = new ConcurrentHashMap<>();
 
+	/** 提前按下的接续意图。玩家在起手/命中段就按下，到取消窗口自动接上。 */
+	private static final Map<UUID, Queued> QUEUED = new ConcurrentHashMap<>();
+
+	/** 输入缓冲有效期。太短则按键在取消窗口前过期，太长则松手后还会接出一段。 */
+	private static final int BUFFER_TICKS = 16;
+
+	private record Queued(ResourceLocation skill, long deadline) {
+	}
+
 	private SkillCaster() {
 	}
 
 	/**
-	 * 起手。
+	 * 起手或接续。
 	 *
-	 * @return 是否成功起手；失败原因由调用方决定怎么处理（S1 只记日志）
+	 * <p>同一个键打完三段：段与段之间用 {@code next} 串起来，接续只发生在收招末段的取消窗口。
+	 * 窗口之前按下的输入进缓冲，到窗口自动生效 —— 这是"连打能接上"而不需要卡帧的原因。
+	 *
+	 * @return 是否被接受（起手、接续、或已记录缓冲意图）
 	 */
 	public static boolean cast(ServerLevel level, LivingEntity caster, ResourceLocation id) {
 		SkillType type = SkillTable.get().get(id);
@@ -46,22 +58,40 @@ public final class SkillCaster {
 			return false;
 		}
 		CombatState state = caster.getAttachedOrCreate(DshAttachments.COMBAT);
+
 		if (!state.isIdle()) {
-			if (!ACTIVE.containsKey(caster.getUUID())) {
-				// 存档里残留的施法状态（上次关闭服务器时中断）：直接清掉，否则永远无法再起手。
+			SkillType current = SkillTable.get().get(state.skillId());
+			if (current == null) {
 				state.stop();
-			} else {
+			} else if (current.next() == null) {
+				// 末段：收招期间不接受任何接续。
 				return false;
+			} else if (current.inCancelWindow(state.tick())) {
+				startSegment(level, caster, state, current.next());
+				return true;
+			} else {
+				QUEUED.put(caster.getUUID(), new Queued(current.next(), level.getGameTime() + BUFFER_TICKS));
+				return true;
 			}
 		}
+
 		if (state.onCooldown(level.getGameTime())) {
 			return false;
+		}
+		startSegment(level, caster, state, id);
+		return true;
+	}
+
+	/** 起手或接续一段。冷却按段重置，所以三段打完才开始算整条链的冷却。 */
+	private static void startSegment(ServerLevel level, LivingEntity caster, CombatState state, ResourceLocation id) {
+		SkillType type = SkillTable.get().get(id);
+		if (type == null) {
+			return;
 		}
 		state.start(id);
 		state.setCooldownUntil(level.getGameTime() + type.total() + COOLDOWN_AFTER_TICKS);
 		ACTIVE.put(caster.getUUID(), caster);
 		broadcast(level, caster, new DshNetworking.SkillStartPayload(caster.getId(), id, type.total()));
-		return true;
 	}
 
 	/** 硬控打断：立即结束，不进入收招。 */
@@ -72,6 +102,7 @@ public final class SkillCaster {
 		}
 		state.interrupt();
 		ACTIVE.remove(caster.getUUID());
+		QUEUED.remove(caster.getUUID());
 		broadcast(level, caster, new DshNetworking.SkillEndPayload(caster.getId(), true));
 	}
 
@@ -107,11 +138,26 @@ public final class SkillCaster {
 		if (type == null) {
 			// 数据包被改坏、技能被删：安全退出，不留下卡死状态。
 			state.stop();
+			ACTIVE.remove(caster.getUUID());
+			QUEUED.remove(caster.getUUID());
 			broadcast(level, caster, new DshNetworking.SkillEndPayload(caster.getId(), true));
 			return;
 		}
 		CombatStateMachine.tick(level, caster, null, state, type, new ImpactBehavior(type));
+
+		if (!state.isIdle() && type.next() != null && type.inCancelWindow(state.tick())) {
+			Queued queued = QUEUED.get(caster.getUUID());
+			if (queued != null
+					&& queued.skill().equals(type.next())
+					&& level.getGameTime() <= queued.deadline()) {
+				QUEUED.remove(caster.getUUID());
+				startSegment(level, caster, state, queued.skill());
+				return;
+			}
+		}
+
 		if (state.isIdle()) {
+			QUEUED.remove(caster.getUUID());
 			broadcast(level, caster, new DshNetworking.SkillEndPayload(caster.getId(), false));
 		}
 	}

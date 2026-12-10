@@ -27,6 +27,13 @@ public final class SkillHitbox {
 		Vec3 up = right.cross(forward).normalize();
 
 		double range = type.range();
+		Vec3 origin = caster.getEyePosition().add(0.0, -0.2, 0.0);
+
+		// 旋身（≥180°）本质是绕身的环，用薄盒会把 8 格外的目标全部漏掉，所以单独走半径判定。
+		if (type.isSpin()) {
+			return radialTargets(level, caster, origin, range, Math.max(0.5, range * 0.5));
+		}
+
 		double hx;
 		double hy;
 		double hz;
@@ -54,12 +61,6 @@ public final class SkillHitbox {
 			default -> throw new IllegalStateException("未知形状: " + type.shape());
 		}
 
-		if (type.isSpin()) {
-			hx = Math.max(hx, range);
-			offset = 0.0;
-		}
-
-		Vec3 origin = caster.getEyePosition().add(0.0, -0.2, 0.0);
 		Vec3 center = origin.add(forward.scale(offset));
 
 		double radius = Math.sqrt(hx * hx + hy * hy + hz * hz) + offset;
@@ -80,9 +81,33 @@ public final class SkillHitbox {
 		return hit;
 	}
 
+	/** 绕身环判定：水平距离不超过射程，高差在允许范围内。用于 180° 以上的横扫。 */
+	private static List<LivingEntity> radialTargets(ServerLevel level, LivingEntity caster, Vec3 origin,
+			double range, double halfHeight) {
+		AABB broad = new AABB(
+				origin.x - range, origin.y - halfHeight, origin.z - range,
+				origin.x + range, origin.y + halfHeight, origin.z + range);
+		List<LivingEntity> hit = new ArrayList<>();
+		for (LivingEntity candidate : level.getEntitiesOfClass(LivingEntity.class, broad, e -> e != caster && e.isAlive())) {
+			double dx = candidate.getX() - origin.x;
+			double dz = candidate.getZ() - origin.z;
+			if (dx * dx + dz * dz > range * range) {
+				continue;
+			}
+			double centerY = candidate.getY() + candidate.getBbHeight() * 0.5;
+			if (Math.abs(centerY - origin.y) > halfHeight) {
+				continue;
+			}
+			if (!hasLineOfSight(level, caster, candidate)) {
+				continue;
+			}
+			hit.add(candidate);
+		}
+		return hit;
+	}
+
 	private static boolean overlaps(AABB box, Vec3 center, Vec3 right, Vec3 up, Vec3 forward,
-			double hx, double hy, double hz) {
-		for (Vec3 point : samplePoints(box)) {
+			double hx, double hy, double hz) {		for (Vec3 point : samplePoints(box)) {
 			Vec3 d = point.subtract(center);
 			if (Math.abs(d.dot(right)) <= hx
 					&& Math.abs(d.dot(up)) <= hy
