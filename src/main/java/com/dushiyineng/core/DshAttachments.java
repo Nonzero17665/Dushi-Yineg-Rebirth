@@ -27,6 +27,14 @@ public final class DshAttachments {
 	private DshAttachments() {
 	}
 
+	/** 身体数据：体魄 / 反应 / 负荷。只影响位移、衔接与能量上限。 */
+	public static final AttachmentType<com.dushiyineng.core.ProfileState> PROFILE = AttachmentRegistry.create(
+			ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "profile"),
+			builder -> builder
+					.persistent(com.dushiyineng.core.ProfileState.CODEC)
+					.initializer(com.dushiyineng.core.ProfileState::new)
+					.copyOnDeath());
+
 	/** 技能装载状态：已拥有 / 装填槽 / 当前选中。 */
 	public static final AttachmentType<com.dushiyineng.core.LoadoutState> LOADOUT = AttachmentRegistry.create(
 			ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "loadout"),

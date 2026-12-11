@@ -6,6 +6,7 @@ import com.dushiyineng.client.menu.page.QuestsPage;
 import com.dushiyineng.client.menu.page.SkillsPage;
 import com.dushiyineng.client.menu.page.StatusPage;
 import com.dushiyineng.client.menu.page.TrialsPage;
+import com.dushiyineng.client.state.ClientProfile;
 import java.util.List;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
@@ -99,8 +100,9 @@ public class DshScreen extends Screen {
 			Chrome.tab(graphics, x, TAB_Y, TAB_W, TAB_H, this.pages.get(i).tabLabel(), active);
 		}
 
-		// 战斗态还没有数据源，先只画状态文字，不做成可点击的假按钮。
-		Txt.draw(graphics, "脱战", UI_W - 28, 8, Palette.DIM);
+		// 防御态来自服务端快照，不是本地推测
+		boolean guarding = ClientProfile.guarding();
+		Txt.draw(graphics, guarding ? "防御中" : "脱战", UI_W - 32, 8, guarding ? Palette.BLOOD : Palette.DIM);
 	}
 
 	private void drawColumns(GuiGraphics graphics, int mouseX, int mouseY) {
@@ -135,7 +137,7 @@ public class DshScreen extends Screen {
 		Chrome.rule(graphics, 4, 250, UI_W - 8, 0xFF17171F);
 		graphics.fill(5, 253, 8, 256, Palette.CYAN);
 		Txt.draw(graphics, this.pages.get(this.index).hint(), 12, 252, 0xFF98938A);
-		Txt.draw(graphics, "示意数据", UI_W - 46, 252, Palette.DIM);
+		Txt.draw(graphics, "实时", UI_W - 18, 252, Palette.DIM);
 	}
 
 	@Override

@@ -100,6 +100,14 @@ public final class Dushiyineng implements ModInitializer {
 				SkillCaster.tickLevel(level);
 				EnergyPool.tickLevel(level);
 			}
+			// 每 5 tick 推一份身体数据。能量连续变化，不做增量，省下的复杂度不值得。
+			if (server.getTickCount() % 5 == 0) {
+				for (ServerLevel level : server.getAllLevels()) {
+					for (ServerPlayer player : level.players()) {
+						DshNetworking.sendProfile(player);
+					}
+				}
+			}
 		});
 
 		LOGGER.info("[{}] 世界规则装载", MOD_ID);

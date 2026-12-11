@@ -1,6 +1,8 @@
 package com.dushiyineng.client;
 
 import com.dushiyineng.client.menu.DshScreen;
+import com.dushiyineng.client.state.ClientLoadout;
+import com.dushiyineng.client.state.ClientProfile;
 import com.dushiyineng.net.DshNetworking;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
@@ -53,6 +55,12 @@ public final class DushiyinengClient implements ClientModInitializer {
 
 	@Override
 	public void onInitializeClient() {
+		// 服务端推来的两份快照。网络线程只做解析，落地放到主线程，避免和渲染抢状态。
+		ClientPlayNetworking.registerGlobalReceiver(DshNetworking.LoadoutSyncPayload.TYPE, (payload, context) ->
+				context.client().execute(() -> ClientLoadout.apply(payload)));
+		ClientPlayNetworking.registerGlobalReceiver(DshNetworking.ProfileSyncPayload.TYPE, (payload, context) ->
+				context.client().execute(() -> ClientProfile.apply(payload)));
+
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			while (CAST.consumeClick()) {
 				if (client.player != null) {

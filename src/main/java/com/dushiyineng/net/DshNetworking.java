@@ -1,7 +1,11 @@
 package com.dushiyineng.net;
 
 import com.dushiyineng.Dushiyineng;
+import com.dushiyineng.combat.EnergyPool;
+import com.dushiyineng.combat.GuardController;
+import com.dushiyineng.core.DshAttachments;
 import com.dushiyineng.core.LoadoutState;
+import com.dushiyineng.core.ProfileState;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
@@ -31,12 +35,52 @@ public final class DshNetworking {
 		PayloadTypeRegistry.playC2S().register(SelectSlotPayload.TYPE, SelectSlotPayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(CastActivePayload.TYPE, CastActivePayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(LoadoutSyncPayload.TYPE, LoadoutSyncPayload.CODEC);
+		PayloadTypeRegistry.playS2C().register(ProfileSyncPayload.TYPE, ProfileSyncPayload.CODEC);
 	}
 
 	/** 把整份装载状态推给客户端。面板与轮盘只读这一份。 */
 	public static void sendLoadout(ServerPlayer player, LoadoutState state) {
 		ServerPlayNetworking.send(player,
 				new LoadoutSyncPayload(new ArrayList<>(state.known()), state.slotList(), state.active()));
+	}
+
+	/**
+	 * 推一份身体数据快照。
+	 *
+	 * <p>能量是连续变化的，没有做增量协议 —— 每 5 tick 一份整包，四个玩家也就是每秒八个小包。
+	 * 为了省这点带宽去做脏标记，会把同步逻辑复杂到不值得。
+	 */
+	public static void sendProfile(ServerPlayer player) {
+		EnergyPool energy = player.getAttachedOrCreate(DshAttachments.ENERGY);
+		ProfileState profile = player.getAttachedOrCreate(DshAttachments.PROFILE);
+		ServerPlayNetworking.send(player, new ProfileSyncPayload(
+				energy.current(), energy.max(),
+				profile.physique(), profile.reaction(), profile.load(),
+				GuardController.isGuarding(player)));
+	}
+
+	/** 服务端 → 客户端的身体数据。 */
+	public record ProfileSyncPayload(float energy, float max, int physique, int reaction, int load,
+			boolean guarding) implements CustomPacketPayload {
+		public static final Type<ProfileSyncPayload> TYPE =
+				new Type<>(ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "profile_sync"));
+
+		public static final StreamCodec<RegistryFriendlyByteBuf, ProfileSyncPayload> CODEC = StreamCodec.of(
+				(buf, payload) -> {
+					buf.writeFloat(payload.energy());
+					buf.writeFloat(payload.max());
+					buf.writeVarInt(payload.physique());
+					buf.writeVarInt(payload.reaction());
+					buf.writeVarInt(payload.load());
+					buf.writeBoolean(payload.guarding());
+				},
+				buf -> new ProfileSyncPayload(buf.readFloat(), buf.readFloat(),
+						buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readBoolean()));
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
 	}
 
 	/** 客户端请求把某个技能装到某槽。null 表示清空该槽。 */

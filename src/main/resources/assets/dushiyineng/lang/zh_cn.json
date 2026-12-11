@@ -3,5 +3,8 @@
 	"key.dushiyineng.cast": "施展技能",
 	"death.attack.skill_impact": "%1$s 被打倒了（%2$s）",
 	"key.dushiyineng.guard": "防御",
-	"key.dushiyineng.panel": "档案面板"
+	"key.dushiyineng.panel": "档案面板",
+	"skill.dushiyineng.basic_strike": "轻击",
+	"skill.dushiyineng.heavy_strike": "重击",
+	"skill.dushiyineng.combo_finish": "终结"
 }

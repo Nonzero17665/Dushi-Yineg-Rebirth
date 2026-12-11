@@ -5,18 +5,18 @@ import com.dushiyineng.client.menu.Content;
 import com.dushiyineng.client.menu.Page;
 import com.dushiyineng.client.menu.Palette;
 import com.dushiyineng.client.menu.Txt;
+import com.dushiyineng.client.state.ClientLoadout;
+import com.dushiyineng.client.state.ClientProfile;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * 技能页：左侧已拥有，右侧六个装填槽。
  *
- * <p>E3 只做排版，槽位内容写死在页面里。E4 接 {@code LoadoutSync} 后改为读客户端缓存。
+ * <p>数据来自 {@code loadout_sync}，只包含已拥有的技能。没学过的技能在这里根本不存在 ——
+ * 客户端拿不到完整技能表。
  */
 public class SkillsPage implements Page {
-	private static final String[] KNOWN = {"轻击", "重击", "终结", "侧步", "定身"};
-	private static final String[] SLOT_NAMES = {"轻击", "重击", "终结", null, null, null};
-	private static final String[] SLOT_COSTS = {"−8", "−14", "−22", "", "", ""};
-
 	@Override
 	public String tabLabel() {
 		return "技能";
@@ -41,27 +41,48 @@ public class SkillsPage implements Page {
 			int mouseX, int mouseY) {
 		switch (column) {
 			case 0 -> {
+				if (ClientLoadout.known().isEmpty()) {
+					Txt.draw(graphics, "尚未觉醒。", x, y, Palette.GRAY);
+					Txt.draw(graphics, "学会的技能才会出现在这里。", x, y + 14, Palette.DIM);
+					return;
+				}
 				int cursor = y;
-				for (String name : KNOWN) {
-					Txt.draw(graphics, name, x, cursor, Palette.PAPER);
-					Txt.draw(graphics, "·", x + width - 6, cursor, Palette.BLOOD);
+				for (ResourceLocation id : ClientLoadout.known()) {
+					boolean equipped = isEquipped(id);
+					Txt.draw(graphics, ClientLoadout.name(id), x, cursor,
+							equipped ? Palette.PAPER : 0xFFA8A39A);
+					if (equipped) {
+						Txt.draw(graphics, "·", x + width - 6, cursor, Palette.BLOOD);
+					}
 					Chrome.rule(graphics, x, cursor + 11, width, Palette.LINE);
 					cursor += 14;
 				}
 			}
 			case 1 -> {
 				Content.portrait(graphics, x, y, width, height, "装填", "技 能", "同一技能只占一格", "SKILL");
-				Txt.draw(graphics, "能量 92 / 100", x + 2, y + height - 30, Palette.GRAY);
+				Txt.draw(graphics, String.format("能量 %.0f / %.0f", ClientProfile.energy(), ClientProfile.max()),
+						x + 2, y + height - 30, Palette.GRAY);
 			}
 			default -> {
 				int cursor = y;
-				for (int i = 0; i < SLOT_NAMES.length; i++) {
-					boolean filled = SLOT_NAMES[i] != null;
-					Content.slot(graphics, x, cursor, width, 26, i,
-							filled ? SLOT_NAMES[i] : "空槽", SLOT_COSTS[i], filled);
+				for (int i = 0; i < 6; i++) {
+					boolean filled = ClientLoadout.slot(i) != null;
+					Content.slot(graphics, x, cursor, width, 26, i, ClientLoadout.slotName(i), "", filled);
+					if (i == ClientLoadout.active() && filled) {
+						Chrome.rule(graphics, x, cursor + 26, width, Palette.BLOOD);
+					}
 					cursor += 28;
 				}
 			}
 		}
+	}
+
+	private static boolean isEquipped(ResourceLocation id) {
+		for (int i = 0; i < 6; i++) {
+			if (id.equals(ClientLoadout.slot(i))) {
+				return true;
+			}
+		}
+		return false;
 	}
 }
