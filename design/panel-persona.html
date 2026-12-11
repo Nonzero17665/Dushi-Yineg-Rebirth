@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>都市异能 · 档案面板预演</title>
+<style>
+	:root{
+		--ink:#07070a;
+		--ink-2:#0d0d11;
+		--paper:#f3efe6;
+		--blood:#ff2038;
+		--blood-deep:#b00f22;
+		--cyan:#2fe3c8;
+		--gray:#8c9099;
+		--font-display:"Bahnschrift SemiBold","Arial Black","Microsoft YaHei UI",sans-serif;
+		--font-body:"Microsoft YaHei UI","Segoe UI",sans-serif;
+	}
+	*{box-sizing:border-box;margin:0;padding:0}
+	html,body{height:100%}
+	body{
+		background:var(--ink);
+		color:var(--paper);
+		font-family:var(--font-body);
+		display:flex;align-items:center;justify-content:center;
+		padding:28px;
+		overflow:hidden;
+	}
+
+	/* 全屏噪点 + 暗角：让大色块不至于像纯 CSS 图 */
+	.grain{
+		position:fixed;inset:0;pointer-events:none;z-index:60;
+		opacity:.055;mix-blend-mode:overlay;
+		background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>");
+	}
+	.vignette{
+		position:fixed;inset:0;pointer-events:none;z-index:59;
+		background:radial-gradient(120% 90% at 50% 45%, transparent 40%, rgba(0,0,0,.65) 100%);
+	}
+
+	.frame{
+		position:relative;
+		width:min(1240px,100%);height:min(720px,100%);
+		display:grid;
+		grid-template-rows:auto 1fr auto;
+		isolation:isolate;
+	}
+
+	/* ── 标题条 ── */
+	.head{
+		display:flex;align-items:flex-end;gap:22px;
+		padding:0 0 14px 4px;
+		position:relative;z-index:10;
+	}
+	.mark{display:flex;flex-direction:column;gap:2px}
+	.mark b{
+		font-family:var(--font-display);
+		font-size:30px;letter-spacing:.04em;line-height:1;
+		transform:skewX(-9deg);transform-origin:left bottom;
+		color:var(--paper);
+		text-shadow:3px 3px 0 var(--blood);
+	}
+	.mark span{
+		font-size:10px;letter-spacing:.42em;color:var(--gray);
+		transform:skewX(-9deg);
+	}
+	.head .rule{
+		flex:1;height:2px;background:linear-gradient(90deg,var(--blood) 0%,var(--blood) 18%,#2a2a33 18%,#2a2a33 100%);
+		margin-bottom:4px;
+	}
+	.tabs{display:flex;gap:2px}
+	.tab{
+		font-family:inherit;cursor:pointer;
+		background:transparent;border:0;
+		color:var(--gray);
+		font-size:12px;letter-spacing:.28em;
+		padding:9px 16px 8px;
+		clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);
+		transition:.18s ease;
+	}
+	.tab:hover{color:var(--paper)}
+	.tab.on{background:var(--paper);color:var(--ink);font-weight:700}
+	.lock{
+		font-family:inherit;cursor:pointer;
+		background:transparent;border:1px solid #33333e;
+		color:var(--gray);font-size:11px;letter-spacing:.18em;
+		padding:8px 14px;
+		clip-path:polygon(0 0,100% 0,calc(100% - 8px) 100%,8px 100%);
+		transition:.18s;
+	}
+	.lock[aria-pressed="true"]{
+		background:var(--blood);border-color:var(--blood);color:#fff;
+	}
+
+	/* ── 主舞台 ── */
+	.stage{
+		position:relative;
+		display:grid;grid-template-columns:1fr 1px 360px;
+		gap:0;
+		min-height:0;
+	}
+
+	/* 左侧：斜切大色块 + 剪影 */
+	.left{
+		position:relative;overflow:hidden;
+		clip-path:polygon(0 0,100% 0,calc(100% - 54px) 100%,0 100%);
+		background:
+			linear-gradient(120deg,#101018 0%,#0a0a10 60%,#0a0a10 100%);
+	}
+	.wedge{
+		position:absolute;inset:-8% -12% -8% 38%;
+		background:var(--blood);
+		transform:skewX(-11deg);
+		transform-origin:right;
+		clip-path:polygon(22% 0,100% 0,100% 100%,0 100%);
+		opacity:.92;
+	}
+	.wedge-inner{
+		position:absolute;inset:0;
+		background:repeating-linear-gradient(90deg,rgba(0,0,0,.16) 0 1px,transparent 1px 7px);
+		opacity:.5;
+	}
+	.silhouette{
+		position:absolute;right:4%;bottom:-4%;height:96%;
+		width:auto;filter:drop-shadow(-14px 10px 0 rgba(0,0,0,.55));
+	}
+	.bignum{
+		position:absolute;left:-3%;bottom:-6%;
+		font-family:var(--font-display);font-size:150px;line-height:.8;
+		color:rgba(243,239,230,.06);letter-spacing:-.04em;transform:skewX(-9deg);
+		user-select:none;
+	}
+	.identity{
+		position:absolute;left:34px;top:34px;z-index:3;
+		display:flex;flex-direction:column;gap:9px;
+	}
+	.identity .tag{
+		display:inline-block;width:max-content;
+		background:var(--paper);color:var(--ink);
+		font-size:10px;letter-spacing:.3em;
+		padding:4px 10px 3px;
+		clip-path:polygon(0 0,100% 0,calc(100% - 6px) 100%,0 100%);
+		font-weight:700;
+	}
+	.identity h2{
+		font-family:var(--font-display);
+		font-size:44px;line-height:.98;letter-spacing:.02em;
+		transform:skewX(-9deg);transform-origin:left top;
+		text-shadow:4px 4px 0 rgba(0,0,0,.6);
+	}
+	.identity h2 em{
+		display:block;font-size:15px;letter-spacing:.24em;color:var(--gray);
+		font-style:normal;text-shadow:none;margin-top:8px;
+	}
+	.bars{
+		position:absolute;left:34px;bottom:34px;z-index:3;
+		display:flex;flex-direction:column;gap:11px;width:246px;
+	}
+	.bar{display:grid;grid-template-columns:52px 1fr 30px;align-items:center;gap:10px}
+	.bar .k{font-size:11px;letter-spacing:.18em;color:#c9c4ba}
+	.bar .track{height:5px;background:#1c1c24;position:relative;overflow:hidden}
+	.bar .fill{position:absolute;inset:0;right:auto;background:var(--paper);transform:skewX(-22deg);transform-origin:left}
+	.bar .v{font-family:var(--font-display);font-size:14px;text-align:right;color:var(--gray)}
+
+	/* 能量：斜切条 + 大数字，避开剪影区域 */
+	.energy{
+		position:absolute;left:34px;top:168px;z-index:4;width:286px;
+	}
+	.energy .etop{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}
+	.energy .etop b{
+		font-family:var(--font-display);font-size:46px;line-height:.86;color:var(--paper);
+		letter-spacing:-.02em;transform:skewX(-9deg);transform-origin:left bottom;
+	}
+	.energy .etop span{font-size:10px;letter-spacing:.3em;color:#7a7a86}
+	.energy .etrack{
+		height:9px;background:#1a1a22;position:relative;overflow:hidden;
+		clip-path:polygon(0 0,100% 0,calc(100% - 9px) 100%,0 100%);
+	}
+	.energy .efill{
+		position:absolute;inset:0;right:auto;width:92%;
+		background:linear-gradient(90deg,var(--blood) 0%,var(--blood) 62%,#ff5a6e 100%);
+		transform:skewX(-24deg);transform-origin:left;
+		transition:width .5s cubic-bezier(.2,.9,.3,1);
+	}
+
+	.divider{background:#1e1e26}
+
+	.page{display:flex;flex-direction:column;gap:8px;height:100%;min-height:0}
+	.page[hidden]{display:none}
+
+	/* 体质页 */
+	.bodyrow{
+		display:grid;grid-template-columns:1fr auto;gap:4px 12px;
+		padding:14px 16px 12px;
+		background:#12121a;
+		clip-path:polygon(0 0,100% 0,calc(100% - 16px) 100%,0 100%);
+	}
+	.bodyrow .bk b{font-size:15px;letter-spacing:.1em;color:var(--paper)}
+	.bodyrow .bk span{display:block;font-size:10px;letter-spacing:.16em;color:#5f5f6b;margin-top:3px}
+	.bodyrow .bv{font-family:var(--font-display);font-size:22px;line-height:1;color:var(--paper);text-align:right}
+	.bodyrow .bv span{font-size:10px;color:#5f5f6b;letter-spacing:.1em}
+	.bodyrow .btrack{grid-column:1/-1;height:5px;background:#1f1f29;margin-top:8px;position:relative;overflow:hidden}
+	.bodyrow .bfill{position:absolute;inset:0;right:auto;background:var(--cyan);transform:skewX(-22deg);transform-origin:left}
+	.bodyrow:nth-child(2) .bfill{background:var(--paper)}
+	.bodyrow:nth-child(3) .bfill{background:#ff6b7d}
+	.bodynote{
+		margin-top:auto;padding:16px 18px 4px;border-top:1px solid #1e1e26;
+		font-size:11px;line-height:1.9;letter-spacing:.06em;color:#6d6d78;
+	}
+
+	/* 右侧：斜切槽位列 */
+	.right{
+		position:relative;display:flex;flex-direction:column;
+		padding:6px 6px 0 20px;gap:8px;min-height:0;
+	}
+	.slots{list-style:none;display:flex;flex-direction:column;gap:7px}
+	.strip{
+		position:relative;cursor:pointer;
+		display:grid;grid-template-columns:44px 1fr auto;
+		align-items:center;
+		padding:13px 16px 12px 18px;
+		background:var(--paper);color:var(--ink);
+		clip-path:polygon(0 0,100% 0,calc(100% - 20px) 100%,0 100%);
+		transition:transform .16s cubic-bezier(.2,.9,.3,1), background .16s;
+		transform:translateX(0);
+	}
+	.strip:nth-child(even){transform:translateX(12px)}
+	.strip .idx{
+		font-family:var(--font-display);font-size:22px;line-height:1;color:rgba(0,0,0,.28);
+	}
+	.strip .name{font-size:15px;letter-spacing:.06em;font-weight:700}
+	.strip .cost{
+		font-family:var(--font-display);font-size:12px;color:rgba(0,0,0,.42);
+		letter-spacing:.05em;
+	}
+	.strip.empty{background:#15151c;color:#5a5a66}
+	.strip.empty .name{font-weight:400;letter-spacing:.22em;font-size:12px}
+	.strip:hover{transform:translateX(-10px)}
+	.strip:nth-child(even):hover{transform:translateX(2px)}
+	.strip.on{
+		background:var(--blood);color:#fff;
+		transform:translateX(-24px) scale(1.015);
+		z-index:2;
+		box-shadow:0 12px 30px rgba(255,32,56,.28);
+	}
+	.strip.on .idx{color:rgba(255,255,255,.5)}
+	.strip.on .cost{color:rgba(255,255,255,.72)}
+	.strip.on::after{
+		content:"";position:absolute;right:26px;top:50%;
+		width:0;height:0;transform:translateY(-50%);
+		border-left:11px solid rgba(255,255,255,.9);
+		border-top:7px solid transparent;border-bottom:7px solid transparent;
+	}
+	.strip.empty.on{background:#2a2a34;color:#a8a8b6;box-shadow:none}
+	.strip.empty.on::after{display:none}
+
+	.owned-head{
+		margin-top:auto;padding:14px 18px 6px;
+		display:flex;align-items:baseline;gap:10px;
+		border-top:1px solid #1e1e26;
+	}
+	.owned-head b{font-size:11px;letter-spacing:.3em;color:#c9c4ba}
+	.owned-head span{font-size:10px;color:#5f5f6b;letter-spacing:.1em}
+	.owned{display:flex;flex-wrap:wrap;gap:6px;padding:0 18px 16px}
+	.chip{
+		cursor:pointer;font-family:inherit;
+		background:transparent;border:1px solid #2e2e3a;color:#b9b4aa;
+		font-size:12px;letter-spacing:.08em;padding:7px 12px 6px;
+		clip-path:polygon(0 0,100% 0,calc(100% - 8px) 100%,0 100%);
+		transition:.15s;
+	}
+	.chip:hover{border-color:var(--paper);color:var(--paper);transform:translateY(-2px)}
+	.chip[data-equipped="true"]{border-color:var(--blood);color:var(--blood-deep)}
+	.chip:disabled{opacity:.35;cursor:not-allowed;transform:none}
+
+	/* 底部提示 */
+	.foot{
+		display:flex;align-items:center;gap:14px;
+		padding:12px 2px 0;
+		font-size:11px;letter-spacing:.1em;color:#5f5f6b;
+		border-top:2px solid #17171d;margin-top:10px;
+	}
+	.foot .dot{width:6px;height:6px;background:var(--cyan);transform:rotate(45deg)}
+	.foot .msg{color:#9a958c}
+	.foot .hint{margin-left:auto;color:#44444f}
+
+	/* 战斗中锁定态 */
+	body.locked .left{filter:saturate(.55) brightness(.85)}
+	body.locked .chip{opacity:.35;cursor:not-allowed}
+	body.locked .lockline{
+		position:absolute;inset:0;pointer-events:none;z-index:5;
+		background:repeating-linear-gradient(-45deg,transparent 0 10px,rgba(255,32,56,.05) 10px 20px);
+	}
+
+	/* 擦除转场 */
+	.wipe{
+		position:fixed;inset:0;background:var(--paper);z-index:70;pointer-events:none;
+		clip-path:polygon(0 0,0 0,0 100%,0 100%);
+	}
+	.wipe.run{animation:wipe .46s cubic-bezier(.7,0,.2,1) forwards}
+	@keyframes wipe{
+		0%{clip-path:polygon(0 0,0 0,0 100%,0 100%)}
+		45%{clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}
+		100%{clip-path:polygon(100% 0,100% 0,100% 100%,100% 100%)}
+	}
+
+	/* 入场：三块面板各自从偏移位置滑入（龙珠那套 panel offset：左 −190 / 右 +190 / 顶 −90） */
+	@keyframes slideL{
+		from{opacity:0;transform:translateX(-190px)}
+		to{opacity:1;transform:none}
+	}
+	@keyframes slideR{
+		from{opacity:0;transform:translateX(190px)}
+		to{opacity:1;transform:none}
+	}
+	@keyframes slideT{
+		from{opacity:0;transform:translateY(-90px)}
+		to{opacity:1;transform:none}
+	}
+	@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+	.rise{opacity:0}
+	.head{animation:slideT .52s cubic-bezier(.34,1.42,.64,1) .04s forwards}
+	.left{animation:slideL .52s cubic-bezier(.34,1.42,.64,1) .10s forwards}
+	.right{animation:slideR .52s cubic-bezier(.34,1.42,.64,1) .10s forwards}
+	.foot{animation:fadeIn .3s ease .30s forwards}
+
+	@media (prefers-reduced-motion:reduce){
+		.rise,.head,.left,.right,.foot{animation:none;opacity:1;transform:none}
+		.wipe{display:none}
+	}
+</style>
+</head>
+<body>
+<div class="frame">
+
+	<header class="head rise">
+		<div class="mark">
+			<b>异常档案</b>
+			<span>ANOMALY&nbsp;FILE</span>
+		</div>
+		<div class="rule"></div>
+		<nav class="tabs">
+			<button class="tab on" data-tab="loadout">装填</button>
+			<button class="tab" data-tab="body">体质</button>
+		</nav>
+		<button class="lock" id="lockBtn" aria-pressed="false">脱战</button>
+	</header>
+
+	<main class="stage">
+		<section class="left rise">
+			<div class="wedge"><div class="wedge-inner"></div></div>
+			<div class="bignum">0000</div>
+
+			<svg class="silhouette" viewBox="0 0 220 420" aria-hidden="true">
+				<g fill="#07070a">
+					<circle cx="112" cy="52" r="34"/>
+					<path d="M112 92c-30 0-52 16-60 44l-14 92 30 8 6-58 4 122-34 162h40l14-104 16 104h40l-32-162 2-122 8 58 30-8-14-92c-8-28-30-44-58-44z"/>
+					<path d="M78 104l-26 16 10 22 22-14z" opacity=".85"/>
+					<path d="M144 104l26 16-10 22-22-14z" opacity=".85"/>
+				</g>
+				<g stroke="#2fe3c8" stroke-width="2" opacity=".55" fill="none">
+					<path d="M40 236l168 0"/>
+					<path d="M52 300l146 0"/>
+				</g>
+			</svg>
+
+			<div class="identity">
+				<span class="tag">未登记 · UNREGISTERED</span>
+				<h2>无 名<em>NO.0000 / 都市第三区</em></h2>
+			</div>
+
+			<div class="energy">
+				<div class="etop"><b id="energyNum">92</b><span>/ 100&nbsp;&nbsp;ENERGY</span></div>
+				<div class="etrack"><div class="efill" id="energyFill"></div></div>
+			</div>
+
+			<div class="bars">
+				<div class="bar"><span class="k">体魄</span><span class="track"><span class="fill" style="width:42%"></span></span><span class="v">42</span></div>
+				<div class="bar"><span class="k">反应</span><span class="track"><span class="fill" style="width:56%"></span></span><span class="v">56</span></div>
+				<div class="bar"><span class="k">负荷</span><span class="track"><span class="fill" style="width:31%"></span></span><span class="v">31</span></div>
+			</div>
+		</section>
+
+		<div class="divider"></div>
+
+		<section class="right rise">
+			<div class="page" id="pageLoadout">
+				<ol class="slots" id="slots">
+					<li class="strip on" data-slot="0"><span class="idx">01</span><span class="name">轻击</span><span class="cost">−8</span></li>
+					<li class="strip" data-slot="1"><span class="idx">02</span><span class="name">重击</span><span class="cost">−14</span></li>
+					<li class="strip" data-slot="2"><span class="idx">03</span><span class="name">终结</span><span class="cost">−22</span></li>
+					<li class="strip empty" data-slot="3"><span class="idx">04</span><span class="name">空槽</span><span class="cost">—</span></li>
+					<li class="strip empty" data-slot="4"><span class="idx">05</span><span class="name">空槽</span><span class="cost">—</span></li>
+					<li class="strip empty" data-slot="5"><span class="idx">06</span><span class="name">空槽</span><span class="cost">—</span></li>
+				</ol>
+
+				<div class="owned-head">
+					<b>已拥有</b><span>点击装入当前槽位</span>
+				</div>
+				<div class="owned" id="owned">
+					<button class="chip" data-skill="轻击" data-cost="8" data-equipped="true">轻击</button>
+					<button class="chip" data-skill="重击" data-cost="14" data-equipped="true">重击</button>
+					<button class="chip" data-skill="终结" data-cost="22" data-equipped="true">终结</button>
+					<button class="chip" data-skill="侧步" data-cost="6">侧步</button>
+					<button class="chip" data-skill="定身" data-cost="12">定身</button>
+				</div>
+			</div>
+
+			<div class="page" id="pageBody" hidden>
+				<div class="bodyrow">
+					<div class="bk"><b>体魄</b><span>位移与承重</span></div>
+					<div class="bv"><b>42</b><span>/ 100</span></div>
+					<div class="btrack"><div class="bfill" style="width:42%"></div></div>
+				</div>
+				<div class="bodyrow">
+					<div class="bk"><b>反应</b><span>出招衔接</span></div>
+					<div class="bv"><b>56</b><span>/ 100</span></div>
+					<div class="btrack"><div class="bfill" style="width:56%"></div></div>
+				</div>
+				<div class="bodyrow">
+					<div class="bk"><b>负荷</b><span>能量上限</span></div>
+					<div class="bv"><b>31</b><span>/ 100</span></div>
+					<div class="btrack"><div class="bfill" style="width:31%"></div></div>
+				</div>
+				<div class="bodynote">
+					三项只影响位移、衔接与能量上限。<br>
+					伤害不随任何属性成长 —— 这一栏里没有可比较的战力数字。
+				</div>
+			</div>
+		</section>
+	</main>
+
+	<footer class="foot rise">
+		<span class="dot"></span>
+		<span class="msg" id="msg">当前槽位 01 · 轻击。技能消耗取自同一条能量池，防御与出手共用。</span>
+		<span class="hint">示意数据 · 非暂停界面 · 虚拟画布 320×270</span>
+	</footer>
+</div>
+
+<div class="vignette"></div>
+<div class="grain"></div>
+<div class="wipe" id="wipe"></div>
+
+<script>
+	const slots = [...document.querySelectorAll('.strip')];
+	const chips = [...document.querySelectorAll('.chip')];
+	const msg = document.getElementById('msg');
+	const energyFill = document.getElementById('energyFill');
+	const energyNum = document.getElementById('energyNum');
+	let active = 0;
+	let energy = 92;
+	let locked = false;
+
+	function renderEnergy() {
+		const ratio = Math.max(0, Math.min(1, energy / 100));
+		energyFill.style.width = (ratio * 100) + '%';
+		energyNum.textContent = Math.round(energy);
+	}
+
+	function describe() {
+		const slot = slots[active];
+		const name = slot.querySelector('.name').textContent;
+		const empty = slot.classList.contains('empty');
+		msg.textContent = empty
+			? `当前槽位 ${String(active + 1).padStart(2, '0')} 为空。从下方已拥有技能里选一个装进来。`
+			: `当前槽位 ${String(active + 1).padStart(2, '0')} · ${name}。技能消耗取自同一条能量池，防御与出手共用。`;
+		chips.forEach(c => {
+			c.dataset.equipped = String(
+				slots.some(s => s.classList.contains('on') &&
+					s.querySelector('.name').textContent === c.dataset.skill)
+			);
+		});
+	}
+
+	slots.forEach((slot, i) => {
+		slot.addEventListener('click', () => {
+			if (locked) { flash('战斗中不能切换槽位'); return; }
+			active = i;
+			slots.forEach(s => s.classList.remove('on'));
+			slot.classList.add('on');
+			describe();
+		});
+	});
+
+	chips.forEach(chip => {
+		chip.addEventListener('click', () => {
+			if (locked) { flash('战斗中不能改装填'); return; }
+			const slot = slots[active];
+			if (!slot.classList.contains('empty')) {
+				flash('该槽位已有技能，先清空再装入');
+				return;
+			}
+			slot.classList.remove('empty');
+			slot.querySelector('.name').textContent = chip.dataset.skill;
+			slot.querySelector('.cost').textContent = '−' + chip.dataset.cost;
+			chip.dataset.equipped = 'true';
+			describe();
+		});
+		chip.addEventListener('dblclick', () => {
+			if (locked) return;
+			slots.forEach(s => {
+				if (s.querySelector('.name').textContent === chip.dataset.skill) {
+					s.classList.add('empty');
+					s.querySelector('.name').textContent = '空槽';
+					s.querySelector('.cost').textContent = '—';
+				}
+			});
+			chip.dataset.equipped = 'false';
+			describe();
+		});
+	});
+
+	function flash(text) {
+		msg.textContent = text;
+		msg.style.color = 'var(--blood)';
+		setTimeout(() => { msg.style.color = ''; }, 900);
+	}
+
+	const lockBtn = document.getElementById('lockBtn');
+	lockBtn.addEventListener('click', () => {
+		locked = !locked;
+		lockBtn.textContent = locked ? '战斗中' : '脱战';
+		lockBtn.setAttribute('aria-pressed', String(locked));
+		document.body.classList.toggle('locked', locked);
+		if (locked) {
+			const line = document.createElement('div');
+			line.className = 'lockline';
+			document.querySelector('.stage').appendChild(line);
+			msg.textContent = '交战中：装填与切槽锁定，战后自动解除。';
+		} else {
+			document.querySelectorAll('.lockline').forEach(n => n.remove());
+			describe();
+		}
+	});
+
+	/* 页签切换：擦除转场 */
+	document.querySelectorAll('.tab').forEach(tab => {
+		tab.addEventListener('click', () => {
+			if (tab.classList.contains('on')) return;
+			const wipe = document.getElementById('wipe');
+			wipe.classList.remove('run');
+			void wipe.offsetWidth;
+			wipe.classList.add('run');
+			document.querySelectorAll('.tab').forEach(t => t.classList.remove('on'));
+			tab.classList.add('on');
+			setTimeout(() => {
+				const body = tab.dataset.tab === 'body';
+				document.getElementById('pageLoadout').hidden = body;
+				document.getElementById('pageBody').hidden = !body;
+				msg.textContent = body
+					? '体质页：只显示身体状态，不显示任何伤害或熟练度数字。'
+					: '';
+				if (!body) describe();
+			}, 240);
+		});
+	});
+
+	renderEnergy();
+	describe();
+</script>
+</body>
+</html>

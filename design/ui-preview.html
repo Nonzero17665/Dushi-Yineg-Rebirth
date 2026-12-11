@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>都市异能 · 界面预演</title>
+<style>
+	:root{
+		--bg:#0a0c0e;
+		--panel:#11161a;
+		--panel-2:#0d1114;
+		--line:#243039;
+		--line-soft:#1a2329;
+		--accent:#5be0c4;
+		--accent-dim:#2a6f63;
+		--text:#c9d5dd;
+		--muted:#697985;
+		--warn:#e0a24f;
+		--slot:#0f1418;
+	}
+	*{box-sizing:border-box;margin:0;padding:0}
+	html,body{height:100%}
+	body{
+		background:
+			radial-gradient(1200px 700px at 50% -10%, #16202a 0%, transparent 60%),
+			#07090b;
+		color:var(--text);
+		font-family:"Microsoft YaHei UI","Segoe UI","Noto Sans SC",sans-serif;
+		display:flex;flex-direction:column;align-items:center;
+		padding:22px 22px 34px;
+		gap:16px;
+	}
+	.masthead{width:min(1180px,100%);display:flex;align-items:baseline;gap:14px}
+	.masthead h1{font-size:15px;letter-spacing:.22em;font-weight:600;color:#dfeaf0}
+	.masthead .sub{font-size:11px;color:var(--muted);letter-spacing:.12em}
+	.masthead .spacer{flex:1}
+	.viewswitch{display:flex;border:1px solid var(--line)}
+	.viewswitch button{
+		background:transparent;color:var(--muted);border:0;border-right:1px solid var(--line-soft);
+		padding:7px 15px;font-size:11.5px;letter-spacing:.14em;cursor:pointer;
+		font-family:inherit;transition:.16s;
+	}
+	.viewswitch button:last-child{border-right:0}
+	.viewswitch button:hover{color:var(--text);background:#141a1f}
+	.viewswitch button.on{color:var(--accent);background:#0f1719;box-shadow:inset 0 -1px 0 var(--accent)}
+
+	.stage{
+		width:min(1180px,100%);aspect-ratio:16/9;position:relative;
+		border:1px solid var(--line);
+		background:#05070a;
+		overflow:hidden;
+		box-shadow:0 30px 80px -30px #000;
+	}
+	.scene{position:absolute;inset:0;
+		background:
+			linear-gradient(to bottom,#0b1218 0%,#0a1016 46%,#080b0e 100%);
+	}
+	.scene::before{content:"";position:absolute;inset:0;
+		background:
+			repeating-linear-gradient(90deg,transparent 0 118px,rgba(90,150,160,.05) 118px 119px),
+			radial-gradient(60% 55% at 50% 62%,rgba(60,120,120,.10),transparent 70%);
+	}
+	.scene::after{content:"";position:absolute;inset:0;
+		background:radial-gradient(120% 100% at 50% 50%,transparent 45%,rgba(0,0,0,.62) 100%);
+	}
+	.ground{
+		position:absolute;left:0;right:0;bottom:0;height:34%;
+		background:
+			linear-gradient(to bottom,rgba(24,32,36,.85),rgba(10,14,16,.95)),
+			repeating-linear-gradient(90deg,rgba(255,255,255,.03) 0 1px,transparent 1px 64px);
+		border-top:1px solid rgba(110,160,170,.12);
+	}
+	.view{position:absolute;inset:0;display:none}
+	.view.on{display:block}
+
+	/* ---------- 游戏内 ---------- */
+	.hud-bottom{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);
+		display:flex;flex-direction:column;align-items:center;gap:10px;width:420px}
+	.energy{width:100%;display:flex;flex-direction:column;align-items:center;gap:5px}
+	.energy .track{width:300px;height:7px;display:flex;gap:2px;padding:1px;
+		background:#0a1013;border:1px solid #1d2a31}
+	.energy .seg{flex:1;background:#16222a}
+	.energy .seg.on{background:linear-gradient(to bottom,var(--accent),#2fa892)}
+	.energy .seg.warn{background:linear-gradient(to bottom,var(--warn),#a9762f)}
+	.energy .cap{font-size:9.5px;letter-spacing:.26em;color:#4d6069}
+	.skillbar{display:flex;gap:4px}
+	.skill{
+		width:44px;height:44px;border:1px solid var(--line);
+		background:linear-gradient(to bottom,#141b20,#0c1114);
+		display:flex;align-items:center;justify-content:center;position:relative;
+	}
+	.skill.active{border-color:var(--accent);box-shadow:0 0 0 1px rgba(91,224,196,.28),inset 0 0 18px -6px var(--accent)}
+	.skill.empty{opacity:.4}
+	.skill .key{position:absolute;top:2px;left:4px;font-size:9px;color:#5c6b76;font-family:Consolas,monospace}
+	.skill svg{width:20px;height:20px;stroke:var(--accent);stroke-width:1.6;fill:none;opacity:.9}
+	.skill.empty svg{stroke:#3d4b55}
+	.vanilla{display:flex;gap:2px;opacity:.55}
+	.vanilla i{width:30px;height:30px;border:1px solid #1b2429;background:#0b1013;display:block}
+	.vanilla i.first{border-color:#2c3a41;background:#10171b}
+
+	.corner-note{position:absolute;left:20px;bottom:20px;font-size:10px;color:#4a5a64;letter-spacing:.1em}
+
+	/* ---------- 轮盘 ---------- */
+	.wheel-wrap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+		background:rgba(3,6,8,.55);backdrop-filter:blur(1.5px)}
+	.wheel{position:relative;width:430px;height:430px}
+	.wheel svg{position:absolute;inset:0}
+	.wheel .wedge{fill:rgba(18,24,29,.86);stroke:#2a3941;stroke-width:1;transition:.12s}
+	.wheel .wedge.hot{fill:rgba(30,58,56,.9);stroke:var(--accent)}
+	.wheel .wedge.dim{fill:rgba(14,18,22,.8);stroke:#202a30}
+	.wedge-label{position:absolute;font-size:11px;color:#8fa4ad;transform:translate(-50%,-50%);
+		text-align:center;letter-spacing:.06em;pointer-events:none}
+	.wedge-label small{display:block;font-size:9px;color:#4f6069;letter-spacing:.2em;margin-top:3px}
+	.wheel-center{position:absolute;left:50%;top:50%;width:120px;transform:translate(-50%,-50%);
+		text-align:center;pointer-events:none}
+	.wheel-center .now{font-size:12.5px;color:var(--accent);letter-spacing:.1em}
+	.wheel-center .hint{font-size:9.5px;color:#54656f;margin-top:6px;letter-spacing:.16em}
+	.release-tip{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);
+		font-size:10.5px;color:#5f727c;letter-spacing:.2em}
+
+	/* ---------- 面板 ---------- */
+	.panel-wrap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+		background:rgba(4,7,9,.62)}
+	.panel{
+		width:820px;height:452px;background:var(--panel);
+		border:1px solid var(--line);
+		box-shadow:0 0 0 1px #05080a,0 24px 60px -20px #000;
+		display:flex;flex-direction:column;
+	}
+	.panel-head{display:flex;align-items:center;height:44px;border-bottom:1px solid var(--line-soft);padding:0 16px;gap:4px}
+	.panel-title{font-size:11px;letter-spacing:.22em;color:#7d8f99;margin-right:18px}
+	.ptab{font-size:11.5px;letter-spacing:.14em;color:#61737e;padding:6px 12px;cursor:pointer;border-bottom:1px solid transparent}
+	.ptab:hover{color:#a8bcc6}
+	.ptab.on{color:var(--accent);border-bottom-color:var(--accent)}
+	.ptab.ghost{opacity:.35;cursor:not-allowed}
+	.panel-head .spacer{flex:1}
+	.panel-head .close{color:#4b5a64;font-size:14px;cursor:pointer}
+
+	.panel-body{flex:1;display:flex;min-height:0}
+	.pane-left{flex:1;padding:16px 18px;display:flex;flex-direction:column;gap:10px;min-width:0}
+	.pane-right{width:246px;border-left:1px solid var(--line-soft);padding:16px 18px;display:flex;flex-direction:column;gap:8px;background:var(--panel-2)}
+	.sec{font-size:10px;letter-spacing:.24em;color:#53646e}
+	.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+	.card{
+		border:1px solid #212c33;background:linear-gradient(to bottom,#131a1f,#0d1216);
+		padding:11px 10px 9px;display:flex;flex-direction:column;align-items:flex-start;gap:8px;cursor:pointer;
+		transition:.14s;position:relative;
+	}
+	.card:hover{border-color:#365059;background:#151d23;transform:translateY(-1px)}
+	.card svg{width:22px;height:22px;stroke:var(--accent);stroke-width:1.5;fill:none;opacity:.85}
+	.card .nm{font-size:11.5px;letter-spacing:.06em;color:#bccbd3}
+	.card .tg{font-size:9px;letter-spacing:.16em;color:#4f6069}
+	.card.equipped::after{content:"已装填";position:absolute;right:9px;top:9px;font-size:9px;color:#3f6f66;letter-spacing:.1em}
+	.card.dim{opacity:.55}
+
+	.slotrow{display:flex;gap:9px;align-items:center;height:52px}
+	.slotkey{width:22px;text-align:center;font-family:Consolas,monospace;font-size:12px;color:#5a6b75}
+	.slotbox{
+		flex:1;height:44px;border:1px solid #1e2a31;background:var(--slot);
+		display:flex;align-items:center;gap:9px;padding:0 9px;cursor:pointer;transition:.14s;
+	}
+	.slotbox:hover{border-color:#33505a}
+	.slotbox.active{border-color:var(--accent);background:#0d1a1a;box-shadow:inset 0 0 22px -12px var(--accent)}
+	.slotbox.blank{color:#3a474f;font-size:10px;letter-spacing:.14em}
+	.slotbox svg{width:17px;height:17px;stroke:#8ba0aa;stroke-width:1.5;fill:none}
+	.slotbox.active svg{stroke:var(--accent)}
+	.slotbox .nm{font-size:11px;color:#95a7b1}
+	.slotbox.active .nm{color:#cfe6e0}
+
+	.panel-foot{height:32px;border-top:1px solid var(--line-soft);display:flex;align-items:center;padding:0 16px;gap:10px;background:var(--panel-2)}
+	.dot{width:5px;height:5px;background:var(--accent);border-radius:50%;opacity:.8}
+	.panel-foot span{font-size:9.5px;letter-spacing:.16em;color:#4e606a}
+
+	.notes{width:min(1180px,100%);display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+	.note{border:1px solid var(--line-soft);background:#0c1115;padding:10px 12px}
+	.note b{display:block;font-size:10.5px;color:#8ea3ad;letter-spacing:.1em;font-weight:600;margin-bottom:5px}
+	.note p{font-size:10.5px;line-height:1.7;color:#5f7079}
+	.note.warn b{color:var(--warn)}
+</style>
+</head>
+<body>
+
+<div class="masthead">
+	<h1>都市异能 · 界面预演</h1>
+	<div class="sub">E3 前置设计稿 / 非最终实现</div>
+	<div class="spacer"></div>
+	<div class="viewswitch" id="switch">
+		<button data-v="game" class="on">游戏内</button>
+		<button data-v="wheel">技能轮盘</button>
+		<button data-v="panel">装填面板</button>
+	</div>
+</div>
+
+<div class="stage">
+	<div class="scene"><div class="ground"></div></div>
+
+	<!-- 游戏内 -->
+	<div class="view on" id="v-game">
+		<div class="hud-bottom">
+			<div class="energy">
+				<div class="track" id="energyTrack"></div>
+				<div class="cap">能量</div>
+			</div>
+			<div class="skillbar" id="skillbar"></div>
+			<div class="vanilla" id="vanilla"></div>
+		</div>
+		<div class="corner-note">脱战 3 秒后能量条自动淡出</div>
+	</div>
+
+	<!-- 轮盘 -->
+	<div class="view" id="v-wheel">
+		<div class="wheel-wrap">
+			<div class="wheel">
+				<svg viewBox="0 0 430 430" id="wheelSvg"></svg>
+				<div class="wheel-center">
+					<div class="now" id="wheelNow">轻击 · 破</div>
+					<div class="hint">按住 TAB</div>
+				</div>
+			</div>
+		</div>
+		<div class="release-tip">松开选中 · 不暂停游戏</div>
+	</div>
+
+	<!-- 面板 -->
+	<div class="view" id="v-panel">
+		<div class="panel-wrap">
+			<div class="panel">
+				<div class="panel-head">
+					<div class="panel-title">角色</div>
+					<div class="ptab on">技能</div>
+					<div class="ptab">装填</div>
+					<div class="ptab ghost">本源</div>
+					<div class="spacer"></div>
+					<div class="close">×</div>
+				</div>
+				<div class="panel-body">
+					<div class="pane-left">
+						<div class="sec">已拥有 · 3</div>
+						<div class="grid" id="ownedGrid"></div>
+						<div class="sec" style="margin-top:6px">说明</div>
+						<div style="font-size:10.5px;line-height:1.9;color:#54656f">
+							未拥有的技能不会出现在这里。<br>
+							面板不显示伤害、冷却秒数、熟练度与评定等级。
+						</div>
+					</div>
+					<div class="pane-right">
+						<div class="sec">装填槽</div>
+						<div id="slotList"></div>
+					</div>
+				</div>
+				<div class="panel-foot">
+					<div class="dot"></div>
+					<span>脱战中 · 可调整装填</span>
+				</div>
+			</div>
+		</div>
+	</div>
+</div>
+
+<div class="notes">
+	<div class="note"><b>只显示已拥有</b><p>客户端只收到「你会什么」，拿不到完整技能表。未拥有的技能连名字都不存在。</p></div>
+	<div class="note"><b>不显示数值</b><p>伤害、冷却秒数、熟练度、评定等级一律不出现。冷却只用图标灰度暗示。</p></div>
+	<div class="note"><b>能量条无数字</b><p>十格分段，不给数值。脱战三秒淡出，战斗中才存在。</p></div>
+	<div class="note warn"><b>待你确认</b><p>条放经验条上方？面板要不要两个页签？轮盘六等分还是环形？</p></div>
+</div>
+
+<script>
+	// 技能数据（示意，均带抽象图标）
+	const ICONS = {
+		slash:'M4 12h9M12 7l5 5-5 5',
+		heavy:'M5 5h9v6H5zM14 8h4M9.5 11v9',
+		ring:'M12 5a7 7 0 1 1-.1 0M12 5v4'
+	};
+	const OWNED = [
+		{id:'light', name:'轻击 · 破', tag:'COMMON', icon:'slash'},
+		{id:'heavy', name:'重击 · 沉', tag:'COMMON', icon:'heavy'},
+		{id:'finish', name:'终结 · 环', tag:'UNCOMMON', icon:'ring'}
+	];
+
+	// 能量
+	const track = document.getElementById('energyTrack');
+	for(let i=0;i<10;i++){
+		const s=document.createElement('i');
+		s.className='seg'+(i<7?' on':'')+(i>=7&&i<8?' warn':'');
+		track.appendChild(s);
+	}
+
+	// 技能条
+	let equipped = ['light','heavy',null,null,null,null];
+	let activeSlot = 0;
+	const skillbar = document.getElementById('skillbar');
+	function drawSkillbar(){
+		skillbar.innerHTML='';
+		equipped.forEach((id,i)=>{
+			const d=document.createElement('div');
+			d.className='skill'+(i===activeSlot?' active':'')+(id?'':' empty');
+			d.innerHTML='<span class="key">'+(i+1)+'</span>'+(id?'<svg viewBox="0 0 24 24"><path d="'+ICONS[OWNED.find(o=>o.id===id).icon]+'"/></svg>':'');
+			skillbar.appendChild(d);
+		});
+	}
+	drawSkillbar();
+
+	// 原版快捷栏
+	const vanilla=document.getElementById('vanilla');
+	for(let i=0;i<9;i++){
+		const b=document.createElement('i');
+		if(i===0)b.className='first';
+		vanilla.appendChild(b);
+	}
+
+	// 面板
+	const grid=document.getElementById('ownedGrid');
+	function drawGrid(){
+		grid.innerHTML='';
+		OWNED.forEach(o=>{
+			const c=document.createElement('div');
+			c.className='card'+(equipped.includes(o.id)?' equipped':'');
+			c.innerHTML='<svg viewBox="0 0 24 24"><path d="'+ICONS[o.icon]+'"/></svg>'+
+				'<div class="nm">'+o.name+'</div><div class="tg">'+o.tag+'</div>';
+			c.onclick=()=>{
+				const at=equipped.indexOf(o.id);
+				if(at>=0){ equipped[at]=null; }
+				else { const e=equipped.indexOf(null); if(e>=0) equipped[e]=o.id; }
+				drawGrid(); drawSlots(); drawSkillbar();
+			};
+			grid.appendChild(c);
+		});
+	}
+	const slotList=document.getElementById('slotList');
+	function drawSlots(){
+		slotList.innerHTML='';
+		equipped.forEach((id,i)=>{
+			const row=document.createElement('div');
+			row.className='slotrow';
+			const key=document.createElement('div');
+			key.className='slotkey'; key.textContent=(i+1);
+			const box=document.createElement('div');
+			box.className='slotbox'+(i===activeSlot?' active':'')+(id?'':' blank');
+			box.innerHTML = id
+				? '<svg viewBox="0 0 24 24"><path d="'+ICONS[OWNED.find(o=>o.id===id).icon]+'"/></svg><span class="nm">'+OWNED.find(o=>o.id===id).name+'</span>'
+				: '空';
+			box.onclick=()=>{ activeSlot=i; drawSlots(); drawSkillbar(); };
+			row.append(key,box);
+			slotList.appendChild(row);
+		});
+	}
+	drawGrid(); drawSlots();
+
+	// 轮盘
+	const svg=document.getElementById('wheelSvg');
+	const N=6, cx=215, cy=215, rOut=196, rIn=96;
+	const labels=['轻击 · 破','重击 · 沉','终结 · 环','','',''];
+	for(let i=0;i<N;i++){
+		const a0=(i*2*Math.PI/N)-Math.PI/2, a1=((i+1)*2*Math.PI/N)-Math.PI/2;
+		const p=(r,a)=>[cx+r*Math.cos(a),cy+r*Math.sin(a)];
+		const [x0,y0]=p(rIn,a0),[x1,y1]=p(rIn,a1),[x2,y2]=p(rOut,a1),[x3,y3]=p(rOut,a0);
+		const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+		path.setAttribute('class','wedge'+(labels[i]?'':' dim'));
+		path.setAttribute('d',`M${x0} ${y0} A${rIn} ${rIn} 0 0 1 ${x1} ${y1} L${x2} ${y2} A${rOut} ${rOut} 0 0 0 ${x3} ${y3} Z`);
+		path.onmouseenter=()=>{ if(labels[i]) document.getElementById('wheelNow').textContent=labels[i]; };
+		svg.appendChild(path);
+		if(labels[i]){
+			const mid=(a0+a1)/2, rr=(rIn+rOut)/2;
+			const el=document.createElement('div');
+			el.className='wedge-label';
+			el.style.left=(cx+rr*Math.cos(mid))+'px';
+			el.style.top=(cy+rr*Math.sin(mid))+'px';
+			el.innerHTML=labels[i]+'<small>'+(i+1)+'</small>';
+			document.querySelector('.wheel').appendChild(el);
+		}
+	}
+
+	// 切换
+	document.getElementById('switch').addEventListener('click',e=>{
+		const b=e.target.closest('button'); if(!b)return;
+		document.querySelectorAll('#switch button').forEach(x=>x.classList.remove('on'));
+		b.classList.add('on');
+		document.querySelectorAll('.view').forEach(v=>v.classList.remove('on'));
+		document.getElementById('v-'+b.dataset.v).classList.add('on');
+	});
+</script>
+</body>
+</html>

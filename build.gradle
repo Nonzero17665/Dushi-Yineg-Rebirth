@@ -56,13 +56,29 @@ abstract class NoUiLintTask extends DefaultTask {
 	@OutputFile
 	abstract RegularFileProperty getReportFile()
 
-	private static final List<String> FORBIDDEN = [
-		'net/minecraft/client/gui/screen/',
-		'net.minecraft.client.gui.screen.',
+	private static final List<String> FORBIDDEN_ALWAYS = [
 		'HudRenderCallback',
 		'net/minecraft/client/toast/',
 		'net.minecraft.client.toast.',
 		'PlayerListHud',
+	]
+
+	/** 只有面板包可以碰 Screen，其它地方一律禁止。注意 1.21 的包名是 screens（复数）。 */
+	private static final List<String> SCREEN_TOKENS = [
+		'net/minecraft/client/gui/screens/',
+		'net.minecraft.client.gui.screens.',
+		'net/minecraft/client/gui/screen/',
+		'net.minecraft.client.gui.screen.',
+	]
+
+	private static final List<String> PANEL_PACKAGES = [
+		'client/menu/',
+		'client/hud/',
+	]
+
+	/** 面板包里也不许拿到完整技能表 —— 客户端只能知道自己已拥有什么。 */
+	private static final List<String> PANEL_FORBIDDEN = [
+		'SkillTable',
 	]
 
 	@TaskAction
@@ -77,12 +93,26 @@ abstract class NoUiLintTask extends DefaultTask {
 					return
 				}
 				String rel = root.toPath().relativize(f.toPath()).toString().replace('\\', '/')
+				boolean isPanel = PANEL_PACKAGES.any { rel.contains(it) }
 				int lineNo = 0
 				f.eachLine { line ->
 					lineNo++
-					for (String token : FORBIDDEN) {
+					for (String token : FORBIDDEN_ALWAYS) {
 						if (line.contains(token)) {
 							hits.add("${rel}:${lineNo} -> ${token} | ${line.trim()}")
+						}
+					}
+					if (!isPanel) {
+						for (String token : SCREEN_TOKENS) {
+							if (line.contains(token)) {
+								hits.add("${rel}:${lineNo} -> ${token} | ${line.trim()}")
+							}
+						}
+					} else {
+						for (String token : PANEL_FORBIDDEN) {
+							if (line.contains(token)) {
+								hits.add("${rel}:${lineNo} -> ${token} | ${line.trim()}")
+							}
 						}
 					}
 				}

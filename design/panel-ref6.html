@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>都市异能 · 档案面板 · 6 页三栏版</title>
+<style>
+	:root{
+		--ink:#07070a;
+		--paper:#f3efe6;
+		--blood:#ff2038;
+		--cyan:#2fe3c8;
+		--gray:#8c9099;
+		--line:#181820;
+		--font-d:"Bahnschrift SemiBold","Arial Black","Microsoft YaHei UI",sans-serif;
+		--font-b:"Microsoft YaHei UI","Segoe UI",sans-serif;
+	}
+	*{box-sizing:border-box;margin:0;padding:0}
+	html,body{height:100%;overflow:hidden}
+	body{background:#050507;color:var(--paper);font-family:var(--font-b);display:grid;place-items:center}
+
+	#viewport{position:fixed;inset:0;display:grid;place-items:center;overflow:hidden}
+	#canvas{
+		position:relative;width:480px;height:270px;background:var(--ink);
+		transform:scale(var(--k,2));transform-origin:center center;overflow:hidden;
+		box-shadow:0 0 0 1px #1b1b22,0 24px 60px rgba(0,0,0,.6);
+	}
+	#grain{
+		position:absolute;inset:0;pointer-events:none;z-index:50;opacity:.05;
+		background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2'/></filter><rect width='120' height='120' filter='url(%23n)'/></svg>");
+	}
+	#grid{
+		position:absolute;inset:0;z-index:61;pointer-events:none;display:none;
+		background-image:
+			repeating-linear-gradient(90deg,rgba(47,227,200,.16) 0 1px,transparent 1px 4px),
+			repeating-linear-gradient(0deg,rgba(47,227,200,.16) 0 1px,transparent 1px 4px);
+	}
+	body.grid #grid{display:block}
+
+	/* ── 顶栏 0..24 ── */
+	.head{position:absolute;left:0;top:0;width:480px;height:24px;display:flex;align-items:center;gap:6px;padding:0 4px;z-index:10}
+	.mark{display:flex;align-items:baseline;gap:4px;flex:none}
+	.mark b{font-family:var(--font-d);font-size:12px;transform:skewX(-9deg);text-shadow:2px 2px 0 var(--blood)}
+	.mark span{font-size:5.5px;letter-spacing:.26em;color:#6a6a76}
+	.rule{flex:1;height:1px;background:linear-gradient(90deg,var(--blood) 0 12%,#242430 12% 100%);margin:0 2px}
+	.tabs{display:flex;gap:1px;flex:none}
+	.tab{
+		font-family:inherit;cursor:pointer;border:0;background:transparent;color:#767682;
+		font-size:7px;letter-spacing:.1em;padding:4px 6px 3px;
+		clip-path:polygon(3px 0,100% 0,calc(100% - 3px) 100%,0 100%);transition:.14s;
+	}
+	.tab:hover{color:var(--paper)}
+	.tab.on{background:var(--paper);color:var(--ink);font-weight:700}
+	.lock{
+		font-family:inherit;cursor:pointer;background:transparent;border:1px solid #2c2c38;
+		color:#767682;font-size:6.5px;letter-spacing:.1em;padding:3px 5px;
+		clip-path:polygon(0 0,100% 0,calc(100% - 3px) 100%,3px 100%);transition:.14s;flex:none;
+	}
+	.lock[aria-pressed="true"]{background:var(--blood);border-color:var(--blood);color:#fff}
+
+	/* ── 页面：26..248，三栏 4..145 / 149..327 / 331..472 ── */
+	.page{position:absolute;left:0;top:26px;width:480px;height:222px;display:none}
+	.page.on{display:block}
+	.col{position:absolute;top:0;height:222px}
+	.col-l{left:4px;width:141px}
+	.col-m{left:149px;width:178px}
+	.col-r{left:331px;width:141px}
+
+	.box{position:relative;height:100%;background:#0c0c12;border:1px solid #17171f}
+	.box::after{content:"";position:absolute;left:0;top:0;width:9px;height:9px;border-left:2px solid var(--blood);border-top:2px solid var(--blood)}
+	.box .inner{position:relative;height:100%;padding:7px;overflow:hidden}
+
+	.pane-title{display:flex;align-items:baseline;gap:4px;margin-bottom:6px;font-size:6.5px;letter-spacing:.2em;color:#8a8580}
+	.pane-title i{width:3px;height:3px;background:var(--blood);transform:rotate(45deg);margin-bottom:1px}
+	.pane-title em{margin-left:auto;font-style:normal;color:#464652;letter-spacing:.08em}
+
+	/* 左栏通用：键值行 */
+	.row{display:flex;align-items:baseline;gap:4px;padding:2.5px 0;border-bottom:1px solid var(--line);font-size:7.5px}
+	.row .k{color:#a8a39a;letter-spacing:.06em}
+	.row .v{margin-left:auto;font-family:var(--font-d);font-size:8px;color:var(--paper)}
+	.row .v s{font-size:5.5px;color:#4e4e59;text-decoration:none}
+	.mini{height:2.5px;background:#1a1a22;margin:3px 0 5px;position:relative;overflow:hidden}
+	.mini b{position:absolute;inset:0;right:auto;background:var(--cyan);transform:skewX(-24deg);transform-origin:left}
+	.mini:nth-of-type(odd) b{background:var(--paper)}
+
+	/* 中栏：人像 */
+	.portrait{position:absolute;inset:0;background:#0a0a10;overflow:hidden}
+	.portrait .wedge{position:absolute;inset:-6% -16% -6% 46%;background:var(--blood);transform:skewX(-10deg);transform-origin:right;clip-path:polygon(20% 0,100% 0,100% 100%,0 100%)}
+	.portrait .wedge::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(0,0,0,.18) 0 1px,transparent 1px 5px)}
+	.portrait .sil{position:absolute;right:2px;bottom:-4px;height:196px;width:auto;filter:drop-shadow(-5px 3px 0 rgba(0,0,0,.5))}
+	.portrait .bignum{position:absolute;left:0;bottom:44px;font-family:var(--font-d);font-size:52px;line-height:.8;color:rgba(243,239,230,.06);transform:skewX(-9deg);user-select:none}
+	.id{position:absolute;left:7px;top:7px;z-index:3}
+	.id .tag{display:inline-block;background:var(--paper);color:var(--ink);font-size:5.5px;letter-spacing:.18em;font-weight:700;padding:2px 4px 1px;clip-path:polygon(0 0,100% 0,calc(100% - 3px) 100%,0 100%)}
+	.id h2{margin-top:4px;font-family:var(--font-d);font-size:17px;line-height:1;transform:skewX(-9deg);transform-origin:left top;text-shadow:2px 2px 0 rgba(0,0,0,.55)}
+	.id h2 em{display:block;font-style:normal;font-size:5.5px;letter-spacing:.16em;color:#8c8c98;margin-top:3px;text-shadow:none}
+	.energy{position:absolute;left:7px;right:14px;bottom:26px;z-index:3}
+	.energy .etop{display:flex;align-items:baseline;gap:3px;margin-bottom:2px}
+	.energy .etop b{font-family:var(--font-d);font-size:17px;line-height:.9;transform:skewX(-9deg);transform-origin:left bottom}
+	.energy .etop span{font-size:5.5px;letter-spacing:.2em;color:#7d7d89}
+	.energy .etrack{height:4px;background:#191921;position:relative;overflow:hidden;clip-path:polygon(0 0,100% 0,calc(100% - 3px) 100%,0 100%)}
+	.energy .efill{position:absolute;inset:0;right:auto;background:linear-gradient(90deg,var(--blood) 0 60%,#ff6579 100%);transform:skewX(-24deg);transform-origin:left}
+
+	/* 右栏：斜切槽 */
+	.slots{list-style:none;display:flex;flex-direction:column;gap:2.5px}
+	.strip{
+		position:relative;cursor:pointer;height:26px;display:grid;grid-template-columns:14px 1fr auto;
+		align-items:center;padding:0 9px 0 6px;background:var(--paper);color:var(--ink);
+		clip-path:polygon(0 0,100% 0,calc(100% - 8px) 100%,0 100%);
+		transition:transform .14s cubic-bezier(.2,.9,.3,1),background .14s;
+	}
+	.strip:nth-child(even){transform:translateX(4px)}
+	.strip .idx{font-family:var(--font-d);font-size:10px;color:rgba(0,0,0,.26)}
+	.strip .name{font-size:8.5px;font-weight:700;letter-spacing:.03em}
+	.strip .cost{font-family:var(--font-d);font-size:6.5px;color:rgba(0,0,0,.4)}
+	.strip.empty{background:#13131a;color:#4d4d59}
+	.strip.empty .name{font-weight:400;letter-spacing:.16em;font-size:6.5px}
+	.strip:hover{transform:translateX(-4px)}
+	.strip.on{background:var(--blood);color:#fff;transform:translateX(-9px);z-index:2}
+	.strip.on .idx{color:rgba(255,255,255,.5)}
+	.strip.on .cost{color:rgba(255,255,255,.7)}
+	.strip.on::after{content:"";position:absolute;right:10px;top:50%;transform:translateY(-50%);border-left:4px solid rgba(255,255,255,.9);border-top:3px solid transparent;border-bottom:3px solid transparent}
+	.strip.empty.on{background:#24242d;color:#9e9eac}
+	.strip.empty.on::after{display:none}
+
+	/* 已拥有 chips */
+	.chips{display:flex;flex-wrap:wrap;gap:2px;margin-top:6px}
+	.chip{
+		font-family:inherit;cursor:pointer;background:transparent;border:1px solid #2a2a35;color:#a9a49a;
+		font-size:6.5px;letter-spacing:.04em;padding:2.5px 4px 2px;
+		clip-path:polygon(0 0,100% 0,calc(100% - 3px) 100%,0 100%);transition:.12s;
+	}
+	.chip:hover{border-color:var(--paper);color:var(--paper)}
+	.chip[data-equipped="true"]{border-color:var(--blood);color:#ff6b7d}
+	.chip:disabled{opacity:.3;cursor:not-allowed}
+
+	/* 队伍页 */
+	.member{display:flex;align-items:center;gap:5px;padding:4px 2px;border-bottom:1px solid var(--line);cursor:pointer}
+	.member.on{background:#141420}
+	.member .av{width:14px;height:14px;background:#20202b;border:1px solid #2e2e3a;flex:none}
+	.member .nm{font-size:7.5px}
+	.member .st{margin-left:auto;font-size:6px;color:#6d6d79;letter-spacing:.08em}
+	.member .st.alive{color:var(--cyan)}
+
+	/* 任务页 */
+	.quest{display:block;width:100%;text-align:left;font-family:inherit;background:transparent;border:0;border-bottom:1px solid var(--line);padding:5px 2px;cursor:pointer;color:inherit}
+	.quest:hover{background:#101018}
+	.quest.on{background:#16161f}
+	.quest .qt{font-size:7.5px;letter-spacing:.04em;color:#c8c3b9}
+	.quest .qs{display:block;font-size:5.5px;letter-spacing:.14em;color:#5f5f6b;margin-top:2px}
+	.quest.on .qs{color:var(--blood)}
+
+	/* 通用列表行（试炼/配置） */
+	.lrow{display:flex;align-items:center;gap:5px;padding:4px 2px;border-bottom:1px solid var(--line);font-size:7px}
+	.lrow .k{color:#b8b3a9;letter-spacing:.04em}
+	.lrow .v{margin-left:auto;font-family:var(--font-d);font-size:7.5px;color:#8d8d99}
+	.switch{margin-left:auto;width:16px;height:8px;background:#1c1c25;position:relative;cursor:pointer;border:1px solid #2a2a35}
+	.switch::after{content:"";position:absolute;left:1px;top:1px;width:6px;height:4px;background:#5a5a66;transition:.14s}
+	.switch[aria-pressed="true"]{background:#2a1015;border-color:var(--blood)}
+	.switch[aria-pressed="true"]::after{left:9px;background:var(--blood)}
+
+	/* 底栏 250..270 */
+	.foot{position:absolute;left:4px;bottom:2px;width:472px;height:16px;display:flex;align-items:center;gap:5px;border-top:1px solid #17171e;font-size:6.5px;color:#5f5f6b;z-index:10}
+	.foot .dot{width:3px;height:3px;background:var(--cyan);transform:rotate(45deg);flex:none}
+	.foot .msg{color:#98938a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+	.foot .hint{margin-left:auto;color:#3f3f4a;flex:none}
+
+	body.locked .col-m{filter:saturate(.5) brightness(.8)}
+	body.locked .chip{opacity:.3;cursor:not-allowed}
+	.lockline{position:absolute;left:4px;top:26px;width:472px;height:222px;pointer-events:none;z-index:20;background:repeating-linear-gradient(-45deg,transparent 0 5px,rgba(255,32,56,.06) 5px 10px)}
+
+	/* 预览控制条 */
+	.ctl{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;z-index:90;background:#0f0f15;border:1px solid #242430;padding:7px 12px;font-size:10.5px;color:#8c9099;letter-spacing:.05em}
+	.ctl input[type=range]{width:140px;accent-color:#ff2038}
+	.ctl b{color:#f3efe6;font-family:var(--font-d)}
+	.ctl label{display:flex;align-items:center;gap:4px;cursor:pointer}
+	.ctl .sep{width:1px;height:12px;background:#242430}
+</style>
+</head>
+<body>
+<div id="viewport">
+	<div id="canvas">
+
+		<header class="head">
+			<div class="mark"><b>档案</b><span>ANOMALY</span></div>
+			<div class="rule"></div>
+			<nav class="tabs" id="tabs">
+				<button class="tab on" data-page="status">状态</button>
+				<button class="tab" data-page="party">队伍</button>
+				<button class="tab" data-page="skills">技能</button>
+				<button class="tab" data-page="quests">任务</button>
+				<button class="tab" data-page="trials">试炼</button>
+				<button class="tab" data-page="config">设置</button>
+			</nav>
+			<button class="lock" id="lockBtn" aria-pressed="false">脱战</button>
+		</header>
+
+		<!-- ───── 状态 ───── -->
+		<section class="page on" data-page="status">
+			<div class="col col-l"><div class="box"><div class="inner">
+				<div class="pane-title"><i></i>身体<em>BODY</em></div>
+				<div class="row"><span class="k">体魄</span><span class="v">42<s>/100</s></span></div>
+				<div class="mini"><b style="width:42%"></b></div>
+				<div class="row"><span class="k">反应</span><span class="v">56<s>/100</s></span></div>
+				<div class="mini"><b style="width:56%"></b></div>
+				<div class="row"><span class="k">负荷</span><span class="v">31<s>/100</s></span></div>
+				<div class="mini"><b style="width:31%"></b></div>
+				<div class="row"><span class="k">能量回复</span><span class="v">0.5<s>/t</s></span></div>
+				<div class="row"><span class="k">防御窗口</span><span class="v">20<s>t</s></span></div>
+			</div></div></div>
+
+			<div class="col col-m"><div class="portrait">
+				<div class="wedge"></div>
+				<div class="bignum">0000</div>
+				<svg class="sil" viewBox="0 0 220 420"><g fill="#07070a"><circle cx="112" cy="52" r="34"/><path d="M112 92c-30 0-52 16-60 44l-14 92 30 8 6-58 4 122-34 162h40l14-104 16 104h40l-32-162 2-122 8 58 30-8-14-92c-8-28-30-44-58-44z"/></g><g stroke="#2fe3c8" stroke-width="2" opacity=".5" fill="none"><path d="M40 236l168 0"/><path d="M52 300l146 0"/></g></svg>
+				<div class="id"><span class="tag">未登记</span><h2>无 名<em>NO.0000 / 第三区</em></h2></div>
+				<div class="energy"><div class="etop"><b id="energyNum">92</b><span>/ 100&nbsp;EN</span></div><div class="etrack"><div class="efill" id="energyFill" style="width:92%"></div></div></div>
+			</div></div>
+
+			<div class="col col-r"><div class="box"><div class="inner">
+				<div class="pane-title"><i></i>概要<em>SUMMARY</em></div>
+				<div class="row"><span class="k">当前槽位</span><span class="v">01</span></div>
+				<div class="row"><span class="k">装填</span><span class="v">3<s>/6</s></span></div>
+				<div class="row"><span class="k">交战时数</span><span class="v">—</span></div>
+				<div class="row"><span class="k">格挡成功</span><span class="v">—</span></div>
+				<div class="row"><span class="k">破防次数</span><span class="v">—</span></div>
+			</div></div></div>
+		</section>
+
+		<!-- ───── 队伍 ───── -->
+		<section class="page" data-page="party">
+			<div class="col col-l"><div class="box"><div class="inner">
+				<div class="pane-title"><i></i>成员<em>PARTY</em></div>
+				<div id="members">
+					<div class="member on"><span class="av"></span><span class="nm">你</span><span class="st alive">在线</span></div>
+				</div>
+				<button class="chip" id="inviteBtn" style="margin-top:8px">邀请附近玩家</button>
+			</div></div></div>
+
+			<div class="col col-m"><div class="portrait">
+				<div class="wedge"></div>
+				<div class="bignum">PARTY</div>
+				<svg class="sil" viewBox="0 0 220 420"><g fill="#07070a"><circle cx="112" cy="52" r="34"/><path d="M112 92c-30 0-52 16-60 44l-14 92 30 8 6-58 4 122-34 162h40l14-104 16 104h40l-32-162 2-122 8 58 30-8-14-92c-8-28-30-44-58-44z"/></g></svg>
+				<div class="id"><span class="tag">同行</span><h2>队 伍<em>最多 4 人 / 无战力排名</em></h2></div>
+			</div></div>
+
+			<div class="col col-r"><div class="box"><div class="inner">
+				<div class="pane-title"><i></i>成员详情<em>DETAIL</em></div>
+				<div class="row"><span class="k">人数</span><span class="v"><span id="memberCount">1</span><s>/4</s></span></div>
+				<div class="row"><span class="k">本次同行</span><span class="v">—</span></div>
+				<div class="row"><span class="k">最近协同</span><span class="v">—</span></div>
+				<div class="row"><span class="k">队伍增益</span><span class="v">无</span></div>
+				<div class="pane-title" style="margin-top:10px"><i></i>说明<em>NOTE</em></div>
+				<div style="font-size:6px;line-height:1.8;color:#6c6c78">队伍不合并能量池，也不共享本源。<br>组队只影响可见与通讯，不产生数值加成。</div>
+			</div></div></div>
+		</section>
+
+		<!-- ───── 技能 ───── -->
+		<section class="page" data-page="skills">
+			<div class="col col-l"><div class="box"><div class="inner">
+				<div class="pane-title"><i></i>已拥有<em>KNOWN</em></div>
+				<div class="chips" id="ownedSkills">
+					<button class="chip" data-skill="轻击" data-cost="8">轻击</button>
+					<button class="chip" data-skill="重击" data-cost="14">重击</button>
+					<button class="chip" data-skill="终结" data-cost="22">终结</button>
+					<button class="chip" data-skill="侧步" data-cost="6">侧步</button>
+					<button class="chip" data-skill="定身" data-cost="12">定身</button>
+				</div>
+				<div class="pane-title" style="margin-top:10px"><i></i>装填<em>LOADOUT</em></div>
+				<div style="font-size:6px;line-height:1.8;color:#6c6c78">选中右侧槽位后，点击上方技能装入。<br>双击已装填的技能可卸载。</div>
+			</div></div></div>
+
+			<div class="col col-m"><div class="portrait">
+				<div class="wedge"></div>
+				<div class="bignum">SKILL</div>
+				<svg class="sil" viewBox="0 0 220 420"><g fill="#07070a"><circle cx="112" cy="52" r="34"/><path d="M112 92c-30 0-52 16-60 44l-14 92 30 8 6-58 4 122-34 162h40l14-104 16 104h40l-32-162 2-122 8 58 30-8-14-92c-8-28-30-44-58-44z"/></g></svg>
+				<div class="id"><span class="tag">装填</span><h2>技 能<em>同一技能只占一格</em></h2></div>
+				<div class="energy"><div class="etop"><b>92</b><span>/ 100&nbsp;EN</span></div><div class="etrack"><div class="efill" style="width:92%"></div></div></div>
+			</div></div>
+
+			<div class="col col-r"><div class="box"><div class="inner">
+				<div class="pane-title"><i></i>槽位<em>SLOTS</em></div>
+				<ol class="slots" id="slots">
+					<li class="strip on" data-slot="0"><span class="idx">01</span><span class="name">轻击</span><span class="cost">−8</span></li>
+					<li class="strip" data-slot="1"><span class="idx">02</span><span class="name">重击</span><span class="cost">−14</span></li>
+					<li class="strip" data-slot="2"><span class="idx">03</span><span class="name">终结</span><span class="cost">−22</span></li>
+					<li class="strip empty" data-slot="3"><span class="idx">04</span><span class="name">空槽</span><span class="cost">—</span></li>
+					<li class="strip empty" data-slot="4"><span class="idx">05</span><span class="name">空槽</span><span class="cost">—</span></li>
+					<li class="strip empty" data-slot="5"><span class="idx">06</span><span class="name">空槽</span><span class="cost">—</span></li>
+				</ol>
+			</div></div></div>
+		</section>
+
+		<!-- ───── 任务 ───── -->
+		<section class="page" data-page="quests">
+			<div class="col col-l"><div class="box"><div class="inner">
+				<div class="pane-title"><i></i>分类<em>KIND</em></div>
+				<div class="row"><span class="k">线索</span><span class="v">7</span></div>
+				<div class="row"><span class="k">委托</span><span class="v">2</span></div>
+				<div class="row"><span class="k">自述</span><span class="v">1</span></div>
+				<div class="pane-title" style="margin-top:10px"><i></i>说明<em>NOTE</em></div>
+				<div style="font-size:6px;line-height:1.8;color:#6c6c78">任务不弹提示、不指引坐标。<br>线索只能从人、地点、物件里读出来。</div>
+			</div></div></div>
+
+			<div class="col col-m"><div class="portrait">
+				<div class="wedge"></div>
+				<div class="bignum">TASK</div>
+				<svg class="sil" viewBox="0 0 220 420"><g fill="#07070a"><circle cx="112" cy="52" r="34"/><path d="M112 92c-30 0-52 16-60 44l-14 92 30 8 6-58 4 122-34 162h40l14-104 16 104h40l-32-162 2-122 8 58 30-8-14-92c-8-28-30-44-58-44z"/></g></svg>
+				<div class="id"><span class="tag">进行中</span><h2>任 务<em>3 条 / 无自动追踪</em></h2></div>
+			</div></div>
+
+			<div class="col col-r"><div class="box"><div class="inner">
+				<div class="pane-title"><i></i>条目<em>ENTRIES</em></div>
+				<button class="quest on"><span class="qt">北区停电的第七夜</span><span class="qs">线索 · 未解</span></button>
+				<button class="quest"><span class="qt">旧公寓的租客名单</span><span class="qs">线索 · 进行</span></button>
+				<button class="quest"><span class="qt">把东西送到三号门</span><span class="qs">委托 · 待确认</span></button>
+				<button class="quest"><span class="qt">我为什么没死</span><span class="qs">自述 · 长期</span></button>
+			</div></div></div>
+		</section>
+
+		<!-- ───── 试炼 ───── -->
+		<section class="page" data-page="trials">
+			<div class="col col-l"><div class="box"><div class="inner">
+				<div class="pane-title"><i></i>项目<em>TRIAL</em></div>
+				<div class="row"><span class="k">八格靶</span><span class="v">已解锁</span></div>
+				<div class="row"><span class="k">连段</span><span class="v">已解锁</span></div>
+				<div class="row"><span class="k">格挡</span><span class="v">已解锁</span></div>
+				<div class="row"><span class="k">对撞</span><span class="v">未解锁</span></div>
+			</div></div></div>
+
+			<div class="col col-m"><div class="portrait">
+				<div class="wedge"></div>
+				<div class="bignum">TRIAL</div>
+				<svg class="sil" viewBox="0 0 220 420"><g fill="#07070a"><circle cx="112" cy="52" r="34"/><path d="M112 92c-30 0-52 16-60 44l-14 92 30 8 6-58 4 122-34 162h40l14-104 16 104h40l-32-162 2-122 8 58 30-8-14-92c-8-28-30-44-58-44z"/></g></svg>
+				<div class="id"><span class="tag">训练</span><h2>试 炼<em>不计入评级</em></h2></div>
+			</div></div>
+
+			<div class="col col-r"><div class="box"><div class="inner">
+				<div class="pane-title"><i></i>记录<em>RECORD</em></div>
+				<div class="lrow"><span class="k">八格靶 · 命中</span><span class="v">8/10</span></div>
+				<div class="mini"><b style="width:80%"></b></div>
+				<div class="lrow"><span class="k">连段 · 接续</span><span class="v">3/3</span></div>
+				<div class="mini"><b style="width:100%"></b></div>
+				<div class="lrow"><span class="k">格挡 · 完美</span><span class="v">2/5</span></div>
+				<div class="mini"><b style="width:40%"></b></div>
+				<div style="font-size:6px;line-height:1.8;color:#6c6c78;margin-top:8px">成绩只留在这里，不做排行、不发通知。</div>
+			</div></div></div>
+		</section>
+
+		<!-- ───── 设置 ───── -->
+		<section class="page" data-page="config">
+			<div class="col col-l"><div class="box"><div class="inner">
+				<div class="pane-title"><i></i>分组<em>GROUP</em></div>
+				<div class="row"><span class="k">操作</span><span class="v">3</span></div>
+				<div class="row"><span class="k">界面</span><span class="v">2</span></div>
+				<div class="row"><span class="k">提示</span><span class="v">1</span></div>
+				<div class="pane-title" style="margin-top:10px"><i></i>说明<em>NOTE</em></div>
+				<div style="font-size:6px;line-height:1.8;color:#6c6c78">这里只放开关，不放数值。<br>键位沿用原版设置界面。</div>
+			</div></div></div>
+
+			<div class="col col-m"><div class="portrait">
+				<div class="wedge"></div>
+				<div class="bignum">SYSTEM</div>
+				<svg class="sil" viewBox="0 0 220 420"><g fill="#07070a"><circle cx="112" cy="52" r="34"/><path d="M112 92c-30 0-52 16-60 44l-14 92 30 8 6-58 4 122-34 162h40l14-104 16 104h40l-32-162 2-122 8 58 30-8-14-92c-8-28-30-44-58-44z"/></g></svg>
+				<div class="id"><span class="tag">设置</span><h2>系 统<em>本模组</em></h2></div>
+			</div></div>
+
+			<div class="col col-r"><div class="box"><div class="inner">
+				<div class="pane-title"><i></i>选项<em>OPTIONS</em></div>
+				<div class="lrow"><span class="k">格挡火花</span><span class="switch" role="button" aria-pressed="true"></span></div>
+				<div class="lrow"><span class="k">命中顿帧</span><span class="switch" role="button" aria-pressed="true"></span></div>
+				<div class="lrow"><span class="k">屏幕晃动</span><span class="switch" role="button" aria-pressed="false"></span></div>
+				<div class="lrow"><span class="k">战斗中锁面板</span><span class="switch" role="button" aria-pressed="true"></span></div>
+			</div></div></div>
+		</section>
+
+		<footer class="foot">
+			<span class="dot"></span>
+			<span class="msg" id="msg">状态主页：身体数据与能量。页签可点，切页整屏滑动。</span>
+			<span class="hint">示意数据</span>
+		</footer>
+
+		<div id="grid"></div>
+		<div id="grain"></div>
+	</div>
+</div>
+
+<div class="ctl">
+	<span>菜单倍率</span>
+	<input id="mult" type="range" min="0.5" max="2.5" step="0.1" value="1.4">
+	<b id="readout">1.4×</b>
+	<span class="sep"></span>
+	<label><input id="gridToggle" type="checkbox"> 像素网格</label>
+	<span class="sep"></span>
+	<span style="color:#4f4f5b">逻辑 480×270</span>
+</div>
+
+<script>
+	const canvas = document.getElementById('canvas');
+	const mult = document.getElementById('mult');
+	const readout = document.getElementById('readout');
+	function fit() {
+		const availW = window.innerWidth - 40, availH = window.innerHeight - 104;
+		const base = Math.min(availW / 480, availH / 270);
+		const k = Math.max(0.4, base) * parseFloat(mult.value);
+		canvas.style.setProperty('--k', k.toFixed(3));
+		readout.textContent = `${k.toFixed(1)}× · ${Math.round(480 * k)}×${Math.round(270 * k)}px`;
+	}
+	mult.addEventListener('input', fit);
+	window.addEventListener('resize', fit);
+	fit();
+	document.getElementById('gridToggle').addEventListener('change', e => document.body.classList.toggle('grid', e.target.checked));
+
+	/* ── 六页切换：整屏换 + 三栏按方向进出 ── */
+	const pages = {};
+	document.querySelectorAll('.page').forEach(p => pages[p.dataset.page] = p);
+	const OFFSETS = [-120, 0, 120];
+	let current = 'status';
+	let locked = false;
+
+	function show(key) {
+		if (key === current) return;
+		const from = pages[current], to = pages[key];
+		from.querySelectorAll('.col').forEach((c, i) => {
+			c.style.transition = 'transform .2s ease-in, opacity .16s';
+			c.style.transform = `translateX(${-OFFSETS[i]}px)`;
+			c.style.opacity = '0';
+		});
+		setTimeout(() => { from.classList.remove('on'); }, 190);
+
+		to.classList.add('on');
+		const cols = to.querySelectorAll('.col');
+		cols.forEach((c, i) => {
+			c.style.transition = 'none';
+			c.style.transform = `translateX(${OFFSETS[i]}px)`;
+			c.style.opacity = '0';
+		});
+		requestAnimationFrame(() => requestAnimationFrame(() => {
+			cols.forEach((c, i) => {
+				c.style.transition = 'transform .26s cubic-bezier(.2,.9,.3,1), opacity .2s';
+				c.style.transform = 'none';
+				c.style.opacity = '1';
+			});
+		}));
+
+		current = key;
+		document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.page === key));
+		const copy = {
+			status: '状态主页：身体数据与能量。页签可点，切页整屏滑动。',
+			party: '队伍：可邀请附近玩家同行，最多 4 人，不合并能量也不共享本源。',
+			skills: '技能：左侧已拥有，右侧 6 个槽位。选中槽位后点技能装入，双击卸载。',
+			quests: '任务：没有自动追踪，也没有弹窗。线索只能自己去摸。',
+			trials: '试炼：成绩只留在这里，不做排行、不发通知。',
+			config: '设置：只有开关，没有数值。'
+		};
+		msg.textContent = copy[key];
+	}
+
+	document.getElementById('tabs').addEventListener('click', e => {
+		const t = e.target.closest('.tab');
+		if (t) show(t.dataset.page);
+	});
+
+	/* 锁定态 */
+	const lockBtn = document.getElementById('lockBtn');
+	lockBtn.addEventListener('click', () => {
+		locked = !locked;
+		lockBtn.textContent = locked ? '战斗中' : '脱战';
+		lockBtn.setAttribute('aria-pressed', String(locked));
+		document.body.classList.toggle('locked', locked);
+		document.querySelectorAll('.lockline').forEach(n => n.remove());
+		if (locked) {
+			const l = document.createElement('div'); l.className = 'lockline'; canvas.appendChild(l);
+			msg.textContent = '交战中：装填与切槽锁定，战后自动解除。';
+		}
+	});
+
+	/* 技能页：装填与卸载 */
+	const slots = [...document.querySelectorAll('#slots .strip')];
+	const chips = [...document.querySelectorAll('#ownedSkills .chip')];
+	const msg = document.getElementById('msg');
+	let activeSlot = 0;
+
+	function refreshChips() {
+		chips.forEach(c => c.dataset.equipped = String(
+			slots.some(s => s.querySelector('.name').textContent === c.dataset.skill)
+		));
+	}
+	slots.forEach((s, i) => s.addEventListener('click', () => {
+		if (locked) { flash('战斗中不能切换槽位'); return; }
+		activeSlot = i;
+		slots.forEach(x => x.classList.remove('on'));
+		s.classList.add('on');
+		const n = s.querySelector('.name').textContent;
+		msg.textContent = s.classList.contains('empty')
+			? `槽位 ${String(i + 1).padStart(2, '0')} 为空，从左侧选一个装入。`
+			: `槽位 ${String(i + 1).padStart(2, '0')} · ${n}`;
+	}));
+	chips.forEach(c => {
+		c.addEventListener('click', () => {
+			if (locked) { flash('战斗中不能改装填'); return; }
+			const s = slots[activeSlot];
+			if (!s.classList.contains('empty')) { flash('该槽已有技能，先双击卸载'); return; }
+			s.classList.remove('empty');
+			s.querySelector('.name').textContent = c.dataset.skill;
+			s.querySelector('.cost').textContent = '−' + c.dataset.cost;
+			refreshChips();
+			msg.textContent = `已装入 ${c.dataset.skill} → 槽位 ${String(activeSlot + 1).padStart(2, '0')}`;
+		});
+		c.addEventListener('dblclick', () => {
+			if (locked) return;
+			slots.forEach(s => {
+				if (s.querySelector('.name').textContent === c.dataset.skill) {
+					s.classList.add('empty');
+					s.querySelector('.name').textContent = '空槽';
+					s.querySelector('.cost').textContent = '—';
+				}
+			});
+			refreshChips();
+			msg.textContent = `已卸载 ${c.dataset.skill}`;
+		});
+	});
+	function flash(t) { msg.textContent = t; msg.style.color = 'var(--blood)'; setTimeout(() => msg.style.color = '', 800); }
+
+	/* 队伍页：邀请示意 */
+	const inviteBtn = document.getElementById('inviteBtn');
+	if (inviteBtn) {
+		let n = 1;
+		inviteBtn.addEventListener('click', () => {
+			if (n >= 4) { flash('队伍已满（4/4）'); return; }
+			n++;
+			const m = document.createElement('div');
+			m.className = 'member';
+			m.innerHTML = `<span class="av"></span><span class="nm">同行者 ${n - 1}</span><span class="st alive">在线</span>`;
+			document.getElementById('members').appendChild(m);
+			document.getElementById('memberCount').textContent = n;
+			msg.textContent = `已邀请 1 人（${n}/4）。队伍不共享能量与本源。`;
+		});
+	}
+
+	/* 任务页：选中 */
+	document.querySelectorAll('.page[data-page=quests] .quest').forEach(q => {
+		q.addEventListener('click', () => {
+			document.querySelectorAll('.page[data-page=quests] .quest').forEach(x => x.classList.remove('on'));
+			q.classList.add('on');
+			msg.textContent = '任务详情不显示坐标与路线，只有当事人知道。';
+		});
+	});
+
+	/* 设置页开关 */
+	document.querySelectorAll('.switch').forEach(sw => sw.addEventListener('click', () => {
+		sw.setAttribute('aria-pressed', String(sw.getAttribute('aria-pressed') !== 'true'));
+	}));
+
+	refreshChips();
+</script>
+</body>
+</html>

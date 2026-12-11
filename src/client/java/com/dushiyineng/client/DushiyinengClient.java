@@ -1,5 +1,6 @@
 package com.dushiyineng.client;
 
+import com.dushiyineng.client.menu.DshScreen;
 import com.dushiyineng.net.DshNetworking;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
@@ -38,6 +39,16 @@ public final class DushiyinengClient implements ClientModInitializer {
 			GLFW.GLFW_KEY_V,
 			"key.categories.dushiyineng"));
 
+	/**
+	 * 档案面板。用 P 而不是参考项目的 V —— V 已经是防御键，
+	 * 两个功能抢同一个键只会让玩家分不清按下后会发生什么。
+	 */
+	private static final KeyMapping PANEL = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+			"key.dushiyineng.panel",
+			InputConstants.Type.KEYSYM,
+			GLFW.GLFW_KEY_P,
+			"key.categories.dushiyineng"));
+
 	private boolean guardHeld;
 
 	@Override
@@ -47,6 +58,12 @@ public final class DushiyinengClient implements ClientModInitializer {
 				if (client.player != null) {
 					// 只发"放当前槽"，不发技能 id —— 装的是什么由服务端说了算。
 					ClientPlayNetworking.send(new DshNetworking.CastActivePayload());
+				}
+			}
+
+			while (PANEL.consumeClick()) {
+				if (client.player != null) {
+					client.setScreen(new DshScreen());
 				}
 			}
 
