@@ -1,6 +1,5 @@
 package com.dushiyineng.client.hud;
 
-import com.dushiyineng.client.menu.Chrome;
 import com.dushiyineng.client.menu.Palette;
 import com.dushiyineng.client.menu.Txt;
 import com.dushiyineng.client.state.ClientLoadout;
@@ -75,44 +74,64 @@ public final class HudRenderer {
 
 	private static void renderEnergy(GuiGraphics graphics, int screenWidth, int screenHeight,
 			float scale, float alpha) {
-		HudLayout.Box box = HudLayout.bottomCenter(screenWidth, screenHeight, scale, 120.0F, 4.0F, -54.0F);
-		int track = withAlpha(0xFF111118, alpha);
-		int fill = withAlpha(Palette.BLOOD, alpha);
-		int edge = withAlpha(0xFF3A3A46, alpha);
+		HudLayout.Box box = HudLayout.bottomCenter(screenWidth, screenHeight, scale, 135.0F, 10.0F, -52.0F);
+		int x = (int) box.x();
+		int y = (int) box.y();
+		int w = (int) box.width();
+		int h = (int) Math.max(6, (int) box.height());
 
-		graphics.fill((int) box.x() - 1, (int) box.y() - 1, (int) box.right() + 1, (int) box.bottom() + 1, track);
-		int filled = Math.round(box.width() * ClientProfile.energyRatio());
+		// 外壳：1px 浅描边 + 两端装饰块，照铁魔法的条状件
+		graphics.fill(x, y, x + w, y + h, withAlpha(0xE60A0A10, alpha));
+		graphics.fill(x, y, x + w, y + 1, withAlpha(0x66F3EFE6, alpha));
+		graphics.fill(x, y + h - 1, x + w, y + h, withAlpha(0x40F3EFE6, alpha));
+		graphics.fill(x, y, x + 2, y + h, withAlpha(0x66F3EFE6, alpha));
+		graphics.fill(x + w - 2, y, x + w, y + h, withAlpha(0x66F3EFE6, alpha));
+
+		int filled = Math.round((w - 6) * ClientProfile.energyRatio());
 		if (filled > 0) {
-			Chrome.shape(graphics, (int) box.x(), (int) box.y(), filled,
-					(int) Math.max(2, box.height()), fill);
+			int fx = x + 3;
+			int fy = y + 2;
+			int fh = h - 4;
+			// 上亮下暗，做出一点斜面感 —— 不能真做渐变，两行就行
+			graphics.fill(fx, fy, fx + filled, fy + fh / 2, withAlpha(0xFFFF3B54, alpha));
+			graphics.fill(fx, fy + fh / 2, fx + filled, fy + fh, withAlpha(0xFFC0142A, alpha));
 		}
-		// 右端刻度：让"还剩多少"有参照，但不给数字
-		graphics.fill((int) box.right() - 1, (int) box.y() - 2, (int) box.right(), (int) box.bottom() + 2, edge);
+		graphics.fill(x + 3, y + 2, x + 3 + 1, y + h - 2, withAlpha(0x33FFFFFF, alpha));
 	}
 
 	private static void renderSlots(GuiGraphics graphics, int screenWidth, int screenHeight,
 			float scale, float alpha) {
 		int active = ClientLoadout.active();
-		float cell = 13.0F;
+		float cell = 20.0F;
 		float gap = 3.0F;
 		float totalWidth = 6 * cell + 5 * gap;
-		HudLayout.Box row = HudLayout.bottomCenter(screenWidth, screenHeight, scale, totalWidth, cell, -34.0F);
+		HudLayout.Box row = HudLayout.bottomCenter(screenWidth, screenHeight, scale, totalWidth, cell, -30.0F);
 
 		for (int i = 0; i < 6; i++) {
 			ResourceLocation id = ClientLoadout.slot(i);
 			boolean filled = id != null;
+			boolean selected = i == active;
 			float x = row.x() + i * (cell + gap) * scale;
 			float y = row.y();
+			int px = (int) x;
+			int py = (int) y;
+			int size = (int) (cell * scale);
 
-			int back = filled ? 0xFF1C1C24 : 0xFF121218;
-			graphics.fill((int) x, (int) y, (int) (x + cell * scale), (int) (y + cell * scale),
-					withAlpha(back, alpha));
-			if (i == active && filled) {
-				graphics.fill((int) x, (int) (y - 2 * scale), (int) (x + cell * scale), (int) y,
-						withAlpha(Palette.BLOOD, alpha));
-			} else if (filled) {
-				graphics.fill((int) x, (int) (y - 1 * scale), (int) (x + cell * scale), (int) y,
-						withAlpha(0xFF3A3A46, alpha));
+			// 方框描边：空槽暗边，实槽骨白边，当前槽猩红边
+			int border = selected ? Palette.BLOOD : (filled ? 0xB3F3EFE6 : 0x403F3F4A);
+			graphics.fill(px, py, px + size, py + size, withAlpha(border, alpha));
+			int inset = Math.max(1, (int) (2 * scale));
+			graphics.fill(px + inset, py + inset, px + size - inset, py + size - inset,
+					withAlpha(filled ? 0xFF15151C : 0xFF0C0C12, alpha));
+
+			if (filled) {
+				// 没有技能图标，用首字当占位 —— 比空白格子可读
+				String name = ClientLoadout.name(id);
+				String label = name.isEmpty() ? "?" : name.substring(0, 1);
+				int textX = px + size / 2 - Txt.width(label) / 2;
+				int textY = py + size / 2 - 4;
+				graphics.drawString(Minecraft.getInstance().font, label, textX, textY,
+						withAlpha(selected ? Palette.BLOOD : Palette.PAPER, alpha), false);
 			}
 		}
 	}
