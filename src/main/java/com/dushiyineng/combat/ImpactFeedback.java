@@ -1,5 +1,6 @@
 package com.dushiyineng.combat;
 
+import com.dushiyineng.Dushiyineng;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -17,6 +18,9 @@ import net.minecraft.world.entity.LivingEntity;
  * 不需要新增同步包。
  */
 public final class ImpactFeedback {
+	/** 临时排查用：加 -Ddsh.impact.debug=true 才会打日志。 */
+	private static final boolean DEBUG = Boolean.getBoolean("dsh.impact.debug");
+
 	private ImpactFeedback() {
 	}
 
@@ -27,18 +31,22 @@ public final class ImpactFeedback {
 	}
 
 	/**
-	 * 朝"施法者 → 目标"的水平方向推。
+	 * 朝"施法者 → 目标"的方向推。
 	 *
-	 * <p>用 {@link LivingEntity#knockback} 而不是直接改速度：它会处理击退抗性并给玩家补 {@code hurtMarked}，
+	 * <p><b>注意符号</b>：{@code LivingEntity#knockback} 内部算的是 {@code delta/2 - passed}，
+	 * 也就是传进去的向量是<b>被减数</b>。想把人往外推，就得传"目标 → 施法者"的方向。
+	 * 传反了会把人往怀里拽 —— 这个坑踩过一次。
+	 *
+	 * <p>用 {@code knockback} 而不是直接改速度：它会处理击退抗性并给玩家补 {@code hurtMarked}，
 	 * 让位移在客户端也生效。
 	 */
 	private static void applyKnockback(LivingEntity caster, LivingEntity victim, SkillType type) {
-		double dx = victim.getX() - caster.getX();
-		double dz = victim.getZ() - caster.getZ();
+		double dx = caster.getX() - victim.getX();
+		double dz = caster.getZ() - victim.getZ();
 		double length = Math.sqrt(dx * dx + dz * dz);
 		if (length < 1.0E-4) {
 			dx = 0.0;
-			dz = 1.0;
+			dz = -1.0;
 			length = 1.0;
 		}
 
@@ -48,6 +56,18 @@ public final class ImpactFeedback {
 			strength *= 0.3;
 		}
 		victim.knockback(strength, dx / length, dz / length);
+		// 重击以上补一点上挑：落地瞬间被击退不会有竖直分量，看着像"滑出去"而不是"打飞"。
+		// 注意别叠加 —— 连段三段连着打会把 y 累到 0.32，人就飘起来了。
+		if (type.damage() >= 7.0) {
+			var motion = victim.getDeltaMovement();
+			if (motion.y < 0.16) {
+				victim.setDeltaMovement(motion.x, 0.16, motion.z);
+			}
+		}
+		if (DEBUG) {
+			Dushiyineng.LOGGER.info("[impact] 击退 施法者={} 目标={} delta={}", caster.position(), victim.position(),
+					victim.getDeltaMovement());
+		}
 	}
 
 	private static void spawnParticles(ServerLevel level, LivingEntity victim, SkillType type) {
