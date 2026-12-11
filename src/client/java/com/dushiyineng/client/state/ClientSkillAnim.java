@@ -1,63 +1,73 @@
 package com.dushiyineng.client.state;
 
-import dev.kosmx.playerAnim.api.IPlayable;
-import dev.kosmx.playerAnim.api.layered.IAnimation;
-import dev.kosmx.playerAnim.api.layered.KeyframeAnimationPlayer;
-import dev.kosmx.playerAnim.api.layered.ModifierLayer;
-import dev.kosmx.playerAnim.core.data.KeyframeAnimation;
-import dev.kosmx.playerAnim.minecraftApi.PlayerAnimationAccess;
-import dev.kosmx.playerAnim.minecraftApi.PlayerAnimationFactory;
-import dev.kosmx.playerAnim.minecraftApi.PlayerAnimationRegistry;
+import com.dushiyineng.Dushiyineng;
+import com.zigythebird.playeranim.animation.PlayerAnimationController;
+import com.zigythebird.playeranim.api.PlayerAnimationAccess;
+import com.zigythebird.playeranim.api.PlayerAnimationFactory;
+import com.zigythebird.playeranimcore.animation.layered.IAnimation;
+import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonConfiguration;
+import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonMode;
+import com.zigythebird.playeranimcore.enums.PlayState;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 玩家骨骼动作的客户端播放器。
+ * 玩家骨骼动作的客户端播放器（Player Animation Library）。
  *
- * <p>每个玩家在构造时挂一个独立的 {@link ModifierLayer}，技能起手就把它喂成对应动作 ——
- * 这样不会覆盖别的模组（比如表情模组）在同一玩家身上播的东西。
+ * <p>每个玩家挂一个 {@link PlayerAnimationController}，起手就 triggerAnimation 对应动作。
+ * 独立层是为了不和别的模组（表情、坐姿之类）抢同一批骨骼。
  *
- * <p>动作资源是 Bedrock 关键帧格式，放在 {@code assets/dushiyineng/player_animation/}，
- * 由 PlayerAnimator 的资源监听器加载。加动作不用改代码，改 JSON 就行。
+ * <p>第一人称：PAL 的做法不是动原版手臂，而是让第三人称模型的手臂出现在镜头里
+ * （{@link FirstPersonMode#THIRD_PERSON_MODEL}）。这正是"第一人称看不到动作"的解法。
  */
 public final class ClientSkillAnim {
 	private static final ResourceLocation LAYER_ID =
 			ResourceLocation.fromNamespaceAndPath("dushiyineng", "skill_anim");
-	/** 优先级高于表情动作，低于受击/死亡这类硬状态。 */
-	private static final int PRIORITY = 200;
+	/** 1500+ = 重要的玩法动画，压过表情动作。 */
+	private static final int PRIORITY = 1500;
 
 	private ClientSkillAnim() {
 	}
 
-	/** 必须在客户端初始化时调用一次，晚于玩家构造就挂不上了。 */
+	/** 客户端初始化时调用一次；晚于玩家构造就挂不上层。 */
 	public static void registerFactory() {
-		PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(
-				LAYER_ID, PRIORITY, player -> new ModifierLayer<>());
+		PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(LAYER_ID, PRIORITY, player -> {
+			PlayerAnimationController controller = new PlayerAnimationController(player,
+					(controllerRef, state, animSetter) -> PlayState.STOP);
+			controller.setFirstPersonMode(FirstPersonMode.THIRD_PERSON_MODEL);
+			controller.setFirstPersonConfiguration(new FirstPersonConfiguration()
+					.setShowRightArm(true)
+					.setShowLeftArm(true)
+					.setShowArmor(false));
+			controller.setFirstPersonFollowsCamera(true);
+			controller.setFirstPersonTransitionLength(2);
+			return controller;
+		});
 	}
 
 	public static void play(AbstractClientPlayer player, @Nullable ResourceLocation animation) {
-		ModifierLayer<IAnimation> layer = layerOf(player);
-		if (layer == null || animation == null) {
+		PlayerAnimationController controller = controllerOf(player);
+		if (controller == null || animation == null) {
 			return;
 		}
-		IPlayable data = PlayerAnimationRegistry.getAnimation(animation);
-		if (data instanceof KeyframeAnimation keyframe) {
-			layer.setAnimation(new KeyframeAnimationPlayer(keyframe));
+		if (!controller.triggerAnimation(animation)) {
+			// 动画 id 找不到时 PAL 只会返回 false，这里补一条日志，省得"没反应"无从排查
+			Dushiyineng.LOGGER.warn("[anim] 找不到动作 {}，检查 assets/dushiyineng/player_animations/ 里的名字",
+					animation);
 		}
 	}
 
 	public static void stop(AbstractClientPlayer player) {
-		ModifierLayer<IAnimation> layer = layerOf(player);
-		if (layer != null) {
-			layer.setAnimation(null);
+		PlayerAnimationController controller = controllerOf(player);
+		if (controller != null) {
+			controller.stop();
 		}
 	}
 
-	@SuppressWarnings("unchecked")
 	@Nullable
-	private static ModifierLayer<IAnimation> layerOf(AbstractClientPlayer player) {
-		Object layer = PlayerAnimationAccess.getPlayerAssociatedData(player).get(LAYER_ID);
-		return layer instanceof ModifierLayer<?> ? (ModifierLayer<IAnimation>) layer : null;
+	private static PlayerAnimationController controllerOf(AbstractClientPlayer player) {
+		IAnimation layer = PlayerAnimationAccess.getPlayerAnimationLayer(player, LAYER_ID);
+		return layer instanceof PlayerAnimationController controller ? controller : null;
 	}
 }

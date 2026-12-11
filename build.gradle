@@ -4,10 +4,13 @@ plugins {
 
 repositories {
 	// Loom 已自动加入 Minecraft 与依赖所需的仓库；仅在此追加第三方模组仓库。
-	// PlayerAnimator：玩家骨骼动画（Bedrock 关键帧格式）
+	// Player Animation Library（PAL）：PlayerAnimator 的官方继任者，玩家骨骼动画 + 第一人称
 	maven {
-		name = "KosmX"
-		url = "https://maven.kosmx.dev/"
+		name = "Modrinth"
+		url = "https://api.modrinth.com/maven"
+		content {
+			includeGroup "maven.modrinth"
+		}
 	}
 }
 
@@ -27,7 +30,7 @@ dependencies {
 	mappings loom.officialMojangMappings()
 	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
-	modImplementation "dev.kosmx.player-anim:player-animation-lib-fabric:${project.player_anim_version}"
+	modImplementation "maven.modrinth:player-animation-library:${project.player_anim_version}"
 }
 
 processResources {
