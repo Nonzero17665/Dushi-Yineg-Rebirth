@@ -5,10 +5,12 @@ import com.dushiyineng.combat.GuardController;
 import com.dushiyineng.combat.SkillCaster;
 import com.dushiyineng.command.DshCommands;
 import com.dushiyineng.core.DshAttachments;
+import com.dushiyineng.core.LoadoutService;
 import com.dushiyineng.core.SkillTable;
 import com.dushiyineng.net.DshNetworking;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -56,6 +58,42 @@ public final class Dushiyineng implements ModInitializer {
 				}
 			});
 		});
+
+		ServerPlayNetworking.registerGlobalReceiver(DshNetworking.EquipPayload.TYPE, (payload, context) -> {
+			ServerPlayer player = context.player();
+			MinecraftServer server = player.getServer();
+			if (server == null) {
+				return;
+			}
+			server.execute(() -> {
+				LoadoutService.equip(player, payload.slot(), payload.skill().orElse(null));
+				LoadoutService.sync(player);
+			});
+		});
+
+		ServerPlayNetworking.registerGlobalReceiver(DshNetworking.SelectSlotPayload.TYPE, (payload, context) -> {
+			ServerPlayer player = context.player();
+			MinecraftServer server = player.getServer();
+			if (server == null) {
+				return;
+			}
+			server.execute(() -> {
+				LoadoutService.select(player, payload.slot());
+				LoadoutService.sync(player);
+			});
+		});
+
+		ServerPlayNetworking.registerGlobalReceiver(DshNetworking.CastActivePayload.TYPE, (payload, context) -> {
+			ServerPlayer player = context.player();
+			MinecraftServer server = player.getServer();
+			if (server == null) {
+				return;
+			}
+			server.execute(() -> SkillCaster.castActive(player.serverLevel(), player));
+		});
+
+		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
+				server.execute(() -> LoadoutService.sync(handler.getPlayer())));
 
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			for (ServerLevel level : server.getAllLevels()) {

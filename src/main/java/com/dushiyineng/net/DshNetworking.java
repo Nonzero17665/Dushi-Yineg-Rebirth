@@ -1,11 +1,16 @@
 package com.dushiyineng.net;
 
 import com.dushiyineng.Dushiyineng;
+import com.dushiyineng.core.LoadoutState;
+import java.util.ArrayList;
+import java.util.List;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 
 /**
  * 服务端 → 客户端的动作同步。
@@ -22,6 +27,113 @@ public final class DshNetworking {
 		PayloadTypeRegistry.playS2C().register(SkillEndPayload.TYPE, SkillEndPayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(SkillCastPayload.TYPE, SkillCastPayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(GuardPayload.TYPE, GuardPayload.CODEC);
+		PayloadTypeRegistry.playC2S().register(EquipPayload.TYPE, EquipPayload.CODEC);
+		PayloadTypeRegistry.playC2S().register(SelectSlotPayload.TYPE, SelectSlotPayload.CODEC);
+		PayloadTypeRegistry.playC2S().register(CastActivePayload.TYPE, CastActivePayload.CODEC);
+		PayloadTypeRegistry.playS2C().register(LoadoutSyncPayload.TYPE, LoadoutSyncPayload.CODEC);
+	}
+
+	/** 把整份装载状态推给客户端。面板与轮盘只读这一份。 */
+	public static void sendLoadout(ServerPlayer player, LoadoutState state) {
+		ServerPlayNetworking.send(player,
+				new LoadoutSyncPayload(new ArrayList<>(state.known()), state.slotList(), state.active()));
+	}
+
+	/** 客户端请求把某个技能装到某槽。null 表示清空该槽。 */
+	public record EquipPayload(int slot, java.util.Optional<ResourceLocation> skill) implements CustomPacketPayload {
+		public static final Type<EquipPayload> TYPE =
+				new Type<>(ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "equip"));
+
+		public static final StreamCodec<RegistryFriendlyByteBuf, EquipPayload> CODEC = StreamCodec.of(
+				(buf, payload) -> {
+					buf.writeVarInt(payload.slot());
+					buf.writeBoolean(payload.skill().isPresent());
+					payload.skill().ifPresent(buf::writeResourceLocation);
+				},
+				buf -> new EquipPayload(buf.readVarInt(),
+						buf.readBoolean() ? java.util.Optional.of(buf.readResourceLocation()) : java.util.Optional.empty()));
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** 客户端请求切槽。 */
+	public record SelectSlotPayload(int slot) implements CustomPacketPayload {
+		public static final Type<SelectSlotPayload> TYPE =
+				new Type<>(ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "select_slot"));
+
+		public static final StreamCodec<RegistryFriendlyByteBuf, SelectSlotPayload> CODEC = StreamCodec.of(
+				(buf, payload) -> buf.writeVarInt(payload.slot()),
+				buf -> new SelectSlotPayload(buf.readVarInt()));
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** 客户端请求施展"当前选中槽"的技能。不传 id —— 由服务端决定你装的是什么。 */
+	public record CastActivePayload() implements CustomPacketPayload {
+		public static final Type<CastActivePayload> TYPE =
+				new Type<>(ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "cast_active"));
+
+		public static final StreamCodec<RegistryFriendlyByteBuf, CastActivePayload> CODEC = StreamCodec.of(
+				(buf, payload) -> {
+				},
+				buf -> new CastActivePayload());
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/**
+	 * 服务端 → 客户端的装载状态。
+	 *
+	 * <p>只含<b>已拥有</b>的技能 —— 未拥有的技能客户端根本不知道存在，
+	 * 技能表不进客户端这条线守住，"情报要自己摸"才不会变成图鉴。
+	 */
+	public record LoadoutSyncPayload(List<ResourceLocation> known, List<ResourceLocation> slots, int active)
+			implements CustomPacketPayload {
+		public static final Type<LoadoutSyncPayload> TYPE =
+				new Type<>(ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "loadout_sync"));
+
+		public static final StreamCodec<RegistryFriendlyByteBuf, LoadoutSyncPayload> CODEC = StreamCodec.of(
+				(buf, payload) -> {
+					buf.writeVarInt(payload.known().size());
+					for (ResourceLocation id : payload.known()) {
+						buf.writeResourceLocation(id);
+					}
+					buf.writeVarInt(payload.slots().size());
+					for (ResourceLocation id : payload.slots()) {
+						buf.writeBoolean(id != null);
+						if (id != null) {
+							buf.writeResourceLocation(id);
+						}
+					}
+					buf.writeVarInt(payload.active());
+				},
+				buf -> {
+					int knownSize = buf.readVarInt();
+					List<ResourceLocation> known = new ArrayList<>(knownSize);
+					for (int i = 0; i < knownSize; i++) {
+						known.add(buf.readResourceLocation());
+					}
+					int slotSize = buf.readVarInt();
+					List<ResourceLocation> slots = new ArrayList<>(slotSize);
+					for (int i = 0; i < slotSize; i++) {
+						slots.add(buf.readBoolean() ? buf.readResourceLocation() : null);
+					}
+					return new LoadoutSyncPayload(known, slots, buf.readVarInt());
+				});
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
 	}
 
 	/** 客户端告知防御键的按下与松开。服务端只认这个意图，不接受"我在防御"的自述。 */

@@ -5,10 +5,13 @@ import com.dushiyineng.combat.CombatState;
 import com.dushiyineng.combat.EnergyPool;
 import com.dushiyineng.combat.SkillCaster;
 import com.dushiyineng.core.DshAttachments;
+import com.dushiyineng.core.LoadoutService;
+import com.dushiyineng.core.LoadoutState;
 import com.dushiyineng.core.SkillIds;
 import com.dushiyineng.core.SkillTable;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import java.util.ArrayList;
@@ -83,14 +86,25 @@ public final class DshCommands {
 		dispatcher.register(Commands.literal("dsh")
 				.requires(source -> source.hasPermission(2))
 				.then(Commands.literal("cast")
-						.then(Commands.argument("skill", StringArgumentType.string())
+						.then(Commands.argument("skill", StringArgumentType.greedyString())
 								.executes(DshCommands::cast)))
 				.then(Commands.literal("skills").executes(DshCommands::listSkills))
 				.then(Commands.literal("energy").executes(DshCommands::energyQuery))
+				.then(Commands.literal("learn")
+						.then(Commands.argument("skill", StringArgumentType.greedyString())
+								.executes(DshCommands::learn)))
+				.then(Commands.literal("loadout")
+						.then(Commands.argument("slot", IntegerArgumentType.integer(0, LoadoutState.SLOTS - 1))
+								.then(Commands.argument("skill", StringArgumentType.greedyString())
+										.executes(DshCommands::equip))))
+				.then(Commands.literal("active")
+						.then(Commands.argument("slot", IntegerArgumentType.integer(0, LoadoutState.SLOTS - 1))
+								.executes(DshCommands::selectSlot)))
 				.then(Commands.literal("selftest")
 						.executes(ctx -> selftest(ctx, SELFTEST_DISTANCE, false))
 						.then(Commands.literal("guard").executes(DshCommands::guardTest))
 						.then(Commands.literal("energy").executes(DshCommands::energyTest))
+						.then(Commands.literal("loadout").executes(DshCommands::loadoutTest))
 						.then(Commands.argument("distance", DoubleArgumentType.doubleArg(1.0, 24.0))
 								.executes(ctx -> selftest(ctx, DoubleArgumentType.getDouble(ctx, "distance"), false))
 								.then(Commands.literal("chain")
@@ -158,6 +172,101 @@ public final class DshCommands {
 		int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, base.getX(), base.getZ());
 		Vec3 origin = new Vec3(base.getX() + 0.5, surface, base.getZ() + 0.5);
 		return GuardSelfTest.start(level, origin);
+	}
+
+	/** 装填与切槽的三条校验规则：未拥有不能装、越界槽不能装、空槽不能选中。 */
+	private static int loadoutTest(CommandContext<CommandSourceStack> ctx) {
+		CommandSourceStack source = ctx.getSource();
+		ServerLevel level = source.getLevel();
+		BlockPos base = BlockPos.containing(source.getPosition());
+		int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, base.getX(), base.getZ());
+		Vec3 origin = new Vec3(base.getX() + 0.5, surface, base.getZ() + 0.5);
+
+		Mob caster = spawn(level, EntityType.ZOMBIE, origin);
+		if (caster == null) {
+			source.sendFailure(Component.literal("实体生成失败"));
+			return 0;
+		}
+
+		LoadoutService.Result learn = LoadoutService.learn(caster, SkillIds.BASIC_STRIKE);
+		LoadoutService.Result learnAgain = LoadoutService.learn(caster, SkillIds.BASIC_STRIKE);
+		LoadoutService.Result equip = LoadoutService.equip(caster, 0, SkillIds.BASIC_STRIKE);
+		LoadoutService.Result equipUnknown = LoadoutService.equip(caster, 1, SkillIds.HEAVY_STRIKE);
+		LoadoutService.Result equipBadSlot = LoadoutService.equip(caster, 9, SkillIds.BASIC_STRIKE);
+		LoadoutService.Result select = LoadoutService.select(caster, 0);
+		LoadoutService.Result selectEmpty = LoadoutService.select(caster, 3);
+		boolean castUnknown = SkillCaster.cast(level, caster, SkillIds.COMBO_FINISH);
+		boolean castActive = SkillCaster.castActive(level, caster);
+
+		Dushiyineng.LOGGER.info(
+				"[loadouttest] learn={} learn2={} equip0={} equip1未拥有={} equip9越界={} "
+						+ "select0={} select3空槽={} 放未拥有技能={} 放选中槽={}",
+				learn, learnAgain, equip, equipUnknown, equipBadSlot,
+				select, selectEmpty, castUnknown, castActive);
+		caster.discard();
+		return 1;
+	}
+
+	private static int learn(CommandContext<CommandSourceStack> ctx) {
+		ServerPlayer player = playerOrFail(ctx);
+		if (player == null) {
+			return 0;
+		}
+		ResourceLocation id = skillOrFail(ctx);
+		if (id == null) {
+			return 0;
+		}
+		LoadoutService.Result result = LoadoutService.learn(player, id);
+		LoadoutService.sync(player);
+		ctx.getSource().sendSuccess(() -> Component.literal(result.name()), false);
+		return result == LoadoutService.Result.OK ? 1 : 0;
+	}
+
+	private static int equip(CommandContext<CommandSourceStack> ctx) {
+		ServerPlayer player = playerOrFail(ctx);
+		if (player == null) {
+			return 0;
+		}
+		int slot = IntegerArgumentType.getInteger(ctx, "slot");
+		String raw = StringArgumentType.getString(ctx, "skill");
+		ResourceLocation id = "clear".equals(raw) ? null : ResourceLocation.tryParse(raw);
+		if (id == null && !"clear".equals(raw)) {
+			ctx.getSource().sendFailure(Component.literal("技能 id 非法（用 clear 清空）"));
+			return 0;
+		}
+		LoadoutService.Result result = LoadoutService.equip(player, slot, id);
+		LoadoutService.sync(player);
+		ctx.getSource().sendSuccess(() -> Component.literal(result.name()), false);
+		return result == LoadoutService.Result.OK ? 1 : 0;
+	}
+
+	private static int selectSlot(CommandContext<CommandSourceStack> ctx) {
+		ServerPlayer player = playerOrFail(ctx);
+		if (player == null) {
+			return 0;
+		}
+		int slot = IntegerArgumentType.getInteger(ctx, "slot");
+		LoadoutService.Result result = LoadoutService.select(player, slot);
+		LoadoutService.sync(player);
+		ctx.getSource().sendSuccess(() -> Component.literal(result.name()), false);
+		return result == LoadoutService.Result.OK ? 1 : 0;
+	}
+
+	private static ServerPlayer playerOrFail(CommandContext<CommandSourceStack> ctx) {
+		try {
+			return ctx.getSource().getPlayerOrException();
+		} catch (Exception e) {
+			ctx.getSource().sendFailure(Component.literal("该命令需要以玩家身份执行"));
+			return null;
+		}
+	}
+
+	private static ResourceLocation skillOrFail(CommandContext<CommandSourceStack> ctx) {
+		ResourceLocation id = ResourceLocation.tryParse(StringArgumentType.getString(ctx, "skill"));
+		if (id == null) {
+			ctx.getSource().sendFailure(Component.literal("技能 id 非法"));
+		}
+		return id;
 	}
 
 	private static int energyQuery(CommandContext<CommandSourceStack> ctx) {

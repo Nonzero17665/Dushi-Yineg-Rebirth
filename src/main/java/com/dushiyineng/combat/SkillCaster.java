@@ -1,6 +1,7 @@
 package com.dushiyineng.combat;
 
 import com.dushiyineng.core.DshAttachments;
+import com.dushiyineng.core.LoadoutState;
 import com.dushiyineng.core.SkillTable;
 import com.dushiyineng.net.DshNetworking;
 import java.util.Iterator;
@@ -57,6 +58,11 @@ public final class SkillCaster {
 		if (type == null) {
 			return false;
 		}
+		// 有装载状态的实体（玩家）只能放"已拥有"的技能；生物属于世界内容，不受这条约束。
+		LoadoutState loadout = caster.getAttached(DshAttachments.LOADOUT);
+		if (loadout != null && !loadout.knows(id)) {
+			return false;
+		}
 		CombatState state = caster.getAttachedOrCreate(DshAttachments.COMBAT);
 
 		if (!state.isIdle()) {
@@ -104,6 +110,16 @@ public final class SkillCaster {
 		ACTIVE.put(caster.getUUID(), caster);
 		broadcast(level, caster, new DshNetworking.SkillStartPayload(caster.getId(), id, type.total()));
 		return true;
+	}
+
+	/** 施展当前装填槽里的技能。客户端不传 id，由服务端决定你装的是什么。 */
+	public static boolean castActive(ServerLevel level, LivingEntity caster) {
+		LoadoutState loadout = caster.getAttached(DshAttachments.LOADOUT);
+		if (loadout == null) {
+			return false;
+		}
+		ResourceLocation id = loadout.activeSkill();
+		return id != null && cast(level, caster, id);
 	}
 
 	/** 硬控打断：立即结束，不进入收招。 */

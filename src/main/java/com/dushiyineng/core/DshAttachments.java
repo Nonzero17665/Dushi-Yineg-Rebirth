@@ -27,6 +27,14 @@ public final class DshAttachments {
 	private DshAttachments() {
 	}
 
+	/** 技能装载状态：已拥有 / 装填槽 / 当前选中。 */
+	public static final AttachmentType<com.dushiyineng.core.LoadoutState> LOADOUT = AttachmentRegistry.create(
+			ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "loadout"),
+			builder -> builder
+					.persistent(com.dushiyineng.core.LoadoutState.CODEC)
+					.initializer(com.dushiyineng.core.LoadoutState::new)
+					.copyOnDeath());
+
 	/** 通用能量池。全项目只有这一条，本源共用，防御与出手共用。 */
 	public static final AttachmentType<com.dushiyineng.combat.EnergyPool> ENERGY = AttachmentRegistry.create(
 			ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "energy"),

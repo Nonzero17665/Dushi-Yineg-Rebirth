@@ -1,6 +1,5 @@
 package com.dushiyineng.client;
 
-import com.dushiyineng.core.SkillIds;
 import com.dushiyineng.net.DshNetworking;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
@@ -46,7 +45,8 @@ public final class DushiyinengClient implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			while (CAST.consumeClick()) {
 				if (client.player != null) {
-					ClientPlayNetworking.send(new DshNetworking.SkillCastPayload(SkillIds.BASIC_STRIKE));
+					// 只发"放当前槽"，不发技能 id —— 装的是什么由服务端说了算。
+					ClientPlayNetworking.send(new DshNetworking.CastActivePayload());
 				}
 			}
 
