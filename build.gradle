@@ -12,6 +12,12 @@ repositories {
 			includeGroup "maven.modrinth"
 		}
 	}
+	// PAL 内嵌了 MochaFloats（META-INF/jars），正式环境没问题；
+	// 但 Loom 不会把 mod 的内嵌 jar 塞进 dev classpath，开发环境要单独引一份。
+	maven {
+		name = "Redlance"
+		url = "https://repo.redlance.org/public"
+	}
 }
 
 loom {
@@ -31,6 +37,9 @@ dependencies {
 	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 	modImplementation "maven.modrinth:player-animation-library:${project.player_anim_version}"
+	// 仅开发环境需要：PAL 的 MoLang 引擎。用 implementation 而不是 include ——
+	// 打包时不该复制一份，PAL 自己已经内嵌了。
+	implementation "com.zigythebird:mochafloats:${project.mochafloats_version}"
 }
 
 processResources {
