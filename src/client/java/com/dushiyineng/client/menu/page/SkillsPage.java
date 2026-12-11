@@ -60,8 +60,10 @@ public class SkillsPage implements Page {
 			}
 			case 1 -> {
 				Content.portrait(graphics, x, y, width, height, "装填", "技 能", "同一技能只占一格", "SKILL");
-				Txt.draw(graphics, String.format("能量 %.0f / %.0f", ClientProfile.energy(), ClientProfile.max()),
-						x + 2, y + height - 30, Palette.GRAY);
+				int plateW = (int) (width * 0.52F);
+				graphics.fill(x, y + height - 28, x + plateW, y + height - 6, 0xE007070A);
+				Txt.draw(graphics, String.format("%.0f / %.0f", ClientProfile.energy(), ClientProfile.max()),
+						x + 3, y + height - 20, Palette.GRAY);
 			}
 			default -> {
 				int cursor = y;

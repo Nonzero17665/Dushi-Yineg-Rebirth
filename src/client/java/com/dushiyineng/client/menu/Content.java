@@ -34,19 +34,22 @@ public final class Content {
 	 */
 	public static void portrait(GuiGraphics graphics, int x, int y, int width, int height,
 			String tag, String name, String sub, String watermark) {
-		Chrome.wedge(graphics, x + width / 2, y, width / 2, height, Palette.BLOOD);
+		// 红带只占右半，顶宽底窄
+		Chrome.band(graphics, x, y, width, height, Palette.BLOOD);
 
-		// 大字压在右侧斜块上，不占底部的能量条位置
-		float wmScale = 2.4F;
-		int wmWidth = (int) (Txt.width(watermark) * wmScale);
-		Txt.scaled(graphics, watermark, x + width - wmWidth - 4, y + 24, wmScale, 0x22F3EFE6);
+		// 人形压在红带偏左的位置：一半落在红底上，一半落在黑底上
+		Chrome.figure(graphics, x + (int) (width * 0.70F), y + 14,
+				Math.min(height - 18, 176), Palette.INK);
+
+		// 背景大字放在左下的暗部，不与人形抢位置
+		Txt.scaled(graphics, watermark, x + 3, y + height - 62, 2.0F, 0x1AF3EFE6);
 
 		int tagWidth = Txt.width(tag) + 8;
 		Chrome.shape(graphics, x + 7, y + 7, tagWidth, 11, Palette.PAPER);
 		Txt.draw(graphics, tag, x + 11, y + 8, Palette.INK);
 
-		Txt.scaled(graphics, name, x + 7, y + 24, 2.0F, Palette.PAPER);
-		Txt.draw(graphics, sub, x + 8, y + 46, Palette.GRAY);
+		Txt.scaled(graphics, name, x + 7, y + 26, 2.0F, Palette.PAPER);
+		Txt.draw(graphics, sub, x + 8, y + 50, Palette.GRAY);
 	}
 
 	/** 装填槽。空槽只画底，实槽反色。 */

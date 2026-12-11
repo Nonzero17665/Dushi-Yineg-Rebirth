@@ -50,10 +50,14 @@ public class StatusPage implements Page {
 			case 1 -> {
 				Content.portrait(graphics, x, y, width, height, "未登记", "无 名", "NO.0000 / 第三区", "0000");
 				int barY = y + height - 34;
-				Txt.scaled(graphics, String.format("%d", (int) ClientProfile.energy()),
-						x + 2, barY - 20, 2.0F, Palette.PAPER);
-				Txt.draw(graphics, String.format("/ %.0f EN", ClientProfile.max()), x + 34, barY - 9, Palette.GRAY);
-				Chrome.bar(graphics, x + 2, barY, width - 20, 5, ClientProfile.energyRatio(), Palette.BLOOD);
+				int plateW = (int) (width * 0.52F);
+				// 能量块压在红带左缘，垫一层暗底才读得出来
+				graphics.fill(x, barY - 26, x + plateW, barY + 10, 0xE007070A);
+				String value = String.format("%d", (int) ClientProfile.energy());
+				Txt.scaled(graphics, value, x + 3, barY - 24, 2.0F, Palette.PAPER);
+				Txt.draw(graphics, String.format("/ %.0f", ClientProfile.max()),
+						x + 5 + Txt.width(value) * 2, barY - 12, Palette.GRAY);
+				Chrome.bar(graphics, x + 3, barY, plateW - 6, 5, ClientProfile.energyRatio(), Palette.BLOOD);
 			}
 			default -> {
 				int cursor = y;

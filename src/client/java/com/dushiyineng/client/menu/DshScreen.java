@@ -122,7 +122,7 @@ public class DshScreen extends Screen {
 
 			int x = COLUMNS[i][0];
 			int w = COLUMNS[i][1];
-			Chrome.panel(graphics, x, PAGE_Y, w, PAGE_H, 0xFF17171F, Palette.PANEL);
+			Chrome.panel(graphics, x, PAGE_Y, w, PAGE_H, 0xFF2A2A36, Palette.PANEL);
 			Chrome.corner(graphics, x, PAGE_Y, Palette.BLOOD);
 			Txt.draw(graphics, page.columnTitle(i), x + 9, PAGE_Y + 7, Palette.GRAY);
 
@@ -137,7 +137,7 @@ public class DshScreen extends Screen {
 		Chrome.rule(graphics, 4, 250, UI_W - 8, 0xFF17171F);
 		graphics.fill(5, 253, 8, 256, Palette.CYAN);
 		Txt.draw(graphics, this.pages.get(this.index).hint(), 12, 252, 0xFF98938A);
-		Txt.draw(graphics, "实时", UI_W - 18, 252, Palette.DIM);
+		Txt.draw(graphics, "实时", UI_W - 24, 252, Palette.DIM);
 	}
 
 	@Override
