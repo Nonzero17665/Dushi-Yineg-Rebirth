@@ -7,6 +7,9 @@ import com.dushiyineng.client.menu.Palette;
 import com.dushiyineng.client.menu.Txt;
 import com.dushiyineng.client.state.ClientLoadout;
 import com.dushiyineng.client.state.ClientProfile;
+import com.dushiyineng.net.DshNetworking;
+import java.util.Optional;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 
@@ -15,8 +18,20 @@ import net.minecraft.resources.ResourceLocation;
  *
  * <p>数据来自 {@code loadout_sync}，只包含已拥有的技能。没学过的技能在这里根本不存在 ——
  * 客户端拿不到完整技能表。
+ *
+ * <p>点击规则（和铁魔法一样是"选槽 → 装"两步）：点右侧槽位切当前槽，点左侧技能往当前槽装；
+ * 点已装在当前槽的技能则卸下。
  */
 public class SkillsPage implements Page {
+	private int leftX = -1;
+	private int leftY = -1;
+	private int leftWidth;
+	private int rightX = -1;
+	private int rightY = -1;
+	private int rightWidth;
+
+	private static final int SLOT_PITCH = 28;
+	private static final int ROW_PITCH = 14;
 	@Override
 	public String tabLabel() {
 		return "技能";
@@ -24,7 +39,7 @@ public class SkillsPage implements Page {
 
 	@Override
 	public String hint() {
-		return "技能：左侧已拥有，右侧六个槽位。选中槽位后点技能装入，双击卸载。";
+		return "技能：点右侧槽位切换当前槽，点左侧技能装入；点已装技能卸下。";
 	}
 
 	@Override
@@ -41,6 +56,9 @@ public class SkillsPage implements Page {
 			int mouseX, int mouseY) {
 		switch (column) {
 			case 0 -> {
+				this.leftX = x;
+				this.leftY = y;
+				this.leftWidth = width;
 				if (ClientLoadout.known().isEmpty()) {
 					Txt.draw(graphics, "尚未觉醒。", x, y, Palette.GRAY);
 					Txt.draw(graphics, "学会的技能才会出现在这里。", x, y + 14, Palette.DIM);
@@ -55,7 +73,7 @@ public class SkillsPage implements Page {
 						Txt.draw(graphics, "·", x + width - 6, cursor, Palette.BLOOD);
 					}
 					Chrome.rule(graphics, x, cursor + 11, width, Palette.LINE);
-					cursor += 14;
+					cursor += ROW_PITCH;
 				}
 			}
 			case 1 -> {
@@ -66,6 +84,9 @@ public class SkillsPage implements Page {
 						x + 3, y + height - 20, Palette.GRAY);
 			}
 			default -> {
+				this.rightX = x;
+				this.rightY = y;
+				this.rightWidth = width;
 				int cursor = y;
 				for (int i = 0; i < 6; i++) {
 					boolean filled = ClientLoadout.slot(i) != null;
@@ -73,10 +94,36 @@ public class SkillsPage implements Page {
 					if (i == ClientLoadout.active() && filled) {
 						Chrome.rule(graphics, x, cursor + 26, width, Palette.BLOOD);
 					}
-					cursor += 28;
+					cursor += SLOT_PITCH;
 				}
 			}
 		}
+	}
+
+	/** 右栏选槽，左栏装填/卸下。 */
+	@Override
+	public boolean clicked(double mouseX, double mouseY) {
+		if (this.rightX >= 0 && mouseX >= this.rightX && mouseX <= this.rightX + this.rightWidth) {
+			int slot = (int) ((mouseY - this.rightY) / SLOT_PITCH);
+			if (slot >= 0 && slot < 6 && mouseY >= this.rightY) {
+				ClientPlayNetworking.send(new DshNetworking.SelectSlotPayload(slot));
+				return true;
+			}
+		}
+
+		if (this.leftX >= 0 && mouseX >= this.leftX && mouseX <= this.leftX + this.leftWidth) {
+			int row = (int) ((mouseY - this.leftY) / ROW_PITCH);
+			if (row >= 0 && row < ClientLoadout.known().size() && mouseY >= this.leftY) {
+				ResourceLocation id = ClientLoadout.known().get(row);
+				int active = ClientLoadout.active();
+				// 已装在这个槽上 → 卸下；否则装进去
+				boolean alreadyHere = id.equals(ClientLoadout.slot(active));
+				ClientPlayNetworking.send(new DshNetworking.EquipPayload(active,
+						alreadyHere ? Optional.empty() : Optional.of(id)));
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private static boolean isEquipped(ResourceLocation id) {

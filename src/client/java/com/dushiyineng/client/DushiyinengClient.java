@@ -1,8 +1,10 @@
 package com.dushiyineng.client;
 
+import com.dushiyineng.client.config.DshClientConfig;
 import com.dushiyineng.client.hud.HudRenderer;
 import com.dushiyineng.client.hud.SkillWheelScreen;
 import com.dushiyineng.client.menu.DshScreen;
+import com.dushiyineng.client.state.ClientCastState;
 import com.dushiyineng.client.state.ClientLoadout;
 import com.dushiyineng.client.state.ClientProfile;
 import com.dushiyineng.client.state.ClientSkillAnim;
@@ -69,6 +71,7 @@ public final class DushiyinengClient implements ClientModInitializer {
 
 	@Override
 	public void onInitializeClient() {
+		DshClientConfig.load();
 		// 服务端推来的两份快照。网络线程只做解析，落地放到主线程，避免和渲染抢状态。
 		ClientPlayNetworking.registerGlobalReceiver(DshNetworking.LoadoutSyncPayload.TYPE, (payload, context) ->
 				context.client().execute(() -> ClientLoadout.apply(payload)));
@@ -84,6 +87,10 @@ public final class DushiyinengClient implements ClientModInitializer {
 
 		ClientPlayNetworking.registerGlobalReceiver(DshNetworking.SkillStartPayload.TYPE, (payload, context) ->
 				context.client().execute(() -> {
+					var local = context.client().player;
+					if (local != null && payload.entityId() == local.getId()) {
+						ClientCastState.set(true);
+					}
 					if (context.client().level != null
 							&& context.client().level.getEntity(payload.entityId()) instanceof AbstractClientPlayer player) {
 						ClientSkillAnim.play(player, payload.animation());
@@ -92,6 +99,10 @@ public final class DushiyinengClient implements ClientModInitializer {
 
 		ClientPlayNetworking.registerGlobalReceiver(DshNetworking.SkillEndPayload.TYPE, (payload, context) ->
 				context.client().execute(() -> {
+					var local = context.client().player;
+					if (local != null && payload.entityId() == local.getId()) {
+						ClientCastState.set(false);
+					}
 					if (context.client().level != null
 							&& context.client().level.getEntity(payload.entityId()) instanceof AbstractClientPlayer player) {
 						ClientSkillAnim.stop(player);
@@ -116,6 +127,10 @@ public final class DushiyinengClient implements ClientModInitializer {
 			}
 
 			while (PANEL.consumeClick()) {
+				// 战斗中锁面板：正在出招时不响应 P，否则可以靠开面板打断动作
+				if (DshClientConfig.lockPanelInCombat() && ClientCastState.isCasting()) {
+					continue;
+				}
 				if (client.player != null) {
 					client.setScreen(new DshScreen());
 				}
