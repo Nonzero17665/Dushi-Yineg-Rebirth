@@ -1,5 +1,7 @@
 package com.dushiyineng.client;
 
+import com.dushiyineng.client.hud.HudRenderer;
+import com.dushiyineng.client.hud.SkillWheel;
 import com.dushiyineng.client.menu.DshScreen;
 import com.dushiyineng.client.state.ClientLoadout;
 import com.dushiyineng.client.state.ClientProfile;
@@ -53,6 +55,16 @@ public final class DushiyinengClient implements ClientModInitializer {
 			GLFW.GLFW_KEY_P,
 			"key.categories.dushiyineng"));
 
+	/**
+	 * 技能轮盘。按住开、松手确认 —— 照铁魔法（Iron's Spells）的交互。
+	 * 用 G 而不是 R：R 是施法键，一个键不能既开轮盘又施法。
+	 */
+	private static final KeyMapping WHEEL = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+			"key.dushiyineng.wheel",
+			InputConstants.Type.KEYSYM,
+			GLFW.GLFW_KEY_G,
+			"key.categories.dushiyineng"));
+
 	private boolean guardHeld;
 
 	@Override
@@ -65,6 +77,10 @@ public final class DushiyinengClient implements ClientModInitializer {
 
 		// 动作层：每个客户端玩家构造时挂一层，起手/结束时喂不同的动画。
 		ClientSkillAnim.registerFactory();
+
+		// HUD：能量条 + 装填槽 + 轮盘。注册收在 client/hud 包里，
+		// 这样 lint 的"HUD 只能在 hud 包内"规则才守得住。
+		HudRenderer.register();
 
 		ClientPlayNetworking.registerGlobalReceiver(DshNetworking.SkillStartPayload.TYPE, (payload, context) ->
 				context.client().execute(() -> {
@@ -87,6 +103,20 @@ public final class DushiyinengClient implements ClientModInitializer {
 				if (client.player != null) {
 					// 只发"放当前槽"，不发技能 id —— 装的是什么由服务端说了算。
 					ClientPlayNetworking.send(new DshNetworking.CastActivePayload());
+					HudRenderer.pulse();
+				}
+			}
+
+			// 轮盘：按住开，松手确认。落点在有技能的槽才发切换。
+			boolean holding = WHEEL.isDown();
+			if (holding && !SkillWheel.isOpen()) {
+				SkillWheel.open();
+			}
+			if (!holding && SkillWheel.isOpen()) {
+				int selected = SkillWheel.confirm();
+				if (selected >= 0 && client.player != null) {
+					ClientPlayNetworking.send(new DshNetworking.SelectSlotPayload(selected));
+					HudRenderer.pulse();
 				}
 			}
 

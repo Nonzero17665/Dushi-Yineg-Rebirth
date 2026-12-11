@@ -75,10 +75,14 @@ abstract class NoUiLintTask extends DefaultTask {
 	abstract RegularFileProperty getReportFile()
 
 	private static final List<String> FORBIDDEN_ALWAYS = [
-		'HudRenderCallback',
 		'net/minecraft/client/toast/',
 		'net.minecraft.client.toast.',
 		'PlayerListHud',
+	]
+
+	/** HUD 回调：1.21.1 只有这个 API，只对 client/hud 放行。 */
+	private static final List<String> HUD_TOKENS = [
+		'HudRenderCallback',
 	]
 
 	/** 只有面板包可以碰 Screen，其它地方一律禁止。注意 1.21 的包名是 screens（复数）。 */
@@ -124,6 +128,11 @@ abstract class NoUiLintTask extends DefaultTask {
 						for (String token : SCREEN_TOKENS) {
 							if (line.contains(token)) {
 								hits.add("${rel}:${lineNo} -> ${token} | ${line.trim()}")
+							}
+						}
+						for (String token : HUD_TOKENS) {
+							if (line.contains(token)) {
+								hits.add("${rel}:${lineNo} -> ${token}（HUD 只能在 client/hud 包内注册）| ${line.trim()}")
 							}
 						}
 					} else {
