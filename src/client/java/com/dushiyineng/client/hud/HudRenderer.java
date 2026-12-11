@@ -36,10 +36,7 @@ public final class HudRenderer {
 	}
 
 	public static void register() {
-		HudRenderCallback.EVENT.register((graphics, delta) -> {
-			render(graphics, delta);
-			SkillWheel.render(graphics);
-		});
+		HudRenderCallback.EVENT.register(HudRenderer::render);
 	}
 
 	public static void render(GuiGraphics graphics, net.minecraft.client.DeltaTracker delta) {
@@ -74,7 +71,7 @@ public final class HudRenderer {
 
 	private static void renderEnergy(GuiGraphics graphics, int screenWidth, int screenHeight,
 			float scale, float alpha) {
-		HudLayout.Box box = HudLayout.bottomCenter(screenWidth, screenHeight, scale, 135.0F, 10.0F, -52.0F);
+		HudLayout.Box box = HudLayout.bottomLeft(screenWidth, screenHeight, scale, 135.0F, 10.0F, -52.0F, 8.0F);
 		int x = (int) box.x();
 		int y = (int) box.y();
 		int w = (int) box.width();
@@ -105,7 +102,7 @@ public final class HudRenderer {
 		float cell = 20.0F;
 		float gap = 3.0F;
 		float totalWidth = 6 * cell + 5 * gap;
-		HudLayout.Box row = HudLayout.bottomCenter(screenWidth, screenHeight, scale, totalWidth, cell, -30.0F);
+		HudLayout.Box row = HudLayout.bottomLeft(screenWidth, screenHeight, scale, totalWidth, cell, -30.0F, 8.0F);
 
 		for (int i = 0; i < 6; i++) {
 			ResourceLocation id = ClientLoadout.slot(i);

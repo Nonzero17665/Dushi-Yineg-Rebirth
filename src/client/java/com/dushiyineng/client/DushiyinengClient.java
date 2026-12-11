@@ -1,7 +1,7 @@
 package com.dushiyineng.client;
 
 import com.dushiyineng.client.hud.HudRenderer;
-import com.dushiyineng.client.hud.SkillWheel;
+import com.dushiyineng.client.hud.SkillWheelScreen;
 import com.dushiyineng.client.menu.DshScreen;
 import com.dushiyineng.client.state.ClientLoadout;
 import com.dushiyineng.client.state.ClientProfile;
@@ -107,15 +107,10 @@ public final class DushiyinengClient implements ClientModInitializer {
 				}
 			}
 
-			// 轮盘：按住开，松手确认。落点在有技能的槽才发切换。
-			boolean holding = WHEEL.isDown();
-			if (holding && !SkillWheel.isOpen()) {
-				SkillWheel.open();
-			}
-			if (!holding && SkillWheel.isOpen()) {
-				int selected = SkillWheel.confirm();
-				if (selected >= 0 && client.player != null) {
-					ClientPlayNetworking.send(new DshNetworking.SelectSlotPayload(selected));
+			// 轮盘：按住开一个真 Screen（这样鼠标被抓走、视角才不会继续转），松开确认。
+			while (WHEEL.consumeClick()) {
+				if (client.screen == null && client.player != null) {
+					client.setScreen(new SkillWheelScreen(WHEEL));
 					HudRenderer.pulse();
 				}
 			}

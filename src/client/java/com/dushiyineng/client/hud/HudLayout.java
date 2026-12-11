@@ -34,6 +34,20 @@ public final class HudLayout {
 	}
 
 	/**
+	 * 左下角，向右留边距、向上叠。
+	 *
+	 * <p>左下方是原版 HUD 唯一不占的地方：快捷栏居中、经验条贴底、血量在中间偏左。
+	 *
+	 * @param offsetY 参考单位，负数向上
+	 */
+	public static Box bottomLeft(int screenWidth, int screenHeight, float scale,
+			float width, float height, float offsetY, float marginX) {
+		return new Box(marginX * scale,
+				screenHeight + offsetY * scale - height * scale,
+				width * scale, height * scale);
+	}
+
+	/**
 	 * 底部居中，向上偏移。
 	 *
 	 * @param offsetY 参考单位，负数向上
