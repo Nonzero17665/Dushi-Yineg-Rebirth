@@ -123,9 +123,13 @@ public final class SkillCaster {
 		return id != null && cast(level, caster, id);
 	}
 
+	/** 是否正在施法。用于"受伤打断"这类外部判定。 */
+	public static boolean isCasting(LivingEntity entity) {
+		return ACTIVE.containsKey(entity.getUUID());
+	}
+
 	/** 硬控打断：立即结束，不进入收招。 */
-	public static void interrupt(ServerLevel level, LivingEntity caster) {
-		CombatState state = caster.getAttached(DshAttachments.COMBAT);
+	public static void interrupt(ServerLevel level, LivingEntity caster) {		CombatState state = caster.getAttached(DshAttachments.COMBAT);
 		if (state == null || state.isIdle()) {
 			return;
 		}
@@ -209,6 +213,8 @@ public final class SkillCaster {
 			List<LivingEntity> victims = SkillHitbox.findTargets(level, caster, type);
 			for (LivingEntity victim : victims) {
 				victim.hurt(DshDamageTypes.skillImpact(level, caster), (float) type.damage());
+				// 伤害之后再推：先结算伤害，被击退的位置不会影响这次的命中判定
+				ImpactFeedback.onHit(level, caster, victim, type);
 			}
 		}
 	}
