@@ -6,5 +6,6 @@
 	"range": 8.0,
 	"angle": 180.0,
 	"damage": 10.0,
-	"cost": 22.0
+	"cost": 22.0,
+	"animation": "dushiyineng:kick_rotate"
 }

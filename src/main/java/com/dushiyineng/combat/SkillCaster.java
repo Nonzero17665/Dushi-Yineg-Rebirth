@@ -108,7 +108,8 @@ public final class SkillCaster {
 		state.start(id);
 		state.setCooldownUntil(level.getGameTime() + type.total() + COOLDOWN_AFTER_TICKS);
 		ACTIVE.put(caster.getUUID(), caster);
-		broadcast(level, caster, new DshNetworking.SkillStartPayload(caster.getId(), id, type.total()));
+		broadcast(level, caster, new DshNetworking.SkillStartPayload(
+				caster.getId(), id, type.total(), type.animation()));
 		return true;
 	}
 

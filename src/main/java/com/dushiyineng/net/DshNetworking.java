@@ -15,6 +15,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * 服务端 → 客户端的动作同步。
@@ -210,8 +211,13 @@ public final class DshNetworking {
 		}
 	}
 
-	/** 开始一段技能动作。 */
-	public record SkillStartPayload(int entityId, ResourceLocation skill, int totalTicks) implements CustomPacketPayload {
+	/**
+	 * 开始一段技能动作。
+	 *
+	 * <p>{@code animation} 允许为 null —— 技能没有配动画时客户端只播原版挥臂，不会崩。
+	 */
+	public record SkillStartPayload(int entityId, ResourceLocation skill, int totalTicks,
+			@Nullable ResourceLocation animation) implements CustomPacketPayload {
 		public static final Type<SkillStartPayload> TYPE =
 				new Type<>(ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "skill_start"));
 
@@ -220,8 +226,14 @@ public final class DshNetworking {
 					buf.writeVarInt(payload.entityId());
 					buf.writeResourceLocation(payload.skill());
 					buf.writeVarInt(payload.totalTicks());
+					boolean hasAnimation = payload.animation() != null;
+					buf.writeBoolean(hasAnimation);
+					if (hasAnimation) {
+						buf.writeResourceLocation(payload.animation());
+					}
 				},
-				buf -> new SkillStartPayload(buf.readVarInt(), buf.readResourceLocation(), buf.readVarInt()));
+				buf -> new SkillStartPayload(buf.readVarInt(), buf.readResourceLocation(), buf.readVarInt(),
+						buf.readBoolean() ? buf.readResourceLocation() : null));
 
 		@Override
 		public Type<? extends CustomPacketPayload> type() {

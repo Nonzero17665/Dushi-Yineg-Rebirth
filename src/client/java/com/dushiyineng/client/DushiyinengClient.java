@@ -3,7 +3,9 @@ package com.dushiyineng.client;
 import com.dushiyineng.client.menu.DshScreen;
 import com.dushiyineng.client.state.ClientLoadout;
 import com.dushiyineng.client.state.ClientProfile;
+import com.dushiyineng.client.state.ClientSkillAnim;
 import com.dushiyineng.net.DshNetworking;
+import net.minecraft.client.player.AbstractClientPlayer;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -60,6 +62,25 @@ public final class DushiyinengClient implements ClientModInitializer {
 				context.client().execute(() -> ClientLoadout.apply(payload)));
 		ClientPlayNetworking.registerGlobalReceiver(DshNetworking.ProfileSyncPayload.TYPE, (payload, context) ->
 				context.client().execute(() -> ClientProfile.apply(payload)));
+
+		// 动作层：每个客户端玩家构造时挂一层，起手/结束时喂不同的动画。
+		ClientSkillAnim.registerFactory();
+
+		ClientPlayNetworking.registerGlobalReceiver(DshNetworking.SkillStartPayload.TYPE, (payload, context) ->
+				context.client().execute(() -> {
+					if (context.client().level != null
+							&& context.client().level.getEntity(payload.entityId()) instanceof AbstractClientPlayer player) {
+						ClientSkillAnim.play(player, payload.animation());
+					}
+				}));
+
+		ClientPlayNetworking.registerGlobalReceiver(DshNetworking.SkillEndPayload.TYPE, (payload, context) ->
+				context.client().execute(() -> {
+					if (context.client().level != null
+							&& context.client().level.getEntity(payload.entityId()) instanceof AbstractClientPlayer player) {
+						ClientSkillAnim.stop(player);
+					}
+				}));
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			while (CAST.consumeClick()) {
