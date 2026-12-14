@@ -227,9 +227,18 @@ def draw_texture(cubes):
 	return im
 
 
+def mirror_z(cubes):
+	"""MC 实体正面朝 -Z。建模时按"面朝 +Z"写的正面件（面罩/护目镜/前插板/警徽）
+	在游戏里会长在后脑和背上 —— 这里统一沿 Z 轴镜像，一次性掰正前后。"""
+	for c in cubes:
+		x0, y0, z0 = c.origin
+		c.origin = [x0, y0, -(z0 + c.size[2])]
+
+
 def main():
 	groups = build()
 	cubes = [c for _, _, cs in groups for c in cs]
+	mirror_z(cubes)
 	pack(cubes)
 	bones = [{"name": n, "pivot": p,
 			  "cubes": [{"origin": c.origin, "size": c.size, "uv": c.uv} for c in cs]}
