@@ -324,6 +324,14 @@ public final class DialogueService {
 					}
 				}
 				case "message" -> notice(player, action.message(), true);
+				case "assess" -> {
+					com.dushiyineng.core.AssessmentService.Result result =
+							com.dushiyineng.core.AssessmentService.assessAndNotify(player);
+					if (result.outcome() == com.dushiyineng.core.AssessmentService.Outcome.COOLDOWN) {
+						notice(player, result.describe(), false);
+						return false;
+					}
+				}
 				default -> {
 					notice(player, "未知对话动作：" + action.type(), false);
 					return false;
@@ -396,6 +404,16 @@ public final class DialogueService {
 			case "wanted" -> {
 				return player.getAttachedOrCreate(DshAttachments.NPC_STATE)
 						.isWanted(condition.faction()) == condition.value();
+			}
+			case "assessed" -> {
+				return (com.dushiyineng.core.AssessmentService
+						.assessedOrNot(player)) == condition.value();
+			}
+			case "level_zero" -> {
+				return com.dushiyineng.core.AssessmentService.isLevelZero(player) == condition.value();
+			}
+			case "wanted_value" -> {
+				return player.getAttachedOrCreate(DshAttachments.WANTED).value() >= condition.amount();
 			}
 			default -> {
 				return false;

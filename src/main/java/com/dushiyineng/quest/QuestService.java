@@ -407,6 +407,10 @@ public final class QuestService {
 				return false;
 			}
 		}
+		// Level 0 专线：只对"被制度认定为无能力者"开放，觉醒者看不到也接不了。
+		if (prerequisites.levelZero() && !com.dushiyineng.core.AssessmentService.isLevelZero(player)) {
+			return false;
+		}
 		return true;
 	}
 

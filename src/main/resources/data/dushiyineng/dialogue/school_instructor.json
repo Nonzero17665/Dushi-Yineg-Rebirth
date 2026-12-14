@@ -2,84 +2,54 @@
 	"start": "root",
 	"nodes": {
 		"root": {
-			"text": "站直。气要沉下去，不是憋在胸口。你今天又是来混训练的？",
+			"text": "训练场不教你怎么变强，只教你怎么别死。想练就练，别挡着别人的道。",
 			"options": [
 				{
-					"text": "我想学点东西。",
-					"next": "training"
-				},
-				{
-					"text": "学院有什么委托？",
-					"next": "board"
-				},
-				{
-					"text": "我想加入学院。",
+					"text": "我是测定为无能力者的那个。",
 					"conditions": [
-						{
-							"type": "player_faction",
-							"faction": "school",
-							"state": "not_member"
-						}
+						{ "type": "level_zero", "value": true }
 					],
-					"actions": [
-						{
-							"type": "join_faction",
-							"faction": "school"
-						}
-					],
-					"next": "joined"
+					"next": "level_zero"
 				},
 				{
-					"text": "我已经觉醒了。",
+					"text": "有没有能练的活？",
+					"next": "drill"
+				},
+				{
+					"text": "机械臂怎么用？",
 					"conditions": [
-						{
-							"type": "grade_min",
-							"grade": 1
-						}
+						{ "type": "grade_min", "grade": 2 }
 					],
-					"next": "progress"
+					"next": "machine"
 				},
 				{
-					"text": "今天就到这里。",
+					"text": "没事，走了。",
 					"end": true
 				}
 			]
 		},
-		"training": {
-			"text": "先练步伐，再练出手。别学那些一上来就炸楼的蠢货——楼塌了，人也没了。",
+		"level_zero": {
+			"text": "哦，是你。前台打过招呼了。……听着：没有异能不是残废，是少了条捷径。拳、肘、膝、脚，练到能打断别人起手，一样能站在这条街上。",
 			"options": [
-				{
-					"text": "记住了。",
-					"next": "root"
-				}
+				{ "text": "我从哪儿开始？", "next": "basics" }
 			]
 		},
-		"board": {
-			"text": "学院的试炼和委托都在这。量力而行，别拿命换评价。",
-			"quests": true,
+		"basics": {
+			"text": "先把轻击练到不用想。然后练重击的收招——收得回来，你才能接着打第二下。",
 			"options": [
-				{
-					"text": "我再看看。",
-					"next": "root"
-				}
+				{ "text": "记下了。", "next": "root" }
 			]
 		},
-		"progress": {
-			"text": "觉醒只是起点。你现在的评定还撑不起真正的战斗，去接试炼，把底子打牢。",
+		"drill": {
+			"text": "打桩、跑圈、对练。都不给钱，但也不问你是什么等级。",
 			"options": [
-				{
-					"text": "我会的。",
-					"next": "root"
-				}
+				{ "text": "那我来。", "next": "root" }
 			]
 		},
-		"joined": {
-			"text": "学院不养闲人。从今天起，你的训练成绩会记在档案里。",
+		"machine": {
+			"text": "机械臂是给力气够的人用的。你按得住它，它就听你的。",
 			"options": [
-				{
-					"text": "我不会丢脸。",
-					"next": "root"
-				}
+				{ "text": "知道了。", "next": "root" }
 			]
 		}
 	}

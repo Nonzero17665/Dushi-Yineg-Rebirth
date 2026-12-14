@@ -1,0 +1,20 @@
+{
+	"kind": "story",
+	"category": "training",
+	"title": "没有异能的那条路",
+	"description": "测定结果是无能力者。前台给了你一把训练场的钥匙——她说这条路没有光环，但也没人拦着你走。",
+	"objectives": [
+		{ "type": "talk_to", "target": "school_instructor", "amount": 1 },
+		{ "type": "skill", "target": "dushiyineng:basic_strike", "amount": 20 },
+		{ "type": "skill", "target": "dushiyineng:heavy_strike", "amount": 10 }
+	],
+	"rewards": [
+		{ "type": "attribute_points", "amount": 3 },
+		{ "type": "reputation", "value": "school", "amount": 10 }
+	],
+	"giver": "school",
+	"prerequisites": {
+		"level_zero": true
+	},
+	"version": 1
+}

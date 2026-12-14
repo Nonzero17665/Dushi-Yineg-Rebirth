@@ -13,6 +13,7 @@ import java.util.Set;
  *   <li>{@code give_item}：item + amount</li>
  *   <li>{@code set_flag}：flag + value</li>
  *   <li>{@code rep_add}：faction + amount（可为负）</li>
+ *   <li>{@code assess}：做一次能力测定（结果推到行动栏）</li>
  *   <li>{@code heal}：无字段</li>
  *   <li>{@code message}：message，用行动栏提示</li>
  * </ul>
@@ -29,7 +30,7 @@ public record DialogueAction(
 ) {
 	private static final Set<String> TYPES = Set.of(
 			"accept_quest", "claim_quest", "give_item", "set_flag", "rep_add", "join_faction",
-			"open_shop", "heal", "message");
+			"open_shop", "heal", "message", "assess");
 
 	public static final Codec<DialogueAction> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 			Codec.STRING.fieldOf("type").forGetter(DialogueAction::type),
@@ -110,5 +111,9 @@ public record DialogueAction(
 
 	public static DialogueAction joinFaction(String faction) {
 		return new DialogueAction("join_faction", "", "", faction, "", 1, true, "");
+	}
+
+	public static DialogueAction assess() {
+		return new DialogueAction("assess", "", "", "", "", 1, true, "");
 	}
 }

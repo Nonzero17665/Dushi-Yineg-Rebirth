@@ -19,16 +19,26 @@ public final class AbilityState {
 	/** 个人评定 0～5，对应 E、D、C、B、A、S。 */
 	public static final int MAX_GRADE = 5;
 
+	/** 从未做过能力测定。 */
+	public static final int UNASSESSED = -2;
+	/** 做过测定，结论是"无能力者"（Level 0）。 */
+	public static final int LEVEL_ZERO = -1;
+
 	public static final Codec<AbilityState> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 			ResourceLocation.CODEC.optionalFieldOf("ability").forGetter(s -> Optional.ofNullable(s.ability)),
 			// 不写 intRange：旧存档里若有超出范围的等级，读档时夹到合法区间，而不是整条状态解析失败。
 			Codec.INT.optionalFieldOf("grade", 0).forGetter(s -> s.grade),
-			Codec.DOUBLE.optionalFieldOf("progress", 0.0).forGetter(s -> s.progress)
-	).apply(instance, (ability, grade, progress) -> {
+			Codec.DOUBLE.optionalFieldOf("progress", 0.0).forGetter(s -> s.progress),
+			// 登记等级：-2 未测定、-1 无能力者、0～5 对应 E～S
+			Codec.INT.optionalFieldOf("assessed", UNASSESSED).forGetter(s -> s.assessedGrade),
+			Codec.LONG.optionalFieldOf("next_assess_at", 0L).forGetter(s -> s.nextAssessAt)
+	).apply(instance, (ability, grade, progress, assessed, nextAssessAt) -> {
 		AbilityState state = new AbilityState();
 		state.ability = ability.orElse(null);
 		state.grade = Math.max(0, Math.min(MAX_GRADE, grade));
 		state.progress = Math.max(0.0, progress);
+		state.assessedGrade = Math.max(UNASSESSED, Math.min(MAX_GRADE, assessed));
+		state.nextAssessAt = Math.max(0L, nextAssessAt);
 		return state;
 	}));
 
@@ -36,6 +46,8 @@ public final class AbilityState {
 	private ResourceLocation ability;
 	private int grade;
 	private double progress;
+	private int assessedGrade = UNASSESSED;
+	private long nextAssessAt;
 
 	public boolean isAwakened() {
 		return ability != null;
@@ -54,11 +66,36 @@ public final class AbilityState {
 		return progress;
 	}
 
+	/** 最近一次测定登记的等级：{@link #UNASSESSED}、{@link #LEVEL_ZERO}，或 0～5。 */
+	public int assessedGrade() {
+		return assessedGrade;
+	}
+
+	/** 下一次可以做测定的游戏时间。0 表示随时可测。 */
+	public long nextAssessAt() {
+		return nextAssessAt;
+	}
+
+	/** 落一次测定结果。{@code grade} 传 {@link #LEVEL_ZERO} 表示判定为无能力者。 */
+	public void markAssessed(int grade, long nextAssessAt) {
+		this.assessedGrade = Math.max(LEVEL_ZERO, Math.min(MAX_GRADE, grade));
+		this.nextAssessAt = Math.max(0L, nextAssessAt);
+	}
+
+	/** 清掉登记（重置觉醒时用），不影响个人评定本身。 */
+	public void forgetAssessment() {
+		this.assessedGrade = UNASSESSED;
+		this.nextAssessAt = 0L;
+	}
+
 	/** 觉醒。重复觉醒由服务层拒绝，这里只负责落状态。 */
 	public void awaken(ResourceLocation id) {
 		this.ability = id;
 		this.grade = 0;
 		this.progress = 0.0;
+		// 换了异能，旧登记作废：下次测定要按新异能重新评。
+		this.assessedGrade = UNASSESSED;
+		this.nextAssessAt = 0L;
 	}
 
 	/** 开发者重置用；清掉异能但保留已学会的技能。 */
@@ -66,6 +103,8 @@ public final class AbilityState {
 		this.ability = null;
 		this.grade = 0;
 		this.progress = 0.0;
+		this.assessedGrade = UNASSESSED;
+		this.nextAssessAt = 0L;
 	}
 
 	/** E→D→C→B→A→S 的成长需求：后两档明显变慢，避免高武评级白给。 */

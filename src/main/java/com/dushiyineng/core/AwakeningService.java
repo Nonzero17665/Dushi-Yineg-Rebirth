@@ -136,6 +136,8 @@ public final class AwakeningService {
 	/** 开发者命令：重置觉醒，重新走选择/随机。已学会的技能保留。 */
 	public static void reset(ServerPlayer player) {
 		of(player).reset();
+		// 换异能要重新登记：旧测定的等级不再代表现在的你。
+		AssessmentService.forget(player);
 		StageStats.apply(player, false);
 		DshNetworking.sendProfile(player);
 		DshNetworking.sendAbility(player, of(player));

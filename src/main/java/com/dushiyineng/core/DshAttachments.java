@@ -67,6 +67,14 @@ public final class DshAttachments {
 					.initializer(AbilityState::new)
 					.copyOnDeath());
 
+	/** 社会通缉值：在城区公开用异能的累积后果，会自然衰减。 */
+	public static final AttachmentType<WantedState> WANTED = AttachmentRegistry.create(
+			ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "wanted"),
+			builder -> builder
+					.persistent(WantedState.CODEC)
+					.initializer(WantedState::new)
+					.copyOnDeath());
+
 	/** 极速者的「时感」个人设置：流速百分比 + 自身是否也减速。 */
 	public static final AttachmentType<com.dushiyineng.combat.SpeedsterSettings> TIME_SETTINGS =
 			AttachmentRegistry.create(

@@ -131,7 +131,8 @@ public final class DshNetworking {
 	public static void sendAbility(ServerPlayer player, AbilityState state) {
 		AbilityType type = state.isAwakened() ? AbilityTable.get().get(state.abilityId()) : null;
 		int rarity = type == null ? -1 : type.rarity().ordinal();
-		ServerPlayNetworking.send(player, new AbilitySyncPayload(state.abilityId(), rarity, state.grade()));
+		ServerPlayNetworking.send(player,
+				new AbilitySyncPayload(state.abilityId(), rarity, state.grade(), state.assessedGrade()));
 	}
 
 	/** 蓄力状态广播：开始、松手、取消/打断都走这一条。 */
@@ -529,8 +530,13 @@ public final class DshNetworking {
 		}
 	}
 
-	/** 服务端 → 客户端的异能状态：觉醒的 id、稀有度序号、个人评定。 */
-	public record AbilitySyncPayload(@Nullable ResourceLocation ability, int rarity, int grade)
+	/**
+	 * 服务端 → 客户端的异能状态：觉醒的 id、稀有度序号、个人评定，外加最近一次测定的登记等级。
+	 *
+	 * <p>登记等级单独传是因为它和个人评定不是一回事：个人评定是"你有多强"，登记等级是
+	 * "管理局认为你有多强"。两者不同步才是这套制度有意思的地方，所以不能合并成一个字段。
+	 */
+	public record AbilitySyncPayload(@Nullable ResourceLocation ability, int rarity, int grade, int assessed)
 			implements CustomPacketPayload {
 		public static final Type<AbilitySyncPayload> TYPE =
 				new Type<>(ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "ability_sync"));
@@ -544,10 +550,11 @@ public final class DshNetworking {
 					}
 					buf.writeVarInt(payload.rarity());
 					buf.writeVarInt(payload.grade());
+					buf.writeVarInt(payload.assessed());
 				},
 				buf -> new AbilitySyncPayload(
 						buf.readBoolean() ? buf.readResourceLocation() : null,
-						buf.readVarInt(), buf.readVarInt()));
+						buf.readVarInt(), buf.readVarInt(), buf.readVarInt()));
 
 		@Override
 		public Type<? extends CustomPacketPayload> type() {

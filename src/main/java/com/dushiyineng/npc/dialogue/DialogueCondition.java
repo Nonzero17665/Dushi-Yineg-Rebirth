@@ -17,6 +17,9 @@ import java.util.Set;
  *   <li>{@code item}：item + amount</li>
  *   <li>{@code permission}：permission（1=管理员，2=OP）</li>
  *   <li>{@code time}：state 为 day 或 night</li>
+ *   <li>{@code assessed}：是否已经做过能力测定（value）</li>
+ *   <li>{@code level_zero}：是否被制度认定为无能力者（value）</li>
+ *   <li>{@code wanted_value}：通缉值下限（amount）</li>
  * </ul>
  */
 public record DialogueCondition(
@@ -33,7 +36,7 @@ public record DialogueCondition(
 ) {
 	private static final Set<String> TYPES = Set.of(
 			"quest_state", "grade_min", "grade_max", "flag", "rep_min", "item", "permission", "time",
-			"player_faction", "npc_attitude", "wanted");
+			"player_faction", "npc_attitude", "wanted", "assessed", "level_zero", "wanted_value");
 
 	public static final Codec<DialogueCondition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 			Codec.STRING.fieldOf("type").forGetter(DialogueCondition::type),
@@ -130,5 +133,18 @@ public record DialogueCondition(
 
 	public static DialogueCondition time(String state) {
 		return new DialogueCondition("time", "", state, "", "", "", 0, 1, true, 0);
+	}
+
+	public static DialogueCondition assessed(boolean value) {
+		return new DialogueCondition("assessed", "", "", "", "", "", 0, 1, value, 0);
+	}
+
+	public static DialogueCondition levelZero(boolean value) {
+		return new DialogueCondition("level_zero", "", "", "", "", "", 0, 1, value, 0);
+	}
+
+	public static DialogueCondition wantedAtLeast(int amount) {
+		return new DialogueCondition("wanted_value", "", "", "", "", "", 0,
+				Math.max(0, amount), true, 0);
 	}
 }

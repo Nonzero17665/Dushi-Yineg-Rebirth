@@ -198,6 +198,8 @@ public final class SkillCaster {
 		// 委托进度：技能成功起手后计数（链式接续的每一段也算一次）
 		if (caster instanceof ServerPlayer questPlayer) {
 			com.dushiyineng.quest.QuestService.onSkillUsed(questPlayer, id);
+			// 社会观感：在城区公开用异能会被记录。荒野里放开打是允许的，所以判定放在服务层。
+			com.dushiyineng.core.WantedService.onPublicCast(level, questPlayer, type);
 		}
 		// 表现事件紧跟音效：客户端收到才开始画蓄势，出手时再补第二包。
 		SkillFxBroadcast.cast(level, caster, id, type);

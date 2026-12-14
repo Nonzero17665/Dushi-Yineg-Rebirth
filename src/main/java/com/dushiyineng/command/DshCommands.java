@@ -22,6 +22,9 @@ import com.dushiyineng.core.AbilityRarity;
 import com.dushiyineng.core.AbilityState;
 import com.dushiyineng.core.AbilityTable;
 import com.dushiyineng.core.AbilityType;
+import com.dushiyineng.core.AssessmentService;
+import com.dushiyineng.core.WantedService;
+import com.dushiyineng.core.WantedState;
 import com.dushiyineng.core.AwakeningService;
 import com.dushiyineng.core.DshAttachments;
 import com.dushiyineng.core.DshSounds;
@@ -245,6 +248,18 @@ public final class DshCommands {
 								.then(Commands.argument("points", IntegerArgumentType.integer(1, 100))
 										.executes(DshCommands::allocateStat))))
 				.then(Commands.literal("energy").executes(DshCommands::energyQuery))
+					.then(Commands.literal("assess")
+							.executes(DshCommands::assessQuery)
+							.then(Commands.literal("run")
+									.executes(ctx -> assessRun(ctx, false)))
+							.then(Commands.literal("force")
+									.executes(ctx -> assessRun(ctx, true))))
+					.then(Commands.literal("wanted")
+							.executes(DshCommands::wantedQuery)
+							.then(Commands.literal("set")
+									.then(Commands.argument("value", IntegerArgumentType.integer(0, 100))
+											.executes(DshCommands::wantedSet)))
+							.then(Commands.literal("pardon").executes(DshCommands::wantedPardon)))
 					.then(npcCommand())
 					.then(enemyCommand())
 					.then(cityCommand())
@@ -290,8 +305,10 @@ public final class DshCommands {
 						.then(Commands.literal("combo").executes(DshCommands::comboTest))
 					.then(Commands.literal("content").executes(DshCommands::contentTest))
 					.then(Commands.literal("fx").executes(DshCommands::fxTest))
-					.then(Commands.literal("world").executes(DshCommands::worldTest))
-					.then(Commands.literal("time").executes(DshCommands::timeTest))
+						.then(Commands.literal("world").executes(DshCommands::worldTest))
+						.then(Commands.literal("time").executes(DshCommands::timeTest))
+						.then(Commands.literal("assess").executes(DshCommands::assessTest))
+						.then(Commands.literal("wanted").executes(DshCommands::wantedTest))
 						.then(Commands.argument("distance", DoubleArgumentType.doubleArg(1.0, 24.0))
 								.executes(ctx -> selftest(ctx, DoubleArgumentType.getDouble(ctx, "distance"), false))
 								.then(Commands.literal("chain")
@@ -2090,5 +2107,169 @@ public final class DshCommands {
 					new SfxAudition(audition.level(), audition.player(), audition.events(), audition.index() + 1,
 							now + SFX_AUDITION_GAP));
 		}
+	}
+
+	// ------------------------------------------------------------------
+	// 能力测定（学园都市制度层）
+	// ------------------------------------------------------------------
+
+	private static int assessQuery(CommandContext<CommandSourceStack> ctx) {
+		ServerPlayer player;
+		try {
+			player = ctx.getSource().getPlayerOrException();
+		} catch (Exception exception) {
+			ctx.getSource().sendFailure(Component.literal("该命令需要以玩家身份执行"));
+			return 0;
+		}
+		StringBuilder builder = new StringBuilder();
+		for (String line : AssessmentService.report(player)) {
+			builder.append(line).append('\n');
+		}
+		long left = AssessmentService.cooldownLeft(player, player.level().getGameTime());
+		builder.append(left <= 0 ? "可以测定（/dsh assess run）" : "下次可测定：" + (left / 20) + " 秒后");
+		ctx.getSource().sendSuccess(() -> Component.literal(builder.toString().trim()), false);
+		return 1;
+	}
+
+	private static int assessRun(CommandContext<CommandSourceStack> ctx, boolean force) {
+		ServerPlayer player;
+		try {
+			player = ctx.getSource().getPlayerOrException();
+		} catch (Exception exception) {
+			ctx.getSource().sendFailure(Component.literal("该命令需要以玩家身份执行"));
+			return 0;
+		}
+		AssessmentService.Result result = AssessmentService.assess(player, force);
+		ctx.getSource().sendSuccess(() -> Component.literal(result.describe()), false);
+		return result.outcome() == AssessmentService.Outcome.COOLDOWN ? 0 : 1;
+	}
+
+	private static int wantedQuery(CommandContext<CommandSourceStack> ctx) {
+		ServerPlayer player;
+		try {
+			player = ctx.getSource().getPlayerOrException();
+		} catch (Exception exception) {
+			ctx.getSource().sendFailure(Component.literal("该命令需要以玩家身份执行"));
+			return 0;
+		}
+		WantedState state = WantedService.of(player);
+		ctx.getSource().sendSuccess(() -> Component.literal("通缉值：" + WantedService.describe(state)), false);
+		return 1;
+	}
+
+	private static int wantedSet(CommandContext<CommandSourceStack> ctx) {
+		ServerPlayer player;
+		try {
+			player = ctx.getSource().getPlayerOrException();
+		} catch (Exception exception) {
+			ctx.getSource().sendFailure(Component.literal("该命令需要以玩家身份执行"));
+			return 0;
+		}
+		int value = IntegerArgumentType.getInteger(ctx, "value");
+		WantedService.of(player).set(value);
+		ctx.getSource().sendSuccess(() -> Component.literal("通缉值已设为 " + value), false);
+		return 1;
+	}
+
+	private static int wantedPardon(CommandContext<CommandSourceStack> ctx) {
+		ServerPlayer player;
+		try {
+			player = ctx.getSource().getPlayerOrException();
+		} catch (Exception exception) {
+			ctx.getSource().sendFailure(Component.literal("该命令需要以玩家身份执行"));
+			return 0;
+		}
+		WantedService.pardon(player);
+		ctx.getSource().sendSuccess(() -> Component.literal("已销案"), false);
+		return 1;
+	}
+
+	// ------------------------------------------------------------------
+	// 自测：测定与通缉
+	// ------------------------------------------------------------------
+
+	/**
+	 * 测定自测。三条断言：未觉醒必判 Level 0；冷却期内再测被拒；强制测定能越过冷却。
+	 * 测完把玩家状态还原 —— 自测不该改存档。
+	 */
+	private static int assessTest(CommandContext<CommandSourceStack> ctx) {
+		ServerPlayer player;
+		try {
+			player = ctx.getSource().getPlayerOrException();
+		} catch (Exception exception) {
+			ctx.getSource().sendFailure(Component.literal("该命令需要以玩家身份执行"));
+			return 0;
+		}
+		AbilityState state = player.getAttachedOrCreate(DshAttachments.ABILITY);
+		boolean wasAwakened = state.isAwakened();
+		ResourceLocation previousAbility = state.abilityId();
+		int previousGrade = state.grade();
+
+		state.forgetAssessment();
+		AssessmentService.Result first = AssessmentService.assess(player, true);
+		boolean levelZero = first.outcome() == AssessmentService.Outcome.UNPOWERED;
+
+		AssessmentService.Result second = AssessmentService.assess(player, false);
+		boolean cooldownWorks = second.outcome() == AssessmentService.Outcome.COOLDOWN;
+
+		AssessmentService.Result third = AssessmentService.assess(player, true);
+		boolean forceWorks = third.outcome() != AssessmentService.Outcome.COOLDOWN;
+
+		Dushiyineng.LOGGER.info("[assess-test] 未觉醒判Level0={} 冷却={} 强制={} 结论={}",
+				levelZero, cooldownWorks, forceWorks, third.describe());
+		ctx.getSource().sendSuccess(() -> Component.literal(String.format(
+				"[assess-test] Level0判定=%s 冷却=%s 强制=%s", levelZero, cooldownWorks, forceWorks)), false);
+
+		// 还原
+		if (wasAwakened && previousAbility != null) {
+			state.awaken(previousAbility);
+			while (state.grade() < previousGrade && state.promote()) {
+				// 回到原等级
+			}
+		}
+		state.forgetAssessment();
+		return levelZero && cooldownWorks && forceWorks ? 1 : 0;
+	}
+
+	/** 通缉自测：三个阈值各触发一次、上限封顶、衰减确实逐次 -1。 */
+	private static int wantedTest(CommandContext<CommandSourceStack> ctx) {
+		ServerPlayer player;
+		try {
+			player = ctx.getSource().getPlayerOrException();
+		} catch (Exception exception) {
+			ctx.getSource().sendFailure(Component.literal("该命令需要以玩家身份执行"));
+			return 0;
+		}
+		WantedState state = WantedService.of(player);
+		state.clear();
+		int before = state.value();
+
+		int crossedFlag = state.add(WantedState.FLAG_AT);
+		int crossedPursuit = state.add(WantedState.PURSUIT_AT - WantedState.FLAG_AT);
+		int crossedManhunt = state.add(WantedState.MANHUNT_AT - WantedState.PURSUIT_AT);
+		boolean thresholds = crossedFlag == WantedState.FLAG_AT
+				&& crossedPursuit == WantedState.PURSUIT_AT
+				&& crossedManhunt == WantedState.MANHUNT_AT;
+		int peak = state.value();
+
+		state.add(999);
+		boolean capped = state.value() == WantedState.MAX;
+
+		state.set(5);
+		int decayed = 0;
+		for (int i = 0; i < 20; i++) {
+			if (state.decayTick()) {
+				decayed++;
+			}
+		}
+		boolean decays = state.value() == 0 && decayed >= 5;
+
+		Dushiyineng.LOGGER.info("[wanted-test] 起步={} 30/60/90={}/{}/{} 峰值={} 上限={} 衰减={}（{} 次）",
+				before, crossedFlag, crossedPursuit, crossedManhunt, peak, capped, state.value(), decayed);
+		ctx.getSource().sendSuccess(() -> Component.literal(String.format(
+				"[wanted-test] 阈值=%s 上限=%s 衰减=%s", thresholds, capped, decays)), false);
+
+		state.clear();
+		return thresholds && capped && decays ? 1 : 0;
 	}
 }

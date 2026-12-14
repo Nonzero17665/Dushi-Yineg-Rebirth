@@ -98,6 +98,7 @@ public final class Dushiyineng implements ModInitializer {
 		DshSounds.init();
 		Craters.init();
 		com.dushiyineng.combat.HitStop.init();
+		com.dushiyineng.core.WantedService.init();
 		TimeDomain.init();
 		com.dushiyineng.combat.SpeedsterDodge.init();
 		com.dushiyineng.combat.GradeDefense.init();

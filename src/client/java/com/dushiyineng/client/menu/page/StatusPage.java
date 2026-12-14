@@ -79,8 +79,11 @@ public class StatusPage implements Page {
 				cursor = Content.row(graphics, x, cursor, width, "异能", ClientAbility.name(), Palette.PAPER);
 				cursor = Content.row(graphics, x, cursor, width, "稀有度",
 						ClientAbility.awakened() ? ClientAbility.rarityName() : "—", Palette.GRAY);
-				Content.row(graphics, x, cursor, width, "评定",
+				cursor = Content.row(graphics, x, cursor, width, "评定",
 						ClientAbility.awakened() ? ClientAbility.gradeName() : "—", Palette.GRAY);
+				// 登记等级 = 管理局认为你有多强。和个人评定分开显示：两者不一致才是这套制度的意思。
+				Content.row(graphics, x, cursor, width, "登记",
+						ClientAbility.assessedName(), Palette.GRAY);
 			}
 			case 1 -> {
 				Content.playerPortrait(graphics, x, y, width, height, mouseX, mouseY,
