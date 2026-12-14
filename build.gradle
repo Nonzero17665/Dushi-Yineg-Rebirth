@@ -275,6 +275,26 @@ abstract class GearAssetContractTask extends DefaultTask {
 			}
 		}
 
+		// 精度预算：单套护甲 cube 上限与贴图上限。
+		// 依据：88 cube = 1056 三角形 ≈ 可见区块面的 2~4%；256x256 = 256 KB 显存。
+		// 超预算会挤占实体渲染预算，先在构建期拦住，而不是进游戏才发现掉帧。
+		def CUBE_BUDGET = 120
+		def TEX_MAX = 256
+		['armor_bureau'].each { name ->
+			File gf = new File(assets, "geo/${name}.geo.json")
+			if (!gf.exists()) return
+			def geo = new groovy.json.JsonSlurper().parse(gf)
+			def gg = geo['minecraft:geometry'][0]
+			int cubes = gg.bones.sum { (it.cubes ?: []).size() } as int
+			def desc = gg.description
+			if (cubes > CUBE_BUDGET) {
+				errors.add("${name} 超出精度预算: ${cubes} cube > ${CUBE_BUDGET}（${cubes * 12} 三角形）")
+			}
+			if ((desc.texture_width as int) > TEX_MAX || (desc.texture_height as int) > TEX_MAX) {
+				errors.add("${name} 贴图超预算: ${desc.texture_width}x${desc.texture_height} > ${TEX_MAX}")
+			}
+		}
+
 		if (!errors.isEmpty()) {
 			throw new GradleException("装备资源契约失败 (${errors.size()}):\n" + errors.join('\n'))
 		}
