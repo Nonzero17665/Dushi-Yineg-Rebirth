@@ -252,10 +252,10 @@ abstract class GearAssetContractTask extends DefaultTask {
 					}
 				}
 			}
-			// 手持 3D 模型必须有足够分段；平面图标模型（item/generated）不适用 ——
-			// 武器的 GUI 图标就该是 2D 贴图，3D 交给 geo。
-			if (json.parent == 'minecraft:item/handheld' && json.elements && json.elements.size() < 4) {
-				errors.add("手持模型几何过简 (${json.elements.size()} 段): ${model.name}")
+			// 武器是"薄板 + 形状贴图"：GUI 看到贴图形状，手持有厚度。
+			// 段数不再是质量指标 —— 1 段薄板配 32x32 形状贴图，比 15 段方块更像武器。
+			if (json.parent == 'minecraft:item/handheld' && (!json.elements || json.elements.isEmpty())) {
+				errors.add("手持模型没有任何几何: ${model.name}")
 			}
 		}
 
