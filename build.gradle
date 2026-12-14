@@ -219,24 +219,30 @@ abstract class GearAssetContractTask extends DefaultTask {
 					((b[20] & 0xFF) << 24) | ((b[21] & 0xFF) << 16) | ((b[22] & 0xFF) << 8) | (b[23] & 0xFF)] as int[]
 		}
 
-		// 期望尺寸从 geo 描述读，不写死 —— 贴图和模型脱节才是真问题
-		int armorW = 64
-		int armorH = 32
-		File geoFile = new File(assets, 'geo/gear_armor.geo.json')
-		if (geoFile.exists()) {
+		// 每套按它自己的 geo 校验尺寸：贴图和模型脱节才是真问题，尺寸本身不是。
+		// 有专属骨骼的套装走 geo/armor_<set>.geo.json，其余回退 gear_armor.geo.json。
+		def customSets = ['bureau'] as Set
+		Closure<int[]> geoSize = { String geoRel ->
+			File geoFile = new File(assets, geoRel)
+			if (!geoFile.exists()) return null
 			def geo = new groovy.json.JsonSlurper().parse(geoFile)
 			def desc = geo['minecraft:geometry'][0].description
-			armorW = desc.texture_width as int
-			armorH = desc.texture_height as int
+			return [desc.texture_width as int, desc.texture_height as int] as int[]
 		}
 		sets.each { name ->
+			String geoRel = customSets.contains(name) ? "geo/armor_${name}.geo.json" : 'geo/gear_armor.geo.json'
+			int[] want = geoSize(geoRel)
+			if (want == null) {
+				errors.add("缺模型骨骼: ${geoRel}（套装 ${name}）")
+				return
+			}
 			['1', '2'].each { layer ->
 				File f = new File(armorDir, "${name}_layer_${layer}.png")
 				int[] size = pngSize(f)
 				if (size == null) {
 					errors.add("缺护甲贴图: textures/models/armor/${name}_layer_${layer}.png")
-				} else if (size[0] != armorW || size[1] != armorH) {
-					errors.add("护甲贴图应与 geo 一致 (${armorW}x${armorH})，实际 ${size[0]}x${size[1]}: ${f.name}")
+				} else if (size[0] != want[0] || size[1] != want[1]) {
+					errors.add("${name} 贴图应与 ${geoRel} 一致 (${want[0]}x${want[1]})，实际 ${size[0]}x${size[1]}")
 				}
 			}
 		}
