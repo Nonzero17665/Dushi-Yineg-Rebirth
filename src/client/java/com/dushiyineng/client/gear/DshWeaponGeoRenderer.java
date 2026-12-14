@@ -27,12 +27,12 @@ public final class DshWeaponGeoRenderer {
 
 	private static void bind(DshWeaponItem item) {
 		item.setRenderProvider(new GeoRenderProvider() {
-			private GeoItemRenderer<DshWeaponItem> renderer;
+			private DshWeaponGeoItemRenderer renderer;
 
 			@Override
 			public BlockEntityWithoutLevelRenderer getGeoItemRenderer() {
 				if (renderer == null) {
-					renderer = new GeoItemRenderer<>(new DshWeaponGeoModel());
+					renderer = new DshWeaponGeoItemRenderer();
 				}
 				return renderer;
 			}

@@ -270,6 +270,14 @@ def main():
         draw_atlas(PALETTE[name]).save(tex_path)
         data = json.loads(model_path.read_text(encoding="utf-8"))
         data["elements"] = weapon_elements(kind)
+        # GUI 视角必须斜置：模型是沿 Y 轴竖着建的，轻微旋转只会看到刀身侧面（一根板）。
+        # 原版剑的图标来自平面贴图，我们没有，所以靠 display 把宽面转向镜头。
+        display = data.setdefault("display", {})
+        display["gui"] = {
+            "rotation": [12, -45, -28],
+            "translation": [0, 1.5, 0],
+            "scale": [0.85, 0.85, 0.85],
+        }
         model_path.write_text(json.dumps(data, ensure_ascii=False, indent="\t") + "\n", encoding="utf-8")
         print(f"{name}: {len(data['elements'])} 段 / 64x64 图集")
 
