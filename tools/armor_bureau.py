@@ -102,13 +102,14 @@ def build_cubes():
         cubes.append(Cube([ox + 1.1, 17.4, 2.9], [2.0, 2.0, 0.25], "badge", True))
 
     # ---- 腿 + 靴 ----
-    for ox in (-4.4, 0.0):
-        cubes.append(Cube([ox, 0.2, -2.6], [4.4, 12.0, 5.2], "cloth"))
-        cubes.append(Cube([ox + 0.2, 6.4, 2.5], [4.0, 3.8, 0.8], "plate"))
-        cubes.append(Cube([ox + 4.2, 4.0, 0.2], [0.8, 3.6, 2.6], "cloth"))
-        cubes.append(Cube([ox, 0.0, -3.0], [4.4, 3.6, 6.2], "plate"))
-        cubes.append(Cube([ox - 0.2, -0.5, -3.3], [4.8, 0.7, 6.8], "rubber"))
-        cubes.append(Cube([ox + 0.2, 2.4, 3.1], [4.0, 0.6, 0.5], "strap"))
+    for ox in (-4.0, 0.0):
+        cubes.append(Cube([ox, 0.0, -2.4], [4.0, 12.0, 4.8], "cloth"))
+        cubes.append(Cube([ox + 0.3, 6.4, 2.35], [3.4, 3.6, 0.7], "plate"))
+        cubes.append(Cube([ox + 4.0, 4.0, 0.0], [0.7, 3.4, 2.4], "cloth"))
+        # 靴筒跟着腿摆动：pivot 必须与腿同轴（髋部），否则绕脚底转会错位穿模
+        cubes.append(Cube([ox + 0.1, 0.0, -2.6], [3.8, 3.4, 5.4], "plate"))
+        cubes.append(Cube([ox + 0.0, -0.4, -2.9], [4.0, 0.7, 6.0], "rubber"))
+        cubes.append(Cube([ox + 0.3, 2.2, 2.7], [3.4, 0.6, 0.5], "strap"))
 
     return cubes
 
@@ -121,9 +122,10 @@ def group_bones(cubes):
         ("armorRightArm", [-5, 22, 0], range(16, 19)),
         ("armorLeftArm", [5, 22, 0], range(19, 22)),
         ("armorRightLeg", [-2, 12, 0], range(22, 25)),
-        ("armorRightBoot", [-2, 0, 0], range(25, 28)),
+        # 靴子 pivot 必须和腿同轴：GeoArmorRenderer 用腿的 rotation 驱动靴子
+        ("armorRightBoot", [-2, 12, 0], range(25, 28)),
         ("armorLeftLeg", [2, 12, 0], range(28, 31)),
-        ("armorLeftBoot", [2, 0, 0], range(31, 34)),
+        ("armorLeftBoot", [2, 12, 0], range(31, 34)),
     ]
     bones = []
     for name, pivot, idx in spec:
