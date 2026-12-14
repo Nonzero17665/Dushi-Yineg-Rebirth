@@ -219,14 +219,24 @@ abstract class GearAssetContractTask extends DefaultTask {
 					((b[20] & 0xFF) << 24) | ((b[21] & 0xFF) << 16) | ((b[22] & 0xFF) << 8) | (b[23] & 0xFF)] as int[]
 		}
 
+		// 期望尺寸从 geo 描述读，不写死 —— 贴图和模型脱节才是真问题
+		int armorW = 64
+		int armorH = 32
+		File geoFile = new File(assets, 'geo/gear_armor.geo.json')
+		if (geoFile.exists()) {
+			def geo = new groovy.json.JsonSlurper().parse(geoFile)
+			def desc = geo['minecraft:geometry'][0].description
+			armorW = desc.texture_width as int
+			armorH = desc.texture_height as int
+		}
 		sets.each { name ->
 			['1', '2'].each { layer ->
 				File f = new File(armorDir, "${name}_layer_${layer}.png")
 				int[] size = pngSize(f)
 				if (size == null) {
 					errors.add("缺护甲贴图: textures/models/armor/${name}_layer_${layer}.png")
-				} else if (size[0] != 64 || size[1] != 32) {
-					errors.add("护甲贴图尺寸应为 64x32，实际 ${size[0]}x${size[1]}: ${f.name}")
+				} else if (size[0] != armorW || size[1] != armorH) {
+					errors.add("护甲贴图应与 geo 一致 (${armorW}x${armorH})，实际 ${size[0]}x${size[1]}: ${f.name}")
 				}
 			}
 		}
