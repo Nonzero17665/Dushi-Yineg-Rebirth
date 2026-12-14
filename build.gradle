@@ -18,6 +18,23 @@ repositories {
 		name = "Redlance"
 		url = "https://repo.redlance.org/public"
 	}
+	// GeckoLib：自定义实体（E~S 怪物、NPC）的骨架模型与动画。官方 Cloudsmith 仓库。
+	maven {
+		name = "GeckoLib"
+		url = "https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/"
+		content {
+			includeGroup "software.bernie.geckolib"
+		}
+	}
+	// Trinkets 的 API 继承 Cardinal Components；Fabric Loader 在开发环境
+	// 不会把 Trinkets 内嵌的 CCA 自动铺到运行时，所以要显式加入 CCA。
+	maven {
+		name = "Ladysnake"
+		url = "https://maven.ladysnake.org/releases"
+		content {
+			includeGroup "org.ladysnake.cardinal-components-api"
+		}
+	}
 }
 
 loom {
@@ -37,6 +54,11 @@ dependencies {
 	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 	modImplementation "maven.modrinth:player-animation-library:${project.player_anim_version}"
+	modImplementation "software.bernie.geckolib:geckolib-fabric-1.21.1:${project.geckolib_version}"
+	modImplementation "maven.modrinth:trinkets:${project.trinkets_version}"
+	// Trinkets 的 CCA 在开发环境不会从内嵌 jar 自动铺到运行时，必须显式加入。
+	modImplementation "org.ladysnake.cardinal-components-api:cardinal-components-base:${project.cca_version}"
+	modImplementation "org.ladysnake.cardinal-components-api:cardinal-components-entity:${project.cca_version}"
 	// 仅开发环境需要：PAL 的 MoLang 引擎。用 implementation 而不是 include ——
 	// 打包时不该复制一份，PAL 自己已经内嵌了。
 	implementation "com.zigythebird:mochafloats:${project.mochafloats_version}"
@@ -161,4 +183,94 @@ tasks.register('noUiLint', NoUiLintTask) {
 
 tasks.named('check') {
 	dependsOn 'noUiLint'
+}
+
+// ---------------------------------------------------------------------------
+// 装备资源契约：美术生成在临时目录、忘记复制进资源树，是"模型没做好"的常见根因。
+// 这条检查在构建期把三类静默失败变成硬错误：
+//   1. 缺护甲层贴图（六套 × 两层）
+//   2. 临时美术目录里有资源没进资源树
+//   3. 物品模型引用了不存在的贴图 / PNG 尺寸不对
+abstract class GearAssetContractTask extends DefaultTask {
+	@InputDirectory
+	abstract DirectoryProperty getAssetRoot()
+
+	@InputDirectory
+	abstract DirectoryProperty getStagingRoot()
+
+	@InputFiles
+	abstract ConfigurableFileCollection getAssets()
+
+	@TaskAction
+	void verify() {
+		def assets = assetRoot.get().asFile
+		def armorDir = new File(assets, 'textures/models/armor')
+		def itemTex = new File(assets, 'textures/item')
+		def itemModels = new File(assets, 'models/item')
+		def sets = ['bureau', 'lab', 'night', 'prototype', 'school', 'sports']
+		def errors = []
+
+		// PNG 头 16..24 字节是大端宽高
+		Closure<int[]> pngSize = { File f ->
+			if (!f.exists()) return null
+			byte[] b = f.bytes
+			if (b.length < 24 || b[1] != (byte) 0x50) return null
+			return [((b[16] & 0xFF) << 24) | ((b[17] & 0xFF) << 16) | ((b[18] & 0xFF) << 8) | (b[19] & 0xFF),
+					((b[20] & 0xFF) << 24) | ((b[21] & 0xFF) << 16) | ((b[22] & 0xFF) << 8) | (b[23] & 0xFF)] as int[]
+		}
+
+		sets.each { name ->
+			['1', '2'].each { layer ->
+				File f = new File(armorDir, "${name}_layer_${layer}.png")
+				int[] size = pngSize(f)
+				if (size == null) {
+					errors.add("缺护甲贴图: textures/models/armor/${name}_layer_${layer}.png")
+				} else if (size[0] != 64 || size[1] != 32) {
+					errors.add("护甲贴图尺寸应为 64x32，实际 ${size[0]}x${size[1]}: ${f.name}")
+				}
+			}
+		}
+
+		// 临时美术目录里的东西必须全部进了资源树
+		File artRoot = stagingRoot.get().asFile
+		artRoot.eachDirRecurse { dir ->
+			dir.listFiles()?.findAll { it.name.endsWith('.png') }?.each { staged ->
+				String rel = staged.absolutePath.substring(artRoot.absolutePath.length() + 1).replace('\\', '/')
+				File target = new File(assets, rel)
+				if (!target.exists()) errors.add("临时美术未接入资源树: gear-art-b9buv489/${rel}")
+			}
+		}
+
+		// 物品模型引用的贴图必须存在
+		itemModels.listFiles()?.findAll { it.name.endsWith('.json') }?.each { model ->
+			def json = new groovy.json.JsonSlurper().parse(model)
+			json.textures?.each { k, v ->
+				if (v instanceof String && v.startsWith('dushiyineng:item/')) {
+					String texName = v.substring('dushiyineng:item/'.length()) + '.png'
+					if (!new File(itemTex, texName).exists()) {
+						errors.add("模型 ${model.name} 引用了不存在的贴图 ${texName}")
+					}
+				}
+			}
+			// 手持武器必须有足够分段的几何：两段盒子看着像棍子，不是模型
+			if (json.parent == 'minecraft:item/handheld' && (json.elements?.size() ?: 0) < 4) {
+				errors.add("手持模型几何过简 (${json.elements?.size() ?: 0} 段): ${model.name}")
+			}
+		}
+
+		if (!errors.isEmpty()) {
+			throw new GradleException("装备资源契约失败 (${errors.size()}):\n" + errors.join('\n'))
+		}
+		logger.lifecycle("gear-asset-contract: OK (${sets.size()} 套护甲 / ${itemModels.listFiles().length} 个物品模型)")
+	}
+}
+
+tasks.register('gearAssetContract', GearAssetContractTask) {
+	assetRoot.set(layout.projectDirectory.dir('src/main/resources/assets/dushiyineng'))
+	stagingRoot.set(layout.projectDirectory.dir('gear-art-b9buv489'))
+	assets.from(files('src/main/resources/assets/dushiyineng'))
+}
+
+tasks.named('check') {
+	dependsOn 'gearAssetContract'
 }
