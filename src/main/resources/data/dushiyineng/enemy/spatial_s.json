@@ -1,0 +1,66 @@
+{
+	"name": "裂界者·S",
+	"rank": "S",
+	"factions": {
+		"primary": "wild",
+		"members": [
+			"wild"
+		],
+		"attitude_override": "hostile"
+	},
+	"stats": {
+		"health": 380,
+		"armor": 18,
+		"damage": 32,
+		"speed": 0.32,
+		"follow_range": 40
+	},
+	"energy": 800,
+	"skills": [
+		"dushiyineng:space_cut",
+		"dushiyineng:electric_storm",
+		"dushiyineng:gale_vacuum",
+		"dushiyineng:brute_rift"
+	],
+	"skill_interval": 28,
+	"model": {
+		"type": "gecko",
+		"texture": "dushiyineng:textures/npc/geo/rogue_s.png",
+		"scale": 1.08
+	},
+	"drops": [
+		{
+			"item": "minecraft:emerald",
+			"min": 20,
+			"max": 32,
+			"chance": 1.0
+		},
+		{
+			"item": "minecraft:diamond",
+			"min": 4,
+			"max": 8,
+			"chance": 0.8
+		},
+		{
+			"item": "minecraft:netherite_scrap",
+			"min": 1,
+			"max": 3,
+			"chance": 0.4
+		},
+		{
+			"item": "dushiyineng:phase_shard",
+			"min": 1,
+			"max": 2,
+			"chance": 0.75
+		},
+		{
+			"item": "dushiyineng:esper_crystal",
+			"min": 2,
+			"max": 4,
+			"chance": 0.8
+		}
+	],
+	"xp": 260,
+	"bounty_faction": "bureau",
+	"bounty_rep": 15
+}

@@ -1,0 +1,15 @@
+{
+	"kind": "side",
+	"category": "combat",
+	"title": "街区清剿",
+	"description": "清理街区里的亡灵，证明你的异能不是摆设。",
+	"objectives": [
+		{ "type": "kill", "target": "minecraft:zombie", "amount": 10 }
+	],
+	"rewards": [
+		{ "type": "grade_progress", "amount": 40 }
+	],
+	"giver": "bureau",
+	"turn_in": "bureau",
+	"version": 1
+}

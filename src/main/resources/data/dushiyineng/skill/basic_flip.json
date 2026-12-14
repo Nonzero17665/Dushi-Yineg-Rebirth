@@ -1,0 +1,26 @@
+{
+	"windup": 1,
+	"impact_window": 8,
+	"recovery": 8,
+	"shape": "forward_box",
+	"range": 0.5,
+	"angle": 90.0,
+	"damage": 0.0,
+	"cost": 15.0,
+	"cooldown": 40,
+	"knockback": 0.0,
+	"launch": 0.0,
+	"fx": "none",
+	"motion": {
+		"type": "leap",
+		"distance": 5.0,
+		"speed": 0.85,
+		"vertical": 0.68,
+		"backward": true,
+		"during": "windup"
+	},
+	"iframe": 18,
+	"animations": [
+		"dushiyineng:basic_flip"
+	]
+}

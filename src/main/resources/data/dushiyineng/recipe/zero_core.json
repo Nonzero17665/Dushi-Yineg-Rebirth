@@ -1,0 +1,19 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "misc",
+	"ingredients": [
+		{
+			"item": "dushiyineng:phase_shard"
+		},
+		{
+			"item": "dushiyineng:esper_crystal"
+		},
+		{
+			"item": "minecraft:netherite_scrap"
+		}
+	],
+	"result": {
+		"id": "dushiyineng:zero_core",
+		"count": 1
+	}
+}

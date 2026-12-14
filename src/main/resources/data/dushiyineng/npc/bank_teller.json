@@ -1,0 +1,29 @@
+{
+	"role": "informant",
+	"protected": true,
+	"movement": "stationary",
+	"dialogue": "facility_staff",
+	"quest_tags": [],
+	"auto_quests": false,
+	"stats": {
+		"health": 40,
+		"armor": 3,
+		"damage": 2,
+		"speed": 0.25,
+		"follow_range": 12
+	},
+	"name_visible": true,
+	"name": "银行柜员",
+	"skin": {
+		"texture": "dushiyineng:textures/npc/bureau_receptionist.png",
+		"slim": false
+	},
+	"faction": "bureau",
+	"factions": {
+		"primary": "bureau",
+		"members": [
+			"bureau",
+			"civilian"
+		]
+	}
+}

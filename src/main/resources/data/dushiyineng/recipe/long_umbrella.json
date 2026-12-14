@@ -1,0 +1,19 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "equipment",
+	"ingredients": [
+		{
+			"item": "minecraft:iron_ingot"
+		},
+		{
+			"item": "dushiyineng:carbon_fiber"
+		},
+		{
+			"item": "minecraft:leather"
+		}
+	],
+	"result": {
+		"id": "dushiyineng:long_umbrella",
+		"count": 1
+	}
+}

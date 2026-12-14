@@ -21,14 +21,26 @@ public final class DshDamageTypes {
 	public static final ResourceKey<DamageType> SKILL_IMPACT = ResourceKey.create(
 			Registries.DAMAGE_TYPE,
 			ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "skill_impact"));
+	/** 空间斩：额外的 {@code bypasses_armor} 标签，护甲减伤对它无效。 */
+	public static final ResourceKey<DamageType> SPACE_CUT = ResourceKey.create(
+			Registries.DAMAGE_TYPE,
+			ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "space_cut"));
 
 	private DshDamageTypes() {
 	}
 
 	public static DamageSource skillImpact(ServerLevel level, LivingEntity caster) {
+		return source(level, caster, SKILL_IMPACT);
+	}
+
+	public static DamageSource spaceCut(ServerLevel level, LivingEntity caster) {
+		return source(level, caster, SPACE_CUT);
+	}
+
+	private static DamageSource source(ServerLevel level, LivingEntity caster, ResourceKey<DamageType> key) {
 		Holder<DamageType> holder = level.registryAccess()
 				.registryOrThrow(Registries.DAMAGE_TYPE)
-				.getHolderOrThrow(SKILL_IMPACT);
+				.getHolderOrThrow(key);
 		return new DamageSource(holder, caster, caster);
 	}
 }

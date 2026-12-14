@@ -1,0 +1,18 @@
+{
+	"windup": 3,
+	"impact_window": 2,
+	"recovery": 6,
+	"shape": "forward_box",
+	"range": 8.0,
+	"angle": 90.0,
+	"damage": 8.0,
+	"cost": 30.0,
+	"cooldown": 18,
+	"knockback": 0.02,
+	"launch": 0.0,
+	"fx": "sonic",
+	"sonic_mark": true,
+	"animations": [
+		"dushiyineng:resonance_mark"
+	]
+}

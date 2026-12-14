@@ -1,0 +1,29 @@
+{
+	"windup": 5,
+	"impact_window": 4,
+	"recovery": 10,
+	"shape": "vertical_plane",
+	"range": 4.0,
+	"angle": 120.0,
+	"damage": 34.0,
+	"cost": 75.0,
+	"cooldown": 34,
+	"knockback": 0.55,
+	"launch": 1.0,
+	"fx": "gravity",
+	"motion": {
+		"type": "leap",
+		"distance": 4.0,
+		"speed": 0.8,
+		"vertical": 0.72,
+		"during": "windup"
+	},
+	"destruction": {
+		"radius": 2.4,
+		"hardness": 2.5,
+		"crater": "cylinder"
+	},
+	"animations": [
+		"dushiyineng:gravity_hammer"
+	]
+}

@@ -1,0 +1,203 @@
+{
+	"buildings": [
+		{
+			"template": "dushiyineng:city/bureau_hq",
+			"cell_x": -2,
+			"cell_z": -5,
+			"footprint": 1
+		},
+		{
+			"template": "dushiyineng:city/police_station",
+			"cell_x": 0,
+			"cell_z": -5,
+			"footprint": 1
+		},
+		{
+			"template": "dushiyineng:city/hospital",
+			"cell_x": 2,
+			"cell_z": -5,
+			"footprint": 1
+		},
+		{
+			"template": "dushiyineng:city/fire_station",
+			"cell_x": 4,
+			"cell_z": -5,
+			"footprint": 1
+		},
+		{
+			"template": "dushiyineng:city/bank",
+			"cell_x": -5,
+			"cell_z": -5,
+			"footprint": 1
+		},
+		{
+			"template": "dushiyineng:city/academy",
+			"cell_x": -5,
+			"cell_z": -2,
+			"footprint": 1
+		},
+		{
+			"template": "dushiyineng:city/library",
+			"cell_x": -5,
+			"cell_z": 0,
+			"footprint": 1
+		},
+		{
+			"template": "dushiyineng:city/training_hall",
+			"cell_x": -5,
+			"cell_z": 2,
+			"footprint": 1
+		},
+		{
+			"template": "dushiyineng:city/dormitory",
+			"cell_x": -5,
+			"cell_z": 4,
+			"footprint": 1
+		},
+		{
+			"template": "dushiyineng:city/cafeteria",
+			"cell_x": -5,
+			"cell_z": -4,
+			"footprint": 1
+		},
+		{
+			"template": "dushiyineng:city/market",
+			"cell_x": 4,
+			"cell_z": 0,
+			"footprint": 1
+		},
+		{
+			"template": "dushiyineng:city/mall",
+			"cell_x": 4,
+			"cell_z": -2,
+			"footprint": 2
+		},
+		{
+			"template": "dushiyineng:city/hotel",
+			"cell_x": 4,
+			"cell_z": 2,
+			"footprint": 1
+		},
+		{
+			"template": "dushiyineng:city/office_a",
+			"cell_x": 2,
+			"cell_z": -2,
+			"footprint": 1
+		},
+		{
+			"template": "dushiyineng:city/office_b",
+			"cell_x": 6,
+			"cell_z": 0,
+			"footprint": 1
+		},
+		{
+			"template": "dushiyineng:city/apartment",
+			"cell_x": -2,
+			"cell_z": 3,
+			"footprint": 1
+		},
+		{
+			"template": "dushiyineng:city/apartment_b",
+			"cell_x": -4,
+			"cell_z": 3,
+			"footprint": 1
+		},
+		{
+			"template": "dushiyineng:city/apartment_c",
+			"cell_x": 0,
+			"cell_z": 3,
+			"footprint": 1
+		},
+		{
+			"template": "dushiyineng:city/convenience",
+			"cell_x": 2,
+			"cell_z": 3,
+			"footprint": 1
+		},
+		{
+			"template": "dushiyineng:city/community_center",
+			"cell_x": -2,
+			"cell_z": 4,
+			"footprint": 1
+		},
+		{
+			"template": "dushiyineng:city/bus_terminal",
+			"cell_x": 0,
+			"cell_z": 1,
+			"footprint": 1
+		},
+		{
+			"template": "dushiyineng:city/subway",
+			"cell_x": 2,
+			"cell_z": 1,
+			"footprint": 1,
+			"base_y": 46
+		},
+		{
+			"template": "dushiyineng:city/power_station",
+			"cell_x": 5,
+			"cell_z": 3,
+			"footprint": 1
+		},
+		{
+			"template": "dushiyineng:city/water_tower",
+			"cell_x": -5,
+			"cell_z": 6,
+			"footprint": 1
+		},
+		{
+			"template": "dushiyineng:city/warehouse",
+			"cell_x": 2,
+			"cell_z": 5,
+			"footprint": 1
+		},
+		{
+			"template": "dushiyineng:city/tower_a",
+			"cell_x": 2,
+			"cell_z": 0,
+			"footprint": 1
+		},
+		{
+			"template": "dushiyineng:city/tower_b",
+			"cell_x": -4,
+			"cell_z": -2,
+			"footprint": 1
+		},
+		{
+			"template": "dushiyineng:city/shop",
+			"cell_x": 0,
+			"cell_z": -1,
+			"footprint": 1
+		},
+		{
+			"template": "dushiyineng:city/clinic",
+			"cell_x": 6,
+			"cell_z": 2,
+			"footprint": 1
+		},
+		{
+			"template": "dushiyineng:city/ruin_a",
+			"cell_x": 3,
+			"cell_z": 6,
+			"footprint": 1
+		},
+		{
+			"template": "dushiyineng:city/ruin_b",
+			"cell_x": 4,
+			"cell_z": 6,
+			"footprint": 1
+		},
+		{
+			"template": "dushiyineng:city/ruin_c",
+			"cell_x": 5,
+			"cell_z": 6,
+			"footprint": 1
+		},
+		{
+			"template": "dushiyineng:city/gateway",
+			"cell_x": 0,
+			"cell_z": 0,
+			"footprint": 1
+		}
+	]
+}

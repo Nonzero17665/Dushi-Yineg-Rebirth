@@ -1,0 +1,342 @@
+{
+	"cast_brute": {
+		"category": "player",
+		"sounds": [
+			{
+				"name": "dushiyineng:cast_brute_1"
+			},
+			{
+				"name": "dushiyineng:cast_brute_2"
+			},
+			{
+				"name": "dushiyineng:cast_brute_3"
+			}
+		]
+	},
+	"hit_brute": {
+		"category": "player",
+		"sounds": [
+			{
+				"name": "dushiyineng:hit_brute_1"
+			},
+			{
+				"name": "dushiyineng:hit_brute_2"
+			},
+			{
+				"name": "dushiyineng:hit_brute_3"
+			}
+		]
+	},
+	"cast_stone": {
+		"category": "player",
+		"sounds": [
+			{
+				"name": "dushiyineng:cast_stone_1"
+			},
+			{
+				"name": "dushiyineng:cast_stone_2"
+			}
+		]
+	},
+	"hit_stone": {
+		"category": "player",
+		"sounds": [
+			{
+				"name": "dushiyineng:hit_stone_1"
+			},
+			{
+				"name": "dushiyineng:hit_stone_2"
+			},
+			{
+				"name": "dushiyineng:hit_stone_3"
+			}
+		]
+	},
+	"cast_electric": {
+		"category": "player",
+		"sounds": [
+			{
+				"name": "dushiyineng:cast_electric_1"
+			},
+			{
+				"name": "dushiyineng:cast_electric_2"
+			},
+			{
+				"name": "dushiyineng:cast_electric_3"
+			}
+		]
+	},
+	"hit_electric": {
+		"category": "player",
+		"sounds": [
+			{
+				"name": "dushiyineng:hit_electric_1"
+			},
+			{
+				"name": "dushiyineng:hit_electric_2"
+			},
+			{
+				"name": "dushiyineng:hit_electric_3"
+			}
+		]
+	},
+	"cast_gale": {
+		"category": "player",
+		"sounds": [
+			{
+				"name": "dushiyineng:cast_gale_1"
+			},
+			{
+				"name": "dushiyineng:cast_gale_2"
+			},
+			{
+				"name": "dushiyineng:cast_gale_3"
+			}
+		]
+	},
+	"hit_gale": {
+		"category": "player",
+		"sounds": [
+			{
+				"name": "dushiyineng:hit_gale_1"
+			},
+			{
+				"name": "dushiyineng:hit_gale_2"
+			},
+			{
+				"name": "dushiyineng:hit_gale_3"
+			}
+		]
+	},
+	"cast_speed": {
+		"category": "player",
+		"sounds": [
+			{
+				"name": "dushiyineng:cast_speed_1"
+			},
+			{
+				"name": "dushiyineng:cast_speed_2"
+			},
+			{
+				"name": "dushiyineng:cast_speed_3"
+			}
+		]
+	},
+	"hit_speed": {
+		"category": "player",
+		"sounds": [
+			{
+				"name": "dushiyineng:hit_speed_1"
+			},
+			{
+				"name": "dushiyineng:hit_speed_2"
+			},
+			{
+				"name": "dushiyineng:hit_speed_3"
+			}
+		]
+	},
+	"cast_gravity": {
+		"category": "player",
+		"sounds": [
+			{
+				"name": "dushiyineng:cast_gravity_1"
+			},
+			{
+				"name": "dushiyineng:cast_gravity_2"
+			},
+			{
+				"name": "dushiyineng:cast_gravity_3"
+			}
+		]
+	},
+	"hit_gravity": {
+		"category": "player",
+		"sounds": [
+			{
+				"name": "dushiyineng:hit_gravity_1"
+			},
+			{
+				"name": "dushiyineng:hit_gravity_2"
+			},
+			{
+				"name": "dushiyineng:hit_gravity_3"
+			}
+		]
+	},
+	"cast_sonic": {
+		"category": "player",
+		"sounds": [
+			{
+				"name": "dushiyineng:cast_sonic_1"
+			},
+			{
+				"name": "dushiyineng:cast_sonic_2"
+			},
+			{
+				"name": "dushiyineng:cast_sonic_3"
+			}
+		]
+	},
+	"hit_sonic": {
+		"category": "player",
+		"sounds": [
+			{
+				"name": "dushiyineng:hit_sonic_1"
+			},
+			{
+				"name": "dushiyineng:hit_sonic_2"
+			},
+			{
+				"name": "dushiyineng:hit_sonic_3"
+			}
+		]
+	},
+	"cast_shadow": {
+		"category": "player",
+		"sounds": [
+			{
+				"name": "dushiyineng:cast_shadow_1"
+			},
+			{
+				"name": "dushiyineng:cast_shadow_2"
+			},
+			{
+				"name": "dushiyineng:cast_shadow_3"
+			}
+		]
+	},
+	"hit_shadow": {
+		"category": "player",
+		"sounds": [
+			{
+				"name": "dushiyineng:hit_shadow_1"
+			},
+			{
+				"name": "dushiyineng:hit_shadow_2"
+			},
+			{
+				"name": "dushiyineng:hit_shadow_3"
+			}
+		]
+	},
+	"cast_spatial": {
+		"category": "player",
+		"sounds": [
+			{
+				"name": "dushiyineng:cast_spatial_1"
+			},
+			{
+				"name": "dushiyineng:cast_spatial_2"
+			},
+			{
+				"name": "dushiyineng:cast_spatial_3"
+			}
+		]
+	},
+	"hit_spatial": {
+		"category": "player",
+		"sounds": [
+			{
+				"name": "dushiyineng:hit_spatial_1"
+			},
+			{
+				"name": "dushiyineng:hit_spatial_2"
+			},
+			{
+				"name": "dushiyineng:hit_spatial_3"
+			}
+		]
+	},
+	"guard_block": {
+		"category": "player",
+		"sounds": [
+			{
+				"name": "dushiyineng:guard_block_1"
+			},
+			{
+				"name": "dushiyineng:guard_block_2"
+			},
+			{
+				"name": "dushiyineng:guard_block_3"
+			}
+		]
+	},
+	"guard_parry": {
+		"category": "player",
+		"sounds": [
+			{
+				"name": "dushiyineng:guard_parry_1"
+			},
+			{
+				"name": "dushiyineng:guard_parry_2"
+			},
+			{
+				"name": "dushiyineng:guard_parry_3"
+			}
+		]
+	},
+	"guard_break": {
+		"category": "player",
+		"sounds": [
+			{
+				"name": "dushiyineng:guard_break_1"
+			},
+			{
+				"name": "dushiyineng:guard_break_2"
+			},
+			{
+				"name": "dushiyineng:guard_break_3"
+			}
+		]
+	},
+	"charge_1": {
+		"category": "player",
+		"sounds": [
+			{
+				"name": "dushiyineng:charge_1_1"
+			}
+		]
+	},
+	"charge_2": {
+		"category": "player",
+		"sounds": [
+			{
+				"name": "dushiyineng:charge_2_1"
+			}
+		]
+	},
+	"charge_3": {
+		"category": "player",
+		"sounds": [
+			{
+				"name": "dushiyineng:charge_3_1"
+			}
+		]
+	},
+	"dodge": {
+		"category": "player",
+		"sounds": [
+			{
+				"name": "dushiyineng:dodge_1"
+			},
+			{
+				"name": "dushiyineng:dodge_2"
+			},
+			{
+				"name": "dushiyineng:dodge_3"
+			}
+		]
+	},
+	"domain_open": {
+		"category": "player",
+		"sounds": [
+			{
+				"name": "dushiyineng:domain_open_1"
+			},
+			{
+				"name": "dushiyineng:domain_open_2"
+			}
+		]
+	}
+}

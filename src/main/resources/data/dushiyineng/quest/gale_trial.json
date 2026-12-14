@@ -1,0 +1,18 @@
+{
+	"kind": "side",
+	"category": "training",
+	"title": "疾风试炼",
+	"description": "用疾风步穿过训练场。速度不是用来逃跑的，是用来选位置的。",
+	"objectives": [
+		{ "type": "skill", "target": "dushiyineng:gale_step", "amount": 8 }
+	],
+	"rewards": [
+		{ "type": "grade_progress", "amount": 60 },
+		{ "type": "skill", "value": "dushiyineng:gale_wall" }
+	],
+	"prerequisites": {
+		"min_grade": 1
+	},
+	"giver": "school",
+	"version": 1
+}

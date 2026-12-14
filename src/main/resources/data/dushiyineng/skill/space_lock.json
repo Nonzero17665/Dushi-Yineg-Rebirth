@@ -1,0 +1,24 @@
+{
+	"windup": 4,
+	"impact_window": 3,
+	"recovery": 8,
+	"shape": "forward_box",
+	"range": 5.0,
+	"angle": 360.0,
+	"damage": 10.0,
+	"cost": 55.0,
+	"cooldown": 36,
+	"knockback": 0.0,
+	"launch": 0.0,
+	"fx": "spatial",
+	"effects": {
+		"hit": {
+			"id": "minecraft:slowness",
+			"duration": 30,
+			"amplifier": 5
+		}
+	},
+	"animations": [
+		"dushiyineng:space_lock"
+	]
+}

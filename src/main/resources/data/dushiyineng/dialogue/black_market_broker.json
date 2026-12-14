@@ -1,0 +1,113 @@
+{
+	"start": "root",
+	"nodes": {
+		"root": {
+			"text": "管理局的人？……不，你身上没有那种消毒水味。说吧，想要什么？",
+			"options": [
+				{
+					"text": "有活吗？",
+					"next": "board"
+				},
+				{
+					"text": "看看你的货。",
+					"actions": [
+						{
+							"type": "open_shop"
+						}
+					],
+					"end": true
+				},
+				{
+					"text": "我想入伙。",
+					"conditions": [
+						{
+							"type": "player_faction",
+							"faction": "black_market",
+							"state": "not_member"
+						}
+					],
+					"actions": [
+						{
+							"type": "join_faction",
+							"faction": "black_market"
+						}
+					],
+					"next": "joined"
+				},
+				{
+					"text": "我想打听个人。",
+					"conditions": [
+						{
+							"type": "grade_min",
+							"grade": 1
+						}
+					],
+					"next": "info"
+				},
+				{
+					"text": "听说你有更深的门路。",
+					"conditions": [
+						{
+							"type": "rep_min",
+							"faction": "black_market",
+							"amount": 2
+						}
+					],
+					"next": "deep"
+				},
+				{
+					"text": "只是路过。",
+					"end": true
+				}
+			]
+		},
+		"board": {
+			"text": "货要干净的，手要稳的。别把管理局引到我门口。",
+			"quests": true,
+			"options": [
+				{
+					"text": "我明白规矩。",
+					"next": "root"
+				}
+			]
+		},
+		"info": {
+			"text": "旧城区最近多了些不该存在的东西。管理局封了路，但封不住味道。你如果真想知道，先去弄点‘样本’回来。",
+			"actions": [
+				{
+					"type": "rep_add",
+					"faction": "black_market",
+					"amount": 2
+				},
+				{
+					"type": "message",
+					"message": "黑市对你的信任增加了"
+				}
+			],
+			"options": [
+				{
+					"text": "样本？我记住了。",
+					"next": "root"
+				}
+			]
+		},
+		"deep": {
+			"text": "更深的路，得用更贵的东西换。现在还不是时候。等你活着从旧城区回来，再谈。",
+			"options": [
+				{
+					"text": "那就等我回来。",
+					"next": "root"
+				}
+			]
+		},
+		"joined": {
+			"text": "从现在起，你身上的味道就和我们一样了。别让管理局抓到把柄。",
+			"options": [
+				{
+					"text": "我明白。",
+					"next": "root"
+				}
+			]
+		}
+	}
+}

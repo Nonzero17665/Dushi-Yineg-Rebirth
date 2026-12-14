@@ -1,8 +1,8 @@
 package com.dushiyineng.client.hud;
 
-import com.dushiyineng.client.menu.Chrome;
 import com.dushiyineng.client.menu.Palette;
 import com.dushiyineng.client.menu.Txt;
+import com.dushiyineng.client.state.ClientCooldowns;
 import com.dushiyineng.client.state.ClientLoadout;
 import com.dushiyineng.net.DshNetworking;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -23,15 +23,18 @@ import net.minecraft.util.Mth;
 public class SkillWheelScreen extends Screen {
 	private static final int COUNT = 6;
 	private static final float RADIUS = 62.0F;
-	private static final float BOX_W = 56.0F;
-	private static final float BOX_H = 16.0F;
+	/** 铁魔法式方形格位：26×26 外框，内嵌 18×18 图标。 */
+	private static final float BOX = 26.0F;
 
 	private final net.minecraft.client.KeyMapping wheelKey;
+	/** 轻点 G 时按键已经松开，轮盘应保持打开等鼠标点击；按住 G 才走“松开确认”。 */
+	private final boolean quickTap;
 	private int hovered;
 
-	public SkillWheelScreen(net.minecraft.client.KeyMapping wheelKey) {
+	public SkillWheelScreen(net.minecraft.client.KeyMapping wheelKey, boolean quickTap) {
 		super(Component.literal("技能轮盘"));
 		this.wheelKey = wheelKey;
+		this.quickTap = quickTap;
 		this.hovered = ClientLoadout.active();
 	}
 
@@ -56,31 +59,50 @@ public class SkillWheelScreen extends Screen {
 		int centerY = this.height / 2;
 		float scale = HudLayout.scale(this.height);
 
-		Txt.draw(graphics, "松开确认 · 移到准星附近取消", centerX - 62, centerY - 6, 0xFF8C9099);
+		Txt.centered(graphics, quickTap ? "点击选择" : "松开确认", centerX - 70, 140, centerY - 18, 0xFF8C9099);
+		ResourceLocation focusId = hovered >= 0 ? ClientLoadout.slot(hovered) : null;
+		String focus;
+		if (hovered < 0) {
+			focus = "移到中心取消";
+		} else if (focusId == null) {
+			focus = "空槽 · 不可选";
+		} else {
+			focus = Txt.clip(ClientLoadout.name(focusId), 180);
+		}
+		Txt.centered(graphics, focus, centerX - 90, 180, centerY - 6, Palette.PAPER);
 
+		int boxSize = (int) (BOX * scale);
+		int inset = Math.max(1, (int) (2 * scale));
 		for (int i = 0; i < COUNT; i++) {
 			double angle = Math.toRadians(-90 + i * 60);
-			float bx = centerX + (float) Math.cos(angle) * RADIUS * scale - BOX_W * scale / 2.0F;
-			float by = centerY + (float) Math.sin(angle) * RADIUS * scale - BOX_H * scale / 2.0F;
+			int bx = (int) (centerX + Math.cos(angle) * RADIUS * scale - boxSize / 2.0F);
+			int by = (int) (centerY + Math.sin(angle) * RADIUS * scale - boxSize / 2.0F);
 
 			ResourceLocation id = ClientLoadout.slot(i);
 			boolean filled = id != null;
 			boolean selected = i == hovered && filled;
 			boolean active = i == ClientLoadout.active();
 
-			int back = selected ? Palette.BLOOD : (filled ? Palette.PAPER : 0xFF15151C);
-			int text = selected ? 0xFFFFFFFF : (filled ? Palette.INK : 0xFF4D4D59);
+			int border = selected ? Palette.PAPER : (active ? Palette.BLOOD : (filled ? 0xB3F3EFE6 : 0x403F3F4A));
+			graphics.fill(bx, by, bx + boxSize, by + boxSize, border);
+			graphics.fill(bx + inset, by + inset, bx + boxSize - inset, by + boxSize - inset,
+					filled ? 0xFF15151C : 0xFF0C0C12);
 
-			Chrome.shape(graphics, (int) bx, (int) by, (int) (BOX_W * scale), (int) (BOX_H * scale), back);
-			Txt.draw(graphics, String.format("%02d", i + 1),
-					(int) (bx + 4 * scale), (int) (by + (BOX_H - 8) * scale / 2),
-					selected ? 0x88FFFFFF : 0x66000000);
-			String name = filled ? Txt.clip(ClientLoadout.name(id), (int) (BOX_W - 18)) : "空槽";
-			Txt.draw(graphics, name, (int) (bx + 16 * scale), (int) (by + (BOX_H - 8) * scale / 2), text);
-
-			if (active && !selected) {
-				graphics.fill((int) bx, (int) (by - 2 * scale), (int) (bx + BOX_W * scale), (int) by, Palette.BLOOD);
+			if (filled) {
+				SkillIcons.draw(graphics, id, bx + inset, by + inset, boxSize - inset * 2, 1.0F);
+				float cooldown = ClientCooldowns.ratio(id);
+				if (cooldown > 0.0F) {
+					int inner = boxSize - inset * 2;
+					int covered = Math.max(1, (int) (inner * cooldown));
+					graphics.fill(bx + inset, by + inset + inner - covered,
+							bx + boxSize - inset, by + boxSize - inset, 0xB8000000);
+				}
+			} else {
+				Txt.centered(graphics, "—", bx, boxSize, by + boxSize / 2 - 4, Palette.DIM);
 			}
+			// 槽位序号缩在左上角，不抢图标的位置
+			Txt.draw(graphics, String.format("%02d", i + 1), bx + 2, by + 1,
+					selected ? 0xCCFFFFFF : 0x66FFFFFF);
 		}
 	}
 

@@ -3,7 +3,10 @@
 	"package": "com.dushiyineng.mixin",
 	"compatibilityLevel": "JAVA_21",
 	"mixins": [
-		"LivingEntityMixin"
+		"BlockStateBaseMixin",
+		"LevelAccessorMixin",
+		"LivingEntityMixin",
+		"ServerLevelMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

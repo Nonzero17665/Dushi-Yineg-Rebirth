@@ -1,0 +1,24 @@
+{
+	"windup": 3,
+	"impact_window": 3,
+	"recovery": 8,
+	"shape": "forward_box",
+	"range": 5.0,
+	"angle": 110.0,
+	"damage": 14.0,
+	"cost": 30.0,
+	"cooldown": 14,
+	"knockback": 0.6,
+	"launch": 0.1,
+	"fx": "electric",
+	"effects": {
+		"hit": {
+			"id": "minecraft:slowness",
+			"duration": 40,
+			"amplifier": 0
+		}
+	},
+	"animations": [
+		"dushiyineng:electric_arc"
+	]
+}

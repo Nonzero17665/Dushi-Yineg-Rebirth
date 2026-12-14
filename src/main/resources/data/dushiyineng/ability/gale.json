@@ -1,0 +1,23 @@
+{
+	"rarity": "d",
+	"skills": [
+		"dushiyineng:gale_slash"
+	],
+	"unlocks": {
+		"1": [
+			"dushiyineng:gale_wall"
+		],
+		"2": [
+			"dushiyineng:gale_flurry"
+		],
+		"3": [
+			"dushiyineng:gale_step"
+		],
+		"4": [
+			"dushiyineng:gale_bind"
+		],
+		"5": [
+			"dushiyineng:gale_vacuum"
+		]
+	}
+}

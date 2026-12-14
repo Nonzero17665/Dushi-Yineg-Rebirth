@@ -75,6 +75,11 @@ public final class SkillTable extends SimpleJsonResourceReloadListener implement
 	}
 
 	/** 查表。未注册返回 null —— 数据包被改坏时会出现，调用方必须处理。 */
+	/** 全部技能的只读视图。自测与调试命令用，面板不允许拿它。 */
+	public Map<ResourceLocation, SkillType> all() {
+		return Map.copyOf(skills);
+	}
+
 	public SkillType get(ResourceLocation id) {
 		return skills.get(id);
 	}

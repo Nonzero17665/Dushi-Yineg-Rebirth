@@ -1,0 +1,7 @@
+{
+	"parent": "minecraft:block/cube_all",
+	"textures": {
+		"all": "dushiyineng:block/city_neon_magenta"
+	},
+	"render_type": "minecraft:cutout"
+}

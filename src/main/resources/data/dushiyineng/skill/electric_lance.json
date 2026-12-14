@@ -1,0 +1,29 @@
+{
+	"windup": 4,
+	"impact_window": 3,
+	"recovery": 9,
+	"shape": "forward_box",
+	"range": 5.5,
+	"angle": 80.0,
+	"damage": 26.0,
+	"cost": 50.0,
+	"cooldown": 22,
+	"knockback": 1.1,
+	"launch": 0.4,
+	"fx": "electric",
+	"effects": {
+		"hit": {
+			"id": "minecraft:slowness",
+			"duration": 60,
+			"amplifier": 1
+		}
+	},
+	"animations": [
+		"dushiyineng:electric_lance"
+	],
+	"motion": {
+		"type": "teleport",
+		"distance": 3.2,
+		"during": "impact"
+	}
+}

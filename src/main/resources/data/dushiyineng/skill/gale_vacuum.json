@@ -1,0 +1,29 @@
+{
+	"windup": 5,
+	"impact_window": 4,
+	"recovery": 12,
+	"shape": "forward_box",
+	"range": 8.0,
+	"angle": 90.0,
+	"damage": 50.0,
+	"cost": 120.0,
+	"cooldown": 55,
+	"knockback": 0.9,
+	"launch": 0.8,
+	"fx": "gale",
+	"effects": {
+		"hit": {
+			"id": "minecraft:weakness",
+			"duration": 100,
+			"amplifier": 1
+		}
+	},
+	"animations": [
+		"dushiyineng:gale_vacuum"
+	],
+	"destruction": {
+		"radius": 2.4,
+		"hardness": 3.0,
+		"crater": "cylinder"
+	}
+}

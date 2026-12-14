@@ -1,0 +1,19 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "misc",
+	"ingredients": [
+		{
+			"item": "dushiyineng:phase_shard"
+		},
+		{
+			"item": "dushiyineng:esper_crystal"
+		},
+		{
+			"item": "minecraft:amethyst_shard"
+		}
+	],
+	"result": {
+		"id": "dushiyineng:observer_earring",
+		"count": 1
+	}
+}

@@ -1,0 +1,19 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "misc",
+	"ingredients": [
+		{
+			"item": "minecraft:paper"
+		},
+		{
+			"item": "minecraft:gold_nugget"
+		},
+		{
+			"item": "dushiyineng:carbon_fiber"
+		}
+	],
+	"result": {
+		"id": "dushiyineng:metal_tag",
+		"count": 1
+	}
+}

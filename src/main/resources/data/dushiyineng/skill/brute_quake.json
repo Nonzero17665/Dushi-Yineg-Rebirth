@@ -1,0 +1,22 @@
+{
+	"windup": 5,
+	"impact_window": 4,
+	"recovery": 11,
+	"shape": "forward_box",
+	"range": 6.0,
+	"angle": 360,
+	"damage": 40,
+	"cost": 100,
+	"cooldown": 45,
+	"knockback": 0.8,
+	"launch": 0.5,
+	"fx": "brute",
+	"animations": [
+		"dushiyineng:brute_quake"
+	],
+	"destruction": {
+		"radius": 3.2,
+		"hardness": 2.5,
+		"debris": 0.9
+	}
+}

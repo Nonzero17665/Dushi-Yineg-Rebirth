@@ -1,5 +1,6 @@
 package com.dushiyineng.client.gear;
 
+import com.dushiyineng.gear.DshArmorItem;
 import com.dushiyineng.gear.DshGear;
 import com.dushiyineng.gear.GearProfile;
 import com.dushiyineng.gear.GearStats;
@@ -58,17 +59,32 @@ public final class GearAccessoryRenderer implements TrinketRenderer {
 		VertexConsumer consumer = vertexConsumers.getBuffer(RenderType.entityCutoutNoCull(texture));
 		String group = slot.inventory().getSlotType().getGroup();
 
+		// 饰品是固定偏移的平面。穿胸甲后如果仍用裸体偏移，卡片/腕带/腰挂会落进护甲体积里
+		// （被胸甲/袖子整块盖住）。按套装把偏移推到护甲外表面之外。
+		ItemStack chestStack = entity.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST);
+		boolean armored = chestStack.getItem() instanceof DshArmorItem;
+		String set = "";
+		if (armored) {
+			GearProfile chestProfile = GearStats.of(chestStack);
+			if (chestProfile != null) {
+				set = chestProfile.set();
+			}
+		}
+		float chestZ = !armored ? -2.42F : "bureau".equals(set) ? -3.45F : "lab".equals(set) ? -3.02F : -3.00F;
+		float handZ = !armored ? -2.20F : "bureau".equals(set) ? -3.02F : -2.85F;
+		float legZ = !armored ? -2.38F : "lab".equals(set) ? -3.45F : -2.78F;
+
 		matrices.pushPose();
 		try {
 			switch (group) {
 				case "chest" -> {
 					humanoid.body.translateAndRotate(matrices);
-					matrices.translate(0.0F, -6.1F, -2.42F);
+					matrices.translate(0.0F, -6.1F, chestZ);
 					quad(matrices.last(), consumer, 1.65F, 2.35F, light);
 				}
 				case "hand" -> {
 					humanoid.rightArm.translateAndRotate(matrices);
-					matrices.translate(0.0F, -7.2F, -2.20F);
+					matrices.translate(0.0F, -7.2F, handZ);
 					quad(matrices.last(), consumer, 1.15F, 1.35F, light);
 				}
 				case "head" -> {
@@ -79,13 +95,13 @@ public final class GearAccessoryRenderer implements TrinketRenderer {
 				}
 				case "legs" -> {
 					humanoid.body.translateAndRotate(matrices);
-					matrices.translate(1.55F, -10.0F, -2.38F);
+					matrices.translate(1.55F, -10.0F, legZ);
 					quad(matrices.last(), consumer, 1.05F, 1.55F, light);
 				}
 				default -> {
 					// Trinkets 新增槽位时仍把饰品的局部图标显示出来，不静默丢掉。
 					humanoid.body.translateAndRotate(matrices);
-					matrices.translate(0.0F, -6.0F, -2.42F);
+					matrices.translate(0.0F, -6.0F, chestZ);
 					quad(matrices.last(), consumer, 1.2F, 1.6F, light);
 				}
 			}

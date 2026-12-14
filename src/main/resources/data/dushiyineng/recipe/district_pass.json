@@ -1,0 +1,19 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "misc",
+	"ingredients": [
+		{
+			"item": "dushiyineng:esper_crystal"
+		},
+		{
+			"item": "minecraft:paper"
+		},
+		{
+			"item": "minecraft:gold_ingot"
+		}
+	],
+	"result": {
+		"id": "dushiyineng:district_pass",
+		"count": 1
+	}
+}

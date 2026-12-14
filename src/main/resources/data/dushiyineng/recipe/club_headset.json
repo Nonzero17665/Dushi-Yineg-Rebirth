@@ -1,0 +1,19 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "misc",
+	"ingredients": [
+		{
+			"item": "minecraft:gold_ingot"
+		},
+		{
+			"item": "dushiyineng:piezo_ceramic"
+		},
+		{
+			"item": "dushiyineng:esper_crystal"
+		}
+	],
+	"result": {
+		"id": "dushiyineng:club_headset",
+		"count": 1
+	}
+}

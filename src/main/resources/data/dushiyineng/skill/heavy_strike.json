@@ -5,8 +5,34 @@
 	"shape": "forward_box",
 	"range": 8.0,
 	"angle": 120.0,
-	"damage": 7.0,
-	"cost": 14.0,
-	"next": "dushiyineng:combo_finish",
-	"animation": "dushiyineng:punch_heavy"
+	"damage": 16.0,
+	"hitstop": 4,
+	"fx": "brute",
+	"cost": 40.0,
+	"knockback": 0.9,
+	"launch": 0.65,
+	"cooldown": 30,
+	"next": "dushiyineng:combo",
+	"animations": [
+		"dushiyineng:punch_heavy",
+		"dushiyineng:punch_hammer",
+		"dushiyineng:punch_backfist"
+	],
+	"weapon_animations": {
+		"blade": [
+			"dushiyineng:blade_heavy_chop"
+		],
+		"blunt": [
+			"dushiyineng:blunt_heavy_smash"
+		],
+		"polearm": [
+			"dushiyineng:pole_heavy_thrust"
+		]
+	},
+	"destruction": {
+		"radius": 1.2,
+		"hardness": 1.8,
+		"debris": 0.4,
+		"crater": "cylinder"
+	}
 }

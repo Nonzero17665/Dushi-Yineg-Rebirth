@@ -1,0 +1,66 @@
+{
+	"name": "影刃·A",
+	"rank": "A",
+	"factions": {
+		"primary": "wild",
+		"members": [
+			"wild"
+		],
+		"attitude_override": "hostile"
+	},
+	"stats": {
+		"health": 330,
+		"armor": 14,
+		"damage": 24,
+		"speed": 0.34,
+		"follow_range": 36
+	},
+	"energy": 520,
+	"skills": [
+		"dushiyineng:shadow_blades",
+		"dushiyineng:shadow_step",
+		"dushiyineng:night_cloak",
+		"dushiyineng:shadow_bind"
+	],
+	"skill_interval": 35,
+	"model": {
+		"type": "gecko",
+		"texture": "dushiyineng:textures/npc/geo/rogue_a.png",
+		"scale": 1.05
+	},
+	"drops": [
+		{
+			"item": "minecraft:emerald",
+			"min": 10,
+			"max": 18,
+			"chance": 1.0
+		},
+		{
+			"item": "minecraft:diamond",
+			"min": 2,
+			"max": 4,
+			"chance": 0.7
+		},
+		{
+			"item": "minecraft:netherite_scrap",
+			"min": 1,
+			"max": 1,
+			"chance": 0.2
+		},
+		{
+			"item": "dushiyineng:suppressor_fiber",
+			"min": 1,
+			"max": 2,
+			"chance": 0.65
+		},
+		{
+			"item": "dushiyineng:esper_crystal",
+			"min": 1,
+			"max": 3,
+			"chance": 0.45
+		}
+	],
+	"xp": 100,
+	"bounty_faction": "bureau",
+	"bounty_rep": 8
+}

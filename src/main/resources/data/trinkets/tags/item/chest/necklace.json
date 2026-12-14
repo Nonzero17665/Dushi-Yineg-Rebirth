@@ -1,0 +1,10 @@
+{
+	"replace": false,
+	"values": [
+		"dushiyineng:student_id",
+		"dushiyineng:club_card",
+		"dushiyineng:bureau_temp_badge",
+		"dushiyineng:bureau_badge",
+		"dushiyineng:council_blackcard"
+	]
+}

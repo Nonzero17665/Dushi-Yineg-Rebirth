@@ -1,0 +1,18 @@
+{
+	"windup": 2,
+	"impact_window": 2,
+	"recovery": 6,
+	"shape": "forward_box",
+	"range": 0.5,
+	"angle": 90.0,
+	"damage": 0.0,
+	"cost": 0.0,
+	"cooldown": 10,
+	"knockback": 0.0,
+	"launch": 0.0,
+	"fx": "none",
+	"domain": true,
+	"animations": [
+		"dushiyineng:speedster_field"
+	]
+}

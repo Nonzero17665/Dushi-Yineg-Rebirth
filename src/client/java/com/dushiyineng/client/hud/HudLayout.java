@@ -59,4 +59,32 @@ public final class HudLayout {
 				screenHeight + offsetY * scale - height * scale,
 				width * scale, height * scale);
 	}
+
+	/**
+	 * 右下角，向左留边距、向上叠。
+	 *
+	 * <p>底部居中会压进原版血条/饱食度的横向区间；右下角避开左侧聊天、
+	 * 也避开血条（左）和饱食度（中右），只和右下角空余区域重叠。
+	 *
+	 * @param offsetY 参考单位，负数向上
+	 */
+	public static Box bottomRight(int screenWidth, int screenHeight, float scale,
+			float width, float height, float offsetY, float marginX) {
+		return new Box(screenWidth - marginX * scale - width * scale,
+				screenHeight + offsetY * scale - height * scale,
+				width * scale, height * scale);
+	}
+
+	/**
+	 * 右下角，但纵向偏移用**原版 GUI 像素**而不是参考单位。
+	 *
+	 * <p>血条/饱食度在 GUI 坐标里是固定的（距底约 39～48 像素）。
+	 * HUD 要用同一把尺子，才能保证任何 GUI Scale 下都落在它们上方。
+	 */
+	public static Box bottomRightPixels(int screenWidth, int screenHeight, float scale,
+			float width, float height, float bottomOffsetPx, float marginPx) {
+		float w = width * scale;
+		float h = height * scale;
+		return new Box(screenWidth - marginPx - w, screenHeight - bottomOffsetPx - h, w, h);
+	}
 }

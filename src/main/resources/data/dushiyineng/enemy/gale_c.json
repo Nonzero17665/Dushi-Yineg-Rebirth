@@ -1,0 +1,59 @@
+{
+	"name": "疾风刺客·C",
+	"rank": "C",
+	"factions": {
+		"primary": "wild",
+		"members": [
+			"wild"
+		],
+		"attitude_override": "hostile"
+	},
+	"stats": {
+		"health": 130,
+		"armor": 6,
+		"damage": 13,
+		"speed": 0.36,
+		"follow_range": 30
+	},
+	"energy": 240,
+	"skills": [
+		"dushiyineng:gale_slash",
+		"dushiyineng:gale_step",
+		"dushiyineng:gale_flurry"
+	],
+	"skill_interval": 45,
+	"model": {
+		"type": "gecko",
+		"texture": "dushiyineng:textures/npc/geo/rogue_c.png",
+		"scale": 0.96
+	},
+	"drops": [
+		{
+			"item": "minecraft:emerald",
+			"min": 3,
+			"max": 6,
+			"chance": 0.85
+		},
+		{
+			"item": "minecraft:feather",
+			"min": 3,
+			"max": 8,
+			"chance": 0.6
+		},
+		{
+			"item": "dushiyineng:carbon_fiber",
+			"min": 2,
+			"max": 4,
+			"chance": 0.6
+		},
+		{
+			"item": "dushiyineng:esper_crystal",
+			"min": 1,
+			"max": 2,
+			"chance": 0.2
+		}
+	],
+	"xp": 28,
+	"bounty_faction": "bureau",
+	"bounty_rep": 3
+}

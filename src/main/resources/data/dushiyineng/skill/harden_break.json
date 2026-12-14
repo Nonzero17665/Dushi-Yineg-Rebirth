@@ -1,0 +1,28 @@
+{
+	"windup": 6,
+	"impact_window": 4,
+	"recovery": 14,
+	"shape": "vertical_plane",
+	"range": 6.0,
+	"angle": 120,
+	"damage": 60,
+	"cost": 140,
+	"cooldown": 60,
+	"knockback": 0.8,
+	"launch": 0.9,
+	"fx": "stone",
+	"effects": {
+		"self": {
+			"id": "minecraft:absorption",
+			"duration": 100,
+			"amplifier": 2
+		}
+	},
+	"animations": [
+		"dushiyineng:harden_break"
+	],
+	"destruction": {
+		"radius": 2.2,
+		"hardness": 3.0
+	}
+}

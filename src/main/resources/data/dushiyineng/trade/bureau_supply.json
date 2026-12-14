@@ -1,0 +1,137 @@
+{
+	"title": "管理局补给",
+	"offers": [
+		{
+			"cost": [
+				{
+					"item": "minecraft:emerald",
+					"count": 4
+				}
+			],
+			"result": [
+				{
+					"item": "minecraft:bread",
+					"count": 2
+				}
+			],
+			"stock": 16,
+			"rep_price_factor": 0.75
+		},
+		{
+			"cost": [
+				{
+					"item": "minecraft:emerald",
+					"count": 12
+				}
+			],
+			"result": [
+				{
+					"item": "minecraft:iron_sword",
+					"count": 1
+				}
+			],
+			"stock": 3,
+			"rep_price_factor": 0.8
+		},
+		{
+			"cost": [
+				{
+					"item": "minecraft:emerald",
+					"count": 20
+				}
+			],
+			"result": [
+				{
+					"item": "minecraft:golden_apple",
+					"count": 1
+				}
+			],
+			"stock": 2,
+			"rep_min": 20,
+			"rep_price_factor": 0.7
+		},
+		{
+			"cost": [
+				{
+					"item": "minecraft:emerald",
+					"count": 8
+				},
+				{
+					"item": "dushiyineng:carbon_fiber",
+					"count": 2
+				}
+			],
+			"result": [
+				{
+					"item": "dushiyineng:riot_baton",
+					"count": 1
+				}
+			],
+			"stock": 4,
+			"rep_price_factor": 0.8
+		},
+		{
+			"cost": [
+				{
+					"item": "minecraft:emerald",
+					"count": 12
+				},
+				{
+					"item": "dushiyineng:suppressor_fiber",
+					"count": 2
+				}
+			],
+			"result": [
+				{
+					"item": "dushiyineng:bureau_vest",
+					"count": 1
+				}
+			],
+			"stock": 2,
+			"rep_min": 10,
+			"rep_price_factor": 0.75
+		},
+		{
+			"cost": [
+				{
+					"item": "minecraft:emerald",
+					"count": 8
+				},
+				{
+					"item": "dushiyineng:esper_crystal",
+					"count": 1
+				}
+			],
+			"result": [
+				{
+					"item": "dushiyineng:bureau_badge",
+					"count": 1
+				}
+			],
+			"stock": 2,
+			"rep_min": 15,
+			"rep_price_factor": 0.75
+		},
+		{
+			"cost": [
+				{
+					"item": "minecraft:emerald",
+					"count": 24
+				},
+				{
+					"item": "dushiyineng:phase_shard",
+					"count": 1
+				}
+			],
+			"result": [
+				{
+					"item": "dushiyineng:highfreq_blade",
+					"count": 1
+				}
+			],
+			"stock": 1,
+			"rep_min": 30,
+			"rep_price_factor": 0.7
+		}
+	]
+}

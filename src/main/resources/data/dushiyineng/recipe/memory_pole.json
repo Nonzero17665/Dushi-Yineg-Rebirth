@@ -1,0 +1,19 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "equipment",
+	"ingredients": [
+		{
+			"item": "dushiyineng:memory_alloy"
+		},
+		{
+			"item": "dushiyineng:piezo_ceramic"
+		},
+		{
+			"item": "dushiyineng:esper_crystal"
+		}
+	],
+	"result": {
+		"id": "dushiyineng:memory_pole",
+		"count": 1
+	}
+}

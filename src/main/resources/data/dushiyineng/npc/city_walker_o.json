@@ -1,0 +1,29 @@
+{
+	"role": "civilian",
+	"faction": "civilian",
+	"protected": true,
+	"movement": "wander",
+	"wander_radius": 20.0,
+	"dialogue": "city_walker",
+	"quest_tags": [],
+	"auto_quests": false,
+	"stats": {
+		"health": 30,
+		"armor": 2,
+		"damage": 2,
+		"speed": 0.28,
+		"follow_range": 12
+	},
+	"name_visible": false,
+	"name": "出租车司机",
+	"skin": {
+		"texture": "dushiyineng:textures/npc/pedestrian_11.png",
+		"slim": false
+	},
+	"factions": {
+		"primary": "civilian",
+		"members": [
+			"civilian"
+		]
+	}
+}

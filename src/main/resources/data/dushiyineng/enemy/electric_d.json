@@ -1,0 +1,58 @@
+{
+	"name": "失控电流使·D",
+	"rank": "D",
+	"factions": {
+		"primary": "wild",
+		"members": [
+			"wild"
+		],
+		"attitude_override": "hostile"
+	},
+	"stats": {
+		"health": 85,
+		"armor": 4,
+		"damage": 9,
+		"speed": 0.32,
+		"follow_range": 28
+	},
+	"energy": 160,
+	"skills": [
+		"dushiyineng:electric_arc",
+		"dushiyineng:electric_lance"
+	],
+	"skill_interval": 55,
+	"model": {
+		"type": "gecko",
+		"texture": "dushiyineng:textures/npc/geo/rogue_d.png",
+		"scale": 0.94
+	},
+	"drops": [
+		{
+			"item": "minecraft:emerald",
+			"min": 2,
+			"max": 4,
+			"chance": 0.8
+		},
+		{
+			"item": "minecraft:redstone",
+			"min": 2,
+			"max": 6,
+			"chance": 0.6
+		},
+		{
+			"item": "dushiyineng:piezo_ceramic",
+			"min": 1,
+			"max": 2,
+			"chance": 0.55
+		},
+		{
+			"item": "dushiyineng:esper_crystal",
+			"min": 1,
+			"max": 1,
+			"chance": 0.15
+		}
+	],
+	"xp": 16,
+	"bounty_faction": "bureau",
+	"bounty_rep": 2
+}

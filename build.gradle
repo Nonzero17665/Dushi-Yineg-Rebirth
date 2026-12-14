@@ -220,8 +220,8 @@ abstract class GearAssetContractTask extends DefaultTask {
 		}
 
 		// 每套按它自己的 geo 校验尺寸：贴图和模型脱节才是真问题，尺寸本身不是。
-		// 有专属骨骼的套装走 geo/armor_<set>.geo.json，其余回退 gear_armor.geo.json。
-		def customSets = ['bureau'] as Set
+		// 六套现在都有专属骨骼，回退分支保留给以后新增的套装。
+		def customSets = ['school', 'sports', 'bureau', 'lab', 'night', 'prototype'] as Set
 		Closure<int[]> geoSize = { String geoRel ->
 			File geoFile = new File(assets, geoRel)
 			if (!geoFile.exists()) return null
@@ -280,7 +280,7 @@ abstract class GearAssetContractTask extends DefaultTask {
 		// 超预算会挤占实体渲染预算，先在构建期拦住，而不是进游戏才发现掉帧。
 		def CUBE_BUDGET = 120
 		def TEX_MAX = 256
-		['armor_bureau'].each { name ->
+		['armor_school', 'armor_sports', 'armor_bureau', 'armor_lab', 'armor_night', 'armor_prototype'].each { name ->
 			File gf = new File(assets, "geo/${name}.geo.json")
 			if (!gf.exists()) return
 			def geo = new groovy.json.JsonSlurper().parse(gf)

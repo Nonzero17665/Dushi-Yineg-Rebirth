@@ -1,0 +1,24 @@
+{
+	"windup": 4,
+	"impact_window": 3,
+	"recovery": 10,
+	"shape": "forward_box",
+	"range": 4.5,
+	"angle": 100,
+	"damage": 38,
+	"cost": 100,
+	"cooldown": 45,
+	"knockback": 1.1,
+	"launch": 0.3,
+	"fx": "stone",
+	"effects": {
+		"self": {
+			"id": "minecraft:resistance",
+			"duration": 120,
+			"amplifier": 1
+		}
+	},
+	"animations": [
+		"dushiyineng:harden_guard"
+	]
+}

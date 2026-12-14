@@ -1,0 +1,24 @@
+{
+	"windup": 4,
+	"impact_window": 3,
+	"recovery": 7,
+	"shape": "forward_box",
+	"range": 6.0,
+	"angle": 90.0,
+	"damage": 14.0,
+	"cost": 40.0,
+	"cooldown": 28,
+	"knockback": 0.0,
+	"launch": 0.0,
+	"fx": "shadow",
+	"effects": {
+		"hit": {
+			"id": "minecraft:slowness",
+			"duration": 40,
+			"amplifier": 5
+		}
+	},
+	"animations": [
+		"dushiyineng:shadow_bind"
+	]
+}

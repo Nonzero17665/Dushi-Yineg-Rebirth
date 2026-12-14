@@ -1,0 +1,29 @@
+{
+	"windup": 4,
+	"impact_window": 4,
+	"recovery": 10,
+	"shape": "forward_box",
+	"range": 5.0,
+	"angle": 360.0,
+	"damage": 18.0,
+	"cost": 65.0,
+	"cooldown": 30,
+	"knockback": 0.35,
+	"launch": 0.25,
+	"fx": "electric",
+	"effects": {
+		"hit": {
+			"id": "minecraft:slowness",
+			"duration": 80,
+			"amplifier": 1
+		}
+	},
+	"animations": [
+		"dushiyineng:electric_field"
+	],
+	"destruction": {
+		"radius": 1.6,
+		"hardness": 2.0,
+		"crater": "cylinder"
+	}
+}

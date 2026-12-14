@@ -1,5 +1,6 @@
 package com.dushiyineng.client.menu.page;
 
+import com.dushiyineng.client.hud.SkillIcons;
 import com.dushiyineng.client.menu.Chrome;
 import com.dushiyineng.client.menu.Content;
 import com.dushiyineng.client.menu.Page;
@@ -32,6 +33,9 @@ public class SkillsPage implements Page {
 
 	private static final int SLOT_PITCH = 28;
 	private static final int ROW_PITCH = 14;
+	private int hoverSlot = -1;
+	private int hoverKnown = -1;
+
 	@Override
 	public String tabLabel() {
 		return "技能";
@@ -65,16 +69,29 @@ public class SkillsPage implements Page {
 					return;
 				}
 				int cursor = y;
+				int row = 0;
+				this.hoverKnown = -1;
 				for (ResourceLocation id : ClientLoadout.known()) {
 					boolean equipped = isEquipped(id);
-					Txt.draw(graphics, ClientLoadout.name(id), x, cursor,
+					boolean hover = mouseX >= x && mouseX <= x + width
+							&& mouseY >= cursor && mouseY <= cursor + 12;
+					if (hover) {
+						this.hoverKnown = row;
+						graphics.fill(x - 2, cursor - 1, x + width + 2, cursor + 12, 0x22F3EFE6);
+						graphics.fill(x - 2, cursor - 1, x - 1, cursor + 12, Palette.BLOOD);
+					}
+					SkillIcons.draw(graphics, id, x, cursor - 1, 12, 1.0F);
+					Txt.draw(graphics, Txt.clip(ClientLoadout.name(id), width - 20), x + 16, cursor,
 							equipped ? Palette.PAPER : 0xFFA8A39A);
 					if (equipped) {
 						Txt.draw(graphics, "·", x + width - 6, cursor, Palette.BLOOD);
 					}
 					Chrome.rule(graphics, x, cursor + 11, width, Palette.LINE);
 					cursor += ROW_PITCH;
+					row++;
 				}
+				Txt.draw(graphics, "点左侧技能装入当前槽；已装在同一槽则卸下",
+						x, y + height - 10, Palette.DIM);
 			}
 			case 1 -> {
 				Content.portrait(graphics, x, y, width, height, "装填", "技 能", "同一技能只占一格", "SKILL");
@@ -88,32 +105,61 @@ public class SkillsPage implements Page {
 				this.rightY = y;
 				this.rightWidth = width;
 				int cursor = y;
+				this.hoverSlot = -1;
 				for (int i = 0; i < 6; i++) {
 					boolean filled = ClientLoadout.slot(i) != null;
-					Content.slot(graphics, x, cursor, width, 26, i, ClientLoadout.slotName(i), "", filled);
-					if (i == ClientLoadout.active() && filled) {
+					boolean hover = mouseX >= x && mouseX <= x + width
+							&& mouseY >= cursor && mouseY < cursor + 26;
+					Content.slot(graphics, x, cursor, width, 26, i, ClientLoadout.slot(i),
+							ClientLoadout.slotName(i), "", filled);
+					if (hover) {
+						this.hoverSlot = i;
+						// 只描一圈，不盖住图标读数
+						graphics.fill(x, cursor, x + width, cursor + 1, Palette.BLOOD);
+						graphics.fill(x, cursor + 25, x + width, cursor + 26, Palette.BLOOD);
+						graphics.fill(x, cursor, x + 1, cursor + 26, Palette.BLOOD);
+						graphics.fill(x + width - 1, cursor, x + width, cursor + 26, Palette.BLOOD);
+					}
+					if (i == ClientLoadout.active()) {
 						Chrome.rule(graphics, x, cursor + 26, width, Palette.BLOOD);
 					}
 					cursor += SLOT_PITCH;
 				}
+				String hint = ClientLoadout.slot(ClientLoadout.active()) == null
+						? "当前槽为空 · 点左侧技能装入"
+						: "左键选槽换技能 · 右键清空该槽";
+				Txt.draw(graphics, hint, x, y + height - 10, Palette.DIM);
 			}
 		}
 	}
 
-	/** 右栏选槽，左栏装填/卸下。 */
+	/**
+	 * 右栏：左键选槽（空槽也能选，选中后才是装填落点），右键清空该槽。
+	 * 左栏：左键把技能装进当前槽；当前槽里已经是它则卸下。
+	 */
 	@Override
-	public boolean clicked(double mouseX, double mouseY) {
-		if (this.rightX >= 0 && mouseX >= this.rightX && mouseX <= this.rightX + this.rightWidth) {
+	public boolean clicked(double mouseX, double mouseY, int button) {
+		if (this.rightX >= 0 && mouseX >= this.rightX && mouseX <= this.rightX + this.rightWidth
+				&& mouseY >= this.rightY && mouseY < this.rightY + 6 * SLOT_PITCH) {
 			int slot = (int) ((mouseY - this.rightY) / SLOT_PITCH);
-			if (slot >= 0 && slot < 6 && mouseY >= this.rightY) {
-				ClientPlayNetworking.send(new DshNetworking.SelectSlotPayload(slot));
+			if (slot >= 0 && slot < 6) {
+				if (button == 1) {
+					if (ClientLoadout.slot(slot) != null) {
+						ClientPlayNetworking.send(new DshNetworking.EquipPayload(
+								slot, Optional.empty()));
+					}
+				} else if (button == 0) {
+					ClientPlayNetworking.send(new DshNetworking.SelectSlotPayload(slot));
+				}
 				return true;
 			}
 		}
 
-		if (this.leftX >= 0 && mouseX >= this.leftX && mouseX <= this.leftX + this.leftWidth) {
+		if (button == 0 && this.leftX >= 0 && mouseX >= this.leftX
+				&& mouseX <= this.leftX + this.leftWidth
+				&& mouseY >= this.leftY && mouseY < this.leftY + ClientLoadout.known().size() * ROW_PITCH) {
 			int row = (int) ((mouseY - this.leftY) / ROW_PITCH);
-			if (row >= 0 && row < ClientLoadout.known().size() && mouseY >= this.leftY) {
+			if (row >= 0 && row < ClientLoadout.known().size()) {
 				ResourceLocation id = ClientLoadout.known().get(row);
 				int active = ClientLoadout.active();
 				// 已装在这个槽上 → 卸下；否则装进去

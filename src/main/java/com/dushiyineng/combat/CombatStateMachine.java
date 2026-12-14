@@ -33,6 +33,9 @@ public final class CombatStateMachine {
 		int tick = state.tick();
 		SkillPhase phase = type.phaseAt(tick);
 
+		if (phase == SkillPhase.WINDUP) {
+			behavior.onWindupTick(level, caster, tick);
+		}
 		if (phase == SkillPhase.IMPACT) {
 			behavior.onImpactTick(level, caster, target, tick - type.windup());
 		}

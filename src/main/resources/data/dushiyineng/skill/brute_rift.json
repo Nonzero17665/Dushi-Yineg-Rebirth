@@ -1,0 +1,22 @@
+{
+	"windup": 6,
+	"impact_window": 4,
+	"recovery": 14,
+	"shape": "forward_box",
+	"range": 7.0,
+	"angle": 120,
+	"damage": 60,
+	"cost": 140,
+	"cooldown": 60,
+	"knockback": 1.0,
+	"launch": 0.8,
+	"fx": "brute",
+	"animations": [
+		"dushiyineng:brute_rift"
+	],
+	"destruction": {
+		"radius": 2.8,
+		"hardness": 3.0,
+		"debris": 0.7
+	}
+}

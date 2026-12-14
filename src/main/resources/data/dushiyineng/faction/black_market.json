@@ -1,0 +1,15 @@
+{
+	"display": "黑市",
+	"color": "B06CFF",
+	"default_attitude": "neutral",
+	"joinable": true,
+	"hostile_below": -20,
+	"friendly_at": 20,
+	"relations": {
+		"bureau": "hostile",
+		"school": "neutral",
+		"civilian": "neutral",
+		"wild": "neutral"
+	},
+	"tags": ["black_market", "criminal"]
+}

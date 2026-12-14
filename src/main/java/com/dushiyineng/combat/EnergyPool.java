@@ -1,5 +1,6 @@
 package com.dushiyineng.combat;
 
+import com.dushiyineng.gear.GearService;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
@@ -56,6 +57,10 @@ public final class EnergyPool {
 		this.current = Math.min(this.current, this.max);
 	}
 
+	public void refill() {
+		this.current = this.max;
+	}
+
 	public boolean has(float cost) {
 		return current >= cost;
 	}
@@ -78,15 +83,16 @@ public final class EnergyPool {
 	 * 每 tick 恢复。
 	 *
 	 * @param defending 防御期间不回能：举着盾回气会让"消耗战"失效
+	 * @param perTick   阶段表给出的回能速率，由个人评定与负荷四维决定
 	 */
-	public void tickRegen(long gameTime, boolean defending) {
+	public void tickRegen(long gameTime, boolean defending, float perTick) {
 		if (defending || current >= max) {
 			return;
 		}
 		if (gameTime - lastSpendTick < REGEN_DELAY_TICKS) {
 			return;
 		}
-		current = Math.min(max, current + REGEN_PER_TICK);
+		current = Math.min(max, current + perTick);
 	}
 
 	/** 每 tick 给维度内玩家回能。防御中不回 —— 举着盾回气会让消耗战失效。 */
@@ -94,7 +100,16 @@ public final class EnergyPool {
 		for (net.minecraft.server.level.ServerPlayer player : level.players()) {
 			EnergyPool pool = player.getAttached(com.dushiyineng.core.DshAttachments.ENERGY);
 			if (pool != null) {
-				pool.tickRegen(level.getGameTime(), GuardController.isGuarding(player));
+				com.dushiyineng.core.AbilityState ability = player.getAttached(
+						com.dushiyineng.core.DshAttachments.ABILITY);
+				com.dushiyineng.core.ProfileState profile = player.getAttachedOrCreate(
+						com.dushiyineng.core.DshAttachments.PROFILE);
+				int grade = ability != null && ability.isAwakened() ? ability.grade() : -1;
+				float perTick = grade >= 0
+						? com.dushiyineng.core.StageStats.regenPerTick(grade, profile)
+						: REGEN_PER_TICK;
+				pool.tickRegen(level.getGameTime(), GuardController.isGuarding(player),
+						perTick * GearService.energyRegenMultiplier(player));
 			}
 		}
 	}

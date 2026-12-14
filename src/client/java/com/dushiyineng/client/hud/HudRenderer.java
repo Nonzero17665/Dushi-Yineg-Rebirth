@@ -2,8 +2,11 @@ package com.dushiyineng.client.hud;
 
 import com.dushiyineng.client.menu.Palette;
 import com.dushiyineng.client.menu.Txt;
+import com.dushiyineng.client.state.ClientChargeState;
+import com.dushiyineng.client.state.ClientCooldowns;
 import com.dushiyineng.client.state.ClientLoadout;
 import com.dushiyineng.client.state.ClientProfile;
+import com.dushiyineng.client.vfx.ScreenFlash;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -56,8 +59,37 @@ public final class HudRenderer {
 		float scale = HudLayout.scale(screenHeight);
 		float alpha = alpha();
 
+		// 重击的屏幕闪光铺在最底下：它是身体感受，不是信息，不参与 HUD 的淡出
+		int flash = ScreenFlash.color(delta.getGameTimeDeltaPartialTick(true));
+		if (flash != 0) {
+			graphics.fill(0, 0, screenWidth, screenHeight, flash);
+		}
+
+		renderCharge(graphics, screenWidth, screenHeight, scale);
 		renderEnergy(graphics, screenWidth, screenHeight, scale, alpha);
 		renderSlots(graphics, screenWidth, screenHeight, scale, alpha);
+	}
+
+	/** 蓄力条：在能量条上方，只在按住施法键时出现。 */
+	private static void renderCharge(GuiGraphics graphics, int screenWidth, int screenHeight, float scale) {
+		if (!ClientChargeState.charging()) {
+			return;
+		}
+		float ratio = ClientChargeState.ratio();
+		HudLayout.Box box = HudLayout.bottomRightPixels(screenWidth, screenHeight, scale,
+				100.0F, 4.0F, 60.0F + 30.0F * scale, 8.0F * scale);
+		int x = (int) box.x();
+		int y = (int) box.y();
+		int w = (int) box.width();
+		int h = Math.max(3, (int) box.height());
+
+		graphics.fill(x, y, x + w, y + h, 0xE60A0A10);
+		graphics.fill(x, y, x + w, y + 1, 0x66F3EFE6);
+		int filled = Math.round((w - 4) * ratio);
+		if (filled > 0) {
+			int color = ratio >= 1.0F ? 0xFFFF7A3D : 0xFFD08A4A;
+			graphics.fill(x + 2, y + 2, x + 2 + filled, y + h - 1, color);
+		}
 	}
 
 	private static float alpha() {
@@ -71,7 +103,9 @@ public final class HudRenderer {
 
 	private static void renderEnergy(GuiGraphics graphics, int screenWidth, int screenHeight,
 			float scale, float alpha) {
-		HudLayout.Box box = HudLayout.bottomLeft(screenWidth, screenHeight, scale, 135.0F, 10.0F, -52.0F, 8.0F);
+		// 右下角，纵向用 GUI 像素：垫在技能栏上方、血条/饱食度之上。
+		HudLayout.Box box = HudLayout.bottomRightPixels(screenWidth, screenHeight, scale,
+				135.0F, 10.0F, 52.0F + 20.0F * scale + 4.0F, 8.0F * scale);
 		int x = (int) box.x();
 		int y = (int) box.y();
 		int w = (int) box.width();
@@ -94,6 +128,20 @@ public final class HudRenderer {
 			graphics.fill(fx, fy + fh / 2, fx + filled, fy + fh, withAlpha(0xFFC0142A, alpha));
 		}
 		graphics.fill(x + 3, y + 2, x + 3 + 1, y + h - 2, withAlpha(0x33FFFFFF, alpha));
+
+		// 参考模组的 HUD 直接给数值。画在条内右侧，不再另开一行。
+		String value = String.format("%d / %d",
+				(int) Math.round(ClientProfile.energy()),
+				(int) Math.round(ClientProfile.max()));
+		float textScale = scale;
+		int textW = (int) Math.ceil(Txt.width(value) * textScale);
+		int textH = (int) Math.ceil(9 * textScale);
+		int textX = x + w - textW - (int) (3 * scale);
+		int textY = y + (h - textH) / 2;
+		int textColor = ClientProfile.energyRatio() < 0.3F ? 0xFFFFC2CC : 0xFFF3EFE6;
+		int shadow = Math.max(1, (int) scale);
+		Txt.scaled(graphics, value, textX + shadow, textY + shadow, textScale, withAlpha(0xD9000000, alpha));
+		Txt.scaled(graphics, value, textX, textY, textScale, withAlpha(textColor, alpha));
 	}
 
 	private static void renderSlots(GuiGraphics graphics, int screenWidth, int screenHeight,
@@ -102,7 +150,9 @@ public final class HudRenderer {
 		float cell = 20.0F;
 		float gap = 3.0F;
 		float totalWidth = 6 * cell + 5 * gap;
-		HudLayout.Box row = HudLayout.bottomLeft(screenWidth, screenHeight, scale, totalWidth, cell, -30.0F, 8.0F);
+		// 底边固定在 52 GUI 像素：血条顶部约 48，留 4 像素间距。
+		HudLayout.Box row = HudLayout.bottomRightPixels(screenWidth, screenHeight, scale,
+				totalWidth, cell, 52.0F, 8.0F * scale);
 
 		for (int i = 0; i < 6; i++) {
 			ResourceLocation id = ClientLoadout.slot(i);
@@ -121,14 +171,19 @@ public final class HudRenderer {
 			graphics.fill(px + inset, py + inset, px + size - inset, py + size - inset,
 					withAlpha(filled ? 0xFF15151C : 0xFF0C0C12, alpha));
 
+			int inner = size - inset * 2;
 			if (filled) {
-				// 没有技能图标，用首字当占位 —— 比空白格子可读
-				String name = ClientLoadout.name(id);
-				String label = name.isEmpty() ? "?" : name.substring(0, 1);
-				int textX = px + size / 2 - Txt.width(label) / 2;
-				int textY = py + size / 2 - 4;
-				graphics.drawString(Minecraft.getInstance().font, label, textX, textY,
-						withAlpha(selected ? Palette.BLOOD : Palette.PAPER, alpha), false);
+				// 铁魔法式：方框里放 16×16 技能图标，不再是文字首字
+				SkillIcons.draw(graphics, id, px + inset, py + inset, inner, alpha);
+
+				// 冷却从下往上退：只表现节奏，不显示秒数
+				float cooldown = ClientCooldowns.ratio(id);
+				if (cooldown > 0.0F) {
+					int covered = Math.max(1, (int) (inner * cooldown));
+					graphics.fill(px + inset, py + size - inset - covered,
+							px + size - inset, py + size - inset,
+							withAlpha(0xB8000000, alpha));
+				}
 			}
 		}
 	}

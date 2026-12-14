@@ -1,0 +1,34 @@
+{
+	"windup": 6,
+	"impact_window": 14,
+	"recovery": 14,
+	"shape": "forward_box",
+	"range": 5.5,
+	"angle": 360,
+	"damage": 30,
+	"cost": 200,
+	"cooldown": 90,
+	"knockback": 0.12,
+	"launch": 0.35,
+	"fx": "stone",
+	"effects": {
+		"self": {
+			"id": "minecraft:absorption",
+			"duration": 200,
+			"amplifier": 2
+		}
+	},
+	"hit_ticks": [
+		0,
+		6,
+		12
+	],
+	"animations": [
+		"dushiyineng:harden_body"
+	],
+	"destruction": {
+		"radius": 2.4,
+		"hardness": 2.5,
+		"debris": 0.8
+	}
+}

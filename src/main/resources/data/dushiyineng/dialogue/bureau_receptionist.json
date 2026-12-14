@@ -1,0 +1,65 @@
+{
+	"start": "root",
+	"nodes": {
+		"root": {
+			"text": "这里是异能管理局第七区分局。登记、委托、纠纷，都从我这里过。",
+			"options": [
+				{
+					"text": "我是新来的，登记一下。",
+					"conditions": [
+						{ "type": "flag", "flag": "bureau_registered", "value": false }
+					],
+					"next": "register"
+				},
+				{
+					"text": "我来看看委托。",
+					"next": "board"
+				},
+				{
+					"text": "最近第七区不太平。",
+					"next": "briefing"
+				},
+				{
+					"text": "我听说你们在查空间异常。",
+					"conditions": [
+						{ "type": "grade_min", "grade": 2 }
+					],
+					"next": "classified"
+				},
+				{
+					"text": "没事，走了。",
+					"end": true
+				}
+			]
+		},
+		"register": {
+			"text": "姓名、异能类型、紧急联系人。……好，登记完成。记住，能力越大，越要守规矩。",
+			"actions": [
+				{ "type": "set_flag", "flag": "bureau_registered", "value": true },
+				{ "type": "message", "message": "已完成觉醒者登记" }
+			],
+			"options": [
+				{ "text": "我记住了。", "next": "root" }
+			]
+		},
+		"board": {
+			"text": "委托都在这里。接之前先看清目标，别把命丢在第七区。",
+			"quests": true,
+			"options": [
+				{ "text": "我再想想。", "next": "root" }
+			]
+		},
+		"briefing": {
+			"text": "夜里巡逻队忙不过来，街区里的亡灵越来越多。你要是还有余力，去接一份清剿委托。",
+			"options": [
+				{ "text": "交给我。", "next": "root" }
+			]
+		},
+		"classified": {
+			"text": "……消息传得真快。旧城区前几天出现过一次空间裂缝，局里封了现场。别往那边去，至少现在别。",
+			"options": [
+				{ "text": "我明白了。", "next": "root" }
+			]
+		}
+	}
+}

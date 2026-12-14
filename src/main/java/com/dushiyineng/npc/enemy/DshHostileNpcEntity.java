@@ -1,0 +1,284 @@
+package com.dushiyineng.npc.enemy;
+
+import com.dushiyineng.combat.EnergyPool;
+import com.dushiyineng.combat.SkillGradeProvider;
+import com.dushiyineng.core.DshAttachments;
+import com.dushiyineng.npc.GeoVisual;
+import com.dushiyineng.npc.NpcModel;
+import com.dushiyineng.npc.faction.FactionMember;
+import com.dushiyineng.npc.faction.FactionService;
+import com.dushiyineng.npc.faction.NpcAttitude;
+import com.dushiyineng.npc.faction.NpcFactions;
+import java.util.List;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.Nullable;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.animation.AnimationController;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.animation.PlayState;
+import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.util.GeckoLibUtil;
+
+/**
+ * E～S 人形敌人。独立实体类型，不复用服务 NPC 的保护/对话逻辑；
+ * 技能走现有 SkillCaster，等阶通过 SkillGradeProvider 接入伤害/射程缩放。
+ */
+public class DshHostileNpcEntity extends Monster
+		implements GeoEntity, GeoVisual, FactionMember, SkillGradeProvider {
+	private static final String DEFAULT_MODEL = "dushiyineng:geo/humanoid.geo.json";
+	private static final String DEFAULT_ANIMATION = "dushiyineng:animations/humanoid.animation.json";
+	private static final String DEFAULT_TEXTURE = "dushiyineng:textures/npc/geo/default.png";
+
+	private static final EntityDataAccessor<String> DATA_DEFINITION =
+			SynchedEntityData.defineId(DshHostileNpcEntity.class, EntityDataSerializers.STRING);
+	private static final EntityDataAccessor<String> DATA_GEO_MODEL =
+			SynchedEntityData.defineId(DshHostileNpcEntity.class, EntityDataSerializers.STRING);
+	private static final EntityDataAccessor<String> DATA_GEO_TEXTURE =
+			SynchedEntityData.defineId(DshHostileNpcEntity.class, EntityDataSerializers.STRING);
+	private static final EntityDataAccessor<String> DATA_GEO_ANIMATION =
+			SynchedEntityData.defineId(DshHostileNpcEntity.class, EntityDataSerializers.STRING);
+	private static final EntityDataAccessor<Float> DATA_GEO_SCALE =
+			SynchedEntityData.defineId(DshHostileNpcEntity.class, EntityDataSerializers.FLOAT);
+
+	private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
+	@Nullable
+	private EnemyDefinition definition;
+	@Nullable
+	private ResourceLocation definitionId;
+
+	public DshHostileNpcEntity(EntityType<? extends DshHostileNpcEntity> type, Level level) {
+		super(type, level);
+		this.setPersistenceRequired();
+		this.setCanPickUpLoot(false);
+	}
+
+	public static AttributeSupplier.Builder createAttributes() {
+		return Mob.createMobAttributes()
+				.add(Attributes.MAX_HEALTH, 80.0)
+				.add(Attributes.ARMOR, 6.0)
+				.add(Attributes.ATTACK_DAMAGE, 8.0)
+				.add(Attributes.MOVEMENT_SPEED, 0.3)
+				.add(Attributes.FOLLOW_RANGE, 32.0)
+				.add(Attributes.KNOCKBACK_RESISTANCE, 0.3);
+	}
+
+	@Override
+	protected void registerGoals() {
+		this.goalSelector.addGoal(0, new FloatGoal(this));
+		this.goalSelector.addGoal(1, new EnemySkillGoal(this));
+		this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.0, true));
+		this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 16.0F));
+		this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
+		this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
+		this.targetSelector.addGoal(2, new EnemyTargetGoal(this));
+	}
+
+	@Override
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+		super.defineSynchedData(builder);
+		builder.define(DATA_DEFINITION, "");
+		builder.define(DATA_GEO_MODEL, DEFAULT_MODEL);
+		builder.define(DATA_GEO_TEXTURE, DEFAULT_TEXTURE);
+		builder.define(DATA_GEO_ANIMATION, DEFAULT_ANIMATION);
+		builder.define(DATA_GEO_SCALE, 0.95F);
+	}
+
+	public void applyDefinition(EnemyDefinition definition, ResourceLocation definitionId, boolean heal) {
+		this.definition = definition;
+		this.definitionId = definitionId;
+		this.entityData.set(DATA_DEFINITION, definitionId.toString());
+		NpcModel model = definition.model();
+		this.entityData.set(DATA_GEO_MODEL, model.modelOr(DEFAULT_MODEL));
+		this.entityData.set(DATA_GEO_TEXTURE, model.textureOr(DEFAULT_TEXTURE));
+		this.entityData.set(DATA_GEO_ANIMATION, model.animationOr(DEFAULT_ANIMATION));
+		this.entityData.set(DATA_GEO_SCALE, (float) model.scale());
+
+		this.setCustomName(Component.literal(definition.name()));
+		this.setCustomNameVisible(true);
+		this.setPersistenceRequired();
+		this.xpReward = definition.xp();
+		applyBase(Attributes.MAX_HEALTH, definition.scaledHealth());
+		applyBase(Attributes.ARMOR, definition.scaledArmor());
+		applyBase(Attributes.ATTACK_DAMAGE, definition.scaledDamage());
+		applyBase(Attributes.MOVEMENT_SPEED, definition.stats().speed());
+		applyBase(Attributes.FOLLOW_RANGE, definition.stats().followRange());
+		if (heal) {
+			this.setHealth(this.getMaxHealth());
+		} else if (this.getHealth() > this.getMaxHealth()) {
+			this.setHealth(this.getMaxHealth());
+		}
+		EnergyPool energy = this.getAttachedOrCreate(DshAttachments.ENERGY);
+		energy.setMax((float) definition.scaledEnergy());
+		if (heal || energy.current() <= 0.0F) {
+			energy.setCurrent(energy.max());
+		}
+	}
+
+	private void applyBase(net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> attribute,
+			double value) {
+		var instance = this.getAttribute(attribute);
+		if (instance != null) {
+			instance.setBaseValue(value);
+		}
+	}
+
+	@Nullable
+	public EnemyDefinition enemyDefinition() {
+		if (this.definition == null && this.definitionId != null) {
+			this.definition = EnemyTable.get().get(this.definitionId);
+		}
+		return this.definition;
+	}
+
+	@Nullable
+	public ResourceLocation enemyDefinitionId() {
+		if (this.definitionId == null) {
+			String raw = this.entityData.get(DATA_DEFINITION);
+			if (!raw.isBlank()) {
+				this.definitionId = ResourceLocation.tryParse(raw);
+			}
+		}
+		return this.definitionId;
+	}
+
+	@Override
+	public String primaryFaction() {
+		EnemyDefinition def = enemyDefinition();
+		if (def == null) {
+			return "wild";
+		}
+		String primary = def.factions().primary();
+		return primary == null || primary.isBlank() ? "wild" : primary;
+	}
+
+	@Override
+	public List<String> factionIds() {
+		EnemyDefinition def = enemyDefinition();
+		NpcFactions factions = def == null ? null : def.factions();
+		return factions == null || factions.members().isEmpty() ? List.of("wild") : factions.members();
+	}
+
+	@Override
+	public @Nullable NpcAttitude forcedAttitude() {
+		EnemyDefinition def = enemyDefinition();
+		return def == null ? null : def.factions().forcedAttitude();
+	}
+
+	@Override
+	public int skillGrade() {
+		EnemyDefinition def = enemyDefinition();
+		return def == null ? 0 : def.rank().skillGrade();
+	}
+
+	public void playSkillAnimation() {
+		triggerAnim("action", "cast");
+	}
+
+	public void stopSkillAnimation() {
+		stopTriggeredAnim("action", "cast");
+	}
+
+	@Override
+	public boolean doHurtTarget(Entity target) {
+		triggerAnim("action", "attack");
+		return super.doHurtTarget(target);
+	}
+
+	@Override
+	public boolean hurt(DamageSource source, float amount) {
+		if (super.hurt(source, amount)) {
+			triggerAnim("action", "hurt");
+			return true;
+		}
+		return false;
+	}
+
+	@Override
+	public void die(DamageSource source) {
+		triggerAnim("action", "death");
+		super.die(source);
+	}
+
+	@Override
+	public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+		controllers.add(new AnimationController<>(this, "movement", 5, state ->
+				state.setAndContinue(state.isMoving()
+						? RawAnimation.begin().thenLoop("walk")
+						: RawAnimation.begin().thenLoop("idle"))));
+		controllers.add(new AnimationController<>(this, "action", 2, state -> PlayState.STOP)
+				.triggerableAnim("attack", RawAnimation.begin().thenPlay("attack"))
+				.triggerableAnim("cast", RawAnimation.begin().thenPlay("cast"))
+				.triggerableAnim("hurt", RawAnimation.begin().thenPlay("hurt"))
+				.triggerableAnim("death", RawAnimation.begin().thenPlay("death")));
+	}
+
+	@Override
+	public AnimatableInstanceCache getAnimatableInstanceCache() {
+		return this.cache;
+	}
+
+	@Override
+	public String geoModelPath() {
+		return this.entityData.get(DATA_GEO_MODEL);
+	}
+
+	@Override
+	public String geoTexturePath() {
+		return this.entityData.get(DATA_GEO_TEXTURE);
+	}
+
+	@Override
+	public String geoAnimationPath() {
+		return this.entityData.get(DATA_GEO_ANIMATION);
+	}
+
+	@Override
+	public double geoScale() {
+		return this.entityData.get(DATA_GEO_SCALE);
+	}
+
+	@Override
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		if (this.definitionId != null) {
+			tag.putString("EnemyDefinition", this.definitionId.toString());
+		}
+	}
+
+	@Override
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		this.definitionId = ResourceLocation.tryParse(tag.getString("EnemyDefinition"));
+		if (this.definitionId != null) {
+			EnemyDefinition def = EnemyTable.get().get(this.definitionId);
+			if (def != null) {
+				this.applyDefinition(def, this.definitionId, false);
+			}
+		}
+	}
+
+	@Override
+	public boolean removeWhenFarAway(double distanceToClosestPlayer) {
+		return false;
+	}
+}

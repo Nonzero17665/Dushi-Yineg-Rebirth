@@ -1,0 +1,22 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "equipment",
+	"ingredients": [
+		{
+			"item": "minecraft:netherite_ingot"
+		},
+		{
+			"item": "dushiyineng:phase_shard"
+		},
+		{
+			"item": "dushiyineng:phase_shard"
+		},
+		{
+			"item": "dushiyineng:esper_crystal"
+		}
+	],
+	"result": {
+		"id": "dushiyineng:prototype_suit",
+		"count": 1
+	}
+}

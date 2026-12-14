@@ -1,0 +1,30 @@
+{
+	"name": "黑市中间人",
+	"role": "merchant",
+	"faction": "black_market",
+	"skin": {
+		"texture": "dushiyineng:textures/npc/black_market_broker.png",
+		"slim": false
+	},
+	"protected": true,
+	"movement": "stationary",
+	"dialogue": "black_market_broker",
+	"quest_tags": ["black_market"],
+	"auto_quests": true,
+	"factions": {
+		"primary": "black_market",
+		"members": ["black_market", "civilian"]
+	},
+	"merchant": {
+		"trade": "black_market_goods",
+		"restock_seconds": 600
+	},
+	"stats": {
+		"health": 70,
+		"armor": 5,
+		"damage": 5,
+		"speed": 0.26,
+		"follow_range": 16
+	},
+	"name_visible": true
+}

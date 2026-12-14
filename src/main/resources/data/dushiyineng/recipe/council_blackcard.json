@@ -1,0 +1,19 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "misc",
+	"ingredients": [
+		{
+			"item": "dushiyineng:esper_crystal"
+		},
+		{
+			"item": "minecraft:black_dye"
+		},
+		{
+			"item": "minecraft:gold_ingot"
+		}
+	],
+	"result": {
+		"id": "dushiyineng:council_blackcard",
+		"count": 1
+	}
+}

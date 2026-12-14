@@ -3,10 +3,15 @@ package com.dushiyineng.net;
 import com.dushiyineng.Dushiyineng;
 import com.dushiyineng.combat.EnergyPool;
 import com.dushiyineng.combat.GuardController;
+import com.dushiyineng.core.AbilityTable;
+import com.dushiyineng.core.AbilityType;
+import com.dushiyineng.core.AbilityState;
 import com.dushiyineng.core.DshAttachments;
 import com.dushiyineng.core.LoadoutState;
 import com.dushiyineng.core.ProfileState;
+import com.dushiyineng.core.StageStats;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -14,7 +19,10 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.entity.LivingEntity;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -37,6 +45,125 @@ public final class DshNetworking {
 		PayloadTypeRegistry.playC2S().register(CastActivePayload.TYPE, CastActivePayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(LoadoutSyncPayload.TYPE, LoadoutSyncPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(ProfileSyncPayload.TYPE, ProfileSyncPayload.CODEC);
+		PayloadTypeRegistry.playS2C().register(AbilitySyncPayload.TYPE, AbilitySyncPayload.CODEC);
+		PayloadTypeRegistry.playS2C().register(AwakeningOptionsPayload.TYPE, AwakeningOptionsPayload.CODEC);
+		PayloadTypeRegistry.playS2C().register(GuardStatePayload.TYPE, GuardStatePayload.CODEC);
+		PayloadTypeRegistry.playC2S().register(AwakenPayload.TYPE, AwakenPayload.CODEC);
+		PayloadTypeRegistry.playC2S().register(AwakenRandomPayload.TYPE, AwakenRandomPayload.CODEC);
+		PayloadTypeRegistry.playC2S().register(RequestAwakeningPayload.TYPE, RequestAwakeningPayload.CODEC);
+		PayloadTypeRegistry.playC2S().register(ChargeStartPayload.TYPE, ChargeStartPayload.CODEC);
+		PayloadTypeRegistry.playC2S().register(ChargeReleasePayload.TYPE, ChargeReleasePayload.CODEC);
+		PayloadTypeRegistry.playC2S().register(ChargeCancelPayload.TYPE, ChargeCancelPayload.CODEC);
+		PayloadTypeRegistry.playC2S().register(StatAllocatePayload.TYPE, StatAllocatePayload.CODEC);
+		PayloadTypeRegistry.playS2C().register(ChargeStatePayload.TYPE, ChargeStatePayload.CODEC);
+		PayloadTypeRegistry.playS2C().register(SkillFxPayload.TYPE, SkillFxPayload.CODEC);
+		PayloadTypeRegistry.playS2C().register(MotionPayload.TYPE, MotionPayload.CODEC);
+		PayloadTypeRegistry.playS2C().register(TimeStatePayload.TYPE, TimeStatePayload.CODEC);
+		PayloadTypeRegistry.playC2S().register(TimeSettingsPayload.TYPE, TimeSettingsPayload.CODEC);
+		PayloadTypeRegistry.playC2S().register(CombatFeedbackSettingsPayload.TYPE, CombatFeedbackSettingsPayload.CODEC);
+		PayloadTypeRegistry.playS2C().register(QuestSyncPayload.TYPE, QuestSyncPayload.CODEC);
+		PayloadTypeRegistry.playS2C().register(QuestToastPayload.TYPE, QuestToastPayload.CODEC);
+		PayloadTypeRegistry.playC2S().register(QuestActionPayload.TYPE, QuestActionPayload.CODEC);
+		PayloadTypeRegistry.playS2C().register(DialogueOpenPayload.TYPE, DialogueOpenPayload.CODEC);
+		PayloadTypeRegistry.playS2C().register(DialogueNoticePayload.TYPE, DialogueNoticePayload.CODEC);
+		PayloadTypeRegistry.playS2C().register(DialogueClosePayload.TYPE, DialogueClosePayload.CODEC);
+		PayloadTypeRegistry.playC2S().register(DialogueChoosePayload.TYPE, DialogueChoosePayload.CODEC);
+		PayloadTypeRegistry.playC2S().register(DialogueCloseRequestPayload.TYPE, DialogueCloseRequestPayload.CODEC);
+		PayloadTypeRegistry.playS2C().register(FactionSyncPayload.TYPE, FactionSyncPayload.CODEC);
+		PayloadTypeRegistry.playS2C().register(NpcSkinPayload.TYPE, NpcSkinPayload.CODEC);
+		PayloadTypeRegistry.playS2C().register(ShopOpenPayload.TYPE, ShopOpenPayload.CODEC);
+		PayloadTypeRegistry.playC2S().register(ShopBuyPayload.TYPE, ShopBuyPayload.CODEC);
+	}
+
+	/**
+	 * 把一条技能表现事件发给附近所有客户端。
+	 *
+	 * <p>按事件发生地算距离，而不是按施法者 —— 命中点可能在射程尽头。
+	 */
+	public static void sendSkillFx(ServerLevel level, SkillFxPayload payload) {
+		for (ServerPlayer player : level.players()) {
+			double dx = player.getX() - payload.x();
+			double dy = player.getY() - payload.y();
+			double dz = player.getZ() - payload.z();
+			if (dx * dx + dy * dy + dz * dz <= 64.0 * 64.0) {
+				ServerPlayNetworking.send(player, payload);
+			}
+		}
+	}
+
+	/** 给某个玩家发速度冲量（冲刺每 tick 一次，后空翻一次）。 */
+	public static void sendMotion(ServerPlayer player, Vec3 impulse) {
+		ServerPlayNetworking.send(player,
+				new MotionPayload((float) impulse.x, (float) impulse.y, (float) impulse.z));
+	}
+
+	/** 服务端 → 客户端：时感开了没有、当前流速多少。残影据此启停。 */
+	public static void sendTimeState(ServerPlayer player, boolean active, boolean hasting, int flowPercent) {
+		ServerPlayNetworking.send(player, new TimeStatePayload(active, hasting, flowPercent));
+	}
+
+	/** 服务端 → 客户端：整张委托板快照。 */
+	public static void sendQuestSync(ServerPlayer player, java.util.List<QuestView> quests) {
+		ServerPlayNetworking.send(player, new QuestSyncPayload(quests));
+	}
+
+	/** 服务端 → 客户端：接取/放弃/交付的结果提示。 */
+	public static void sendQuestToast(ServerPlayer player, String message, boolean success) {
+		ServerPlayNetworking.send(player, new QuestToastPayload(message, success));
+	}
+
+	/** 服务端 → 客户端：打开一段对话。 */
+	public static void sendDialogueOpen(ServerPlayer player, DialogueOpenPayload payload) {
+		ServerPlayNetworking.send(player, payload);
+	}
+
+	/** 服务端 → 客户端：对话里的短提示（接取成功/物品给予等）。 */
+	public static void sendDialogueNotice(ServerPlayer player, String message, boolean success) {
+		ServerPlayNetworking.send(player, new DialogueNoticePayload(message, success));
+	}
+
+	/** 服务端 → 客户端：关闭对话。 */
+	public static void sendDialogueClose(ServerPlayer player, int entityId) {
+		ServerPlayNetworking.send(player, new DialogueClosePayload(entityId));
+	}
+
+	/** 推一份异能/个人评定快照。未觉醒时 ability 为空。 */
+	public static void sendAbility(ServerPlayer player, AbilityState state) {
+		AbilityType type = state.isAwakened() ? AbilityTable.get().get(state.abilityId()) : null;
+		int rarity = type == null ? -1 : type.rarity().ordinal();
+		ServerPlayNetworking.send(player, new AbilitySyncPayload(state.abilityId(), rarity, state.grade()));
+	}
+
+	/** 蓄力状态广播：开始、松手、取消/打断都走这一条。 */
+	public static void sendChargeState(ServerLevel level, LivingEntity entity, boolean charging, int maxTicks) {
+		ChargeStatePayload payload = new ChargeStatePayload(entity.getId(), charging, maxTicks);
+		for (ServerPlayer player : level.players()) {
+			if (player.distanceToSqr(entity) <= 64.0 * 64.0) {
+				ServerPlayNetworking.send(player, payload);
+			}
+		}
+	}
+
+	/** 防御姿态即时广播：开始、松手、破防都走这一条，客户端据此起停循环动作。 */
+	public static void sendGuardState(ServerLevel level, LivingEntity entity, boolean guarding) {
+		GuardStatePayload payload = new GuardStatePayload(entity.getId(), guarding);
+		for (ServerPlayer player : level.players()) {
+			if (player.distanceToSqr(entity) <= 64.0 * 64.0) {
+				ServerPlayNetworking.send(player, payload);
+			}
+		}
+	}
+
+	/** 把可选异能列表发给客户端。只给 id 与稀有度，不给技能清单。 */
+	public static void sendAwakeningOptions(ServerPlayer player) {
+		List<AbilityOption> options = new ArrayList<>();
+		AbilityTable.get().snapshot().forEach((id, type) -> {
+			if (type.selectable()) {
+				options.add(new AbilityOption(id, type.rarity().ordinal()));
+			}
+		});
+		options.sort(Comparator.comparingInt(AbilityOption::rarity).thenComparing(option -> option.id().toString()));
+		ServerPlayNetworking.send(player, new AwakeningOptionsPayload(options));
 	}
 
 	/** 把整份装载状态推给客户端。面板与轮盘只读这一份。 */
@@ -54,15 +181,17 @@ public final class DshNetworking {
 	public static void sendProfile(ServerPlayer player) {
 		EnergyPool energy = player.getAttachedOrCreate(DshAttachments.ENERGY);
 		ProfileState profile = player.getAttachedOrCreate(DshAttachments.PROFILE);
+		AbilityState ability = player.getAttachedOrCreate(DshAttachments.ABILITY);
 		ServerPlayNetworking.send(player, new ProfileSyncPayload(
 				energy.current(), energy.max(),
-				profile.physique(), profile.reaction(), profile.load(),
+				profile.physique(), profile.reaction(), profile.load(), profile.potency(),
+				profile.freePoints(), StageStats.statCap(StageStats.grade(ability)),
 				GuardController.isGuarding(player)));
 	}
 
 	/** 服务端 → 客户端的身体数据。 */
 	public record ProfileSyncPayload(float energy, float max, int physique, int reaction, int load,
-			boolean guarding) implements CustomPacketPayload {
+			int potency, int freePoints, int statCap, boolean guarding) implements CustomPacketPayload {
 		public static final Type<ProfileSyncPayload> TYPE =
 				new Type<>(ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "profile_sync"));
 
@@ -73,9 +202,13 @@ public final class DshNetworking {
 					buf.writeVarInt(payload.physique());
 					buf.writeVarInt(payload.reaction());
 					buf.writeVarInt(payload.load());
+					buf.writeVarInt(payload.potency());
+					buf.writeVarInt(payload.freePoints());
+					buf.writeVarInt(payload.statCap());
 					buf.writeBoolean(payload.guarding());
 				},
 				buf -> new ProfileSyncPayload(buf.readFloat(), buf.readFloat(),
+						buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
 						buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readBoolean()));
 
 		@Override
@@ -215,8 +348,9 @@ public final class DshNetworking {
 	 * 开始一段技能动作。
 	 *
 	 * <p>{@code animation} 允许为 null —— 技能没有配动画时客户端只播原版挥臂，不会崩。
+	 * {@code cooldownTicks} 是该技能从起手到冷却结束的总 tick，客户端据此画图标冷却遮罩。
 	 */
-	public record SkillStartPayload(int entityId, ResourceLocation skill, int totalTicks,
+	public record SkillStartPayload(int entityId, ResourceLocation skill, int totalTicks, int cooldownTicks,
 			@Nullable ResourceLocation animation) implements CustomPacketPayload {
 		public static final Type<SkillStartPayload> TYPE =
 				new Type<>(ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "skill_start"));
@@ -226,6 +360,7 @@ public final class DshNetworking {
 					buf.writeVarInt(payload.entityId());
 					buf.writeResourceLocation(payload.skill());
 					buf.writeVarInt(payload.totalTicks());
+					buf.writeVarInt(payload.cooldownTicks());
 					boolean hasAnimation = payload.animation() != null;
 					buf.writeBoolean(hasAnimation);
 					if (hasAnimation) {
@@ -233,7 +368,7 @@ public final class DshNetworking {
 					}
 				},
 				buf -> new SkillStartPayload(buf.readVarInt(), buf.readResourceLocation(), buf.readVarInt(),
-						buf.readBoolean() ? buf.readResourceLocation() : null));
+						buf.readVarInt(), buf.readBoolean() ? buf.readResourceLocation() : null));
 
 		@Override
 		public Type<? extends CustomPacketPayload> type() {
@@ -258,4 +393,791 @@ public final class DshNetworking {
 			return TYPE;
 		}
 	}
+
+	/** 客户端按下施法键，开始蓄力。 */
+	public record ChargeStartPayload() implements CustomPacketPayload {
+		public static final Type<ChargeStartPayload> TYPE =
+				new Type<>(ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "charge_start"));
+
+		public static final StreamCodec<RegistryFriendlyByteBuf, ChargeStartPayload> CODEC = StreamCodec.of(
+				(buf, payload) -> {
+				},
+				buf -> new ChargeStartPayload());
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** 客户端松开施法键，按蓄力档位出招。 */
+	public record ChargeReleasePayload() implements CustomPacketPayload {
+		public static final Type<ChargeReleasePayload> TYPE =
+				new Type<>(ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "charge_release"));
+
+		public static final StreamCodec<RegistryFriendlyByteBuf, ChargeReleasePayload> CODEC = StreamCodec.of(
+				(buf, payload) -> {
+				},
+				buf -> new ChargeReleasePayload());
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** 客户端取消蓄力（打开界面等），不放技能。 */
+	public record ChargeCancelPayload() implements CustomPacketPayload {
+		public static final Type<ChargeCancelPayload> TYPE =
+				new Type<>(ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "charge_cancel"));
+
+		public static final StreamCodec<RegistryFriendlyByteBuf, ChargeCancelPayload> CODEC = StreamCodec.of(
+				(buf, payload) -> {
+				},
+				buf -> new ChargeCancelPayload());
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** 客户端请求给某一维加点。 */
+	public record StatAllocatePayload(int stat, int points) implements CustomPacketPayload {
+		public static final Type<StatAllocatePayload> TYPE =
+				new Type<>(ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "stat_allocate"));
+
+		public static final StreamCodec<RegistryFriendlyByteBuf, StatAllocatePayload> CODEC = StreamCodec.of(
+				(buf, payload) -> {
+					buf.writeVarInt(payload.stat());
+					buf.writeVarInt(payload.points());
+				},
+				buf -> new StatAllocatePayload(buf.readVarInt(), buf.readVarInt()));
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** 某实体的蓄力状态；客户端据此画蓄力条与循环动作。 */
+	public record ChargeStatePayload(int entityId, boolean charging, int maxTicks) implements CustomPacketPayload {
+		public static final Type<ChargeStatePayload> TYPE =
+				new Type<>(ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "charge_state"));
+
+		public static final StreamCodec<RegistryFriendlyByteBuf, ChargeStatePayload> CODEC = StreamCodec.of(
+				(buf, payload) -> {
+					buf.writeVarInt(payload.entityId());
+					buf.writeBoolean(payload.charging());
+					buf.writeVarInt(payload.maxTicks());
+				},
+				buf -> new ChargeStatePayload(buf.readVarInt(), buf.readBoolean(), buf.readVarInt()));
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** 某实体的防御姿态开关；客户端据此起停循环动作。 */
+	public record GuardStatePayload(int entityId, boolean guarding) implements CustomPacketPayload {
+		public static final Type<GuardStatePayload> TYPE =
+				new Type<>(ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "guard_state"));
+
+		public static final StreamCodec<RegistryFriendlyByteBuf, GuardStatePayload> CODEC = StreamCodec.of(
+				(buf, payload) -> {
+					buf.writeVarInt(payload.entityId());
+					buf.writeBoolean(payload.guarding());
+				},
+				buf -> new GuardStatePayload(buf.readVarInt(), buf.readBoolean()));
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** 觉醒选项：只含 id 与稀有度序号。 */
+	public record AbilityOption(ResourceLocation id, int rarity) {
+	}
+
+	/** 服务端 → 客户端的可觉醒异能列表。 */
+	public record AwakeningOptionsPayload(List<AbilityOption> options) implements CustomPacketPayload {
+		public static final Type<AwakeningOptionsPayload> TYPE =
+				new Type<>(ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "awakening_options"));
+
+		public static final StreamCodec<RegistryFriendlyByteBuf, AwakeningOptionsPayload> CODEC = StreamCodec.of(
+				(buf, payload) -> {
+					buf.writeVarInt(payload.options().size());
+					for (AbilityOption option : payload.options()) {
+						buf.writeResourceLocation(option.id());
+						buf.writeVarInt(option.rarity());
+					}
+				},
+				buf -> {
+					int size = buf.readVarInt();
+					List<AbilityOption> options = new ArrayList<>(size);
+					for (int i = 0; i < size; i++) {
+						options.add(new AbilityOption(buf.readResourceLocation(), buf.readVarInt()));
+					}
+					return new AwakeningOptionsPayload(options);
+				});
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** 服务端 → 客户端的异能状态：觉醒的 id、稀有度序号、个人评定。 */
+	public record AbilitySyncPayload(@Nullable ResourceLocation ability, int rarity, int grade)
+			implements CustomPacketPayload {
+		public static final Type<AbilitySyncPayload> TYPE =
+				new Type<>(ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "ability_sync"));
+
+		public static final StreamCodec<RegistryFriendlyByteBuf, AbilitySyncPayload> CODEC = StreamCodec.of(
+				(buf, payload) -> {
+					boolean present = payload.ability() != null;
+					buf.writeBoolean(present);
+					if (present) {
+						buf.writeResourceLocation(payload.ability());
+					}
+					buf.writeVarInt(payload.rarity());
+					buf.writeVarInt(payload.grade());
+				},
+				buf -> new AbilitySyncPayload(
+						buf.readBoolean() ? buf.readResourceLocation() : null,
+						buf.readVarInt(), buf.readVarInt()));
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/**
+	 * 服务端 → 客户端：技能表现事件。
+	 *
+	 * <p>只说"哪里、朝哪、多大力气"，怎么画完全由客户端决定 —— 服务端不认识任何贴图和粒子。
+	 * 四种事件：
+	 * <ul>
+	 *   <li>{@link #CAST}：起手。位置是施法者脚底，方向是视线；</li>
+	 *   <li>{@link #STRIKE}：出手（命中段第一帧）。打空了也发，空挥照样推开空气；</li>
+	 *   <li>{@link #BURST}：周身类技能的出手，{@code radius} 是作用半径；</li>
+	 *   <li>{@link #HIT}：每一个被打到的目标各发一次，位置是目标胸口，方向是击退方向。</li>
+	 * </ul>
+	 *
+	 * <p>{@code power} 是这一下的伤害量：出手事件带技能基础伤害，命中事件带实际结算值。
+	 * 客户端用它决定特效的规模 —— 打得越重，动静越大。
+	 *
+	 * <p>{@code weapon} 是施法者主手的武器类序号（空手/利刃/钝器/长柄）：客户端据此换挥砍的刀光
+	 * 与命中签名。判定放在服务端起手那一刻做，免得各客户端自己算、看到的还不一样。
+	 *
+	 * @param windup 起手段的 tick 数，客户端让蓄势表现正好在出手时收尾
+	 */
+	public record SkillFxPayload(int entityId, int kind, ResourceLocation skill, int style, int weapon,
+			int windup, double x, double y, double z, float dx, float dy, float dz, float power, float radius)
+			implements CustomPacketPayload {
+		public static final int CAST = 0;
+		public static final int STRIKE = 1;
+		public static final int BURST = 2;
+		public static final int HIT = 3;
+		/** 破坏坑位：位置是坑心，{@code radius} 是坑半径。 */
+		public static final int CRATER = 4;
+		/** 瞬移两端：起点与落点各一条，客户端画残影。 */
+		public static final int BLINK = 5;
+		/** 时间停止：radius 是冻结半径，power 是持续 tick。 */
+		public static final int STOP = 6;
+		/** 持续力场：radius 是引力半径，power=1 是脉冲、0 是收尾爆发。 */
+		public static final int FIELD = 7;
+		/** 共振标记：power 是标记层数，position 是被标记目标的胸口。 */
+		public static final int MARK = 8;
+		/** 换位：position 是起点，dx/dy/dz 直接携带终点的绝对坐标。 */
+		public static final int SWAP = 9;
+
+		public static final Type<SkillFxPayload> TYPE =
+				new Type<>(ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "skill_fx"));
+
+		public static final StreamCodec<RegistryFriendlyByteBuf, SkillFxPayload> CODEC = StreamCodec.of(
+				(buf, payload) -> {
+					buf.writeVarInt(payload.entityId());
+					buf.writeByte(payload.kind());
+					buf.writeResourceLocation(payload.skill());
+					buf.writeVarInt(payload.style());
+					buf.writeByte(payload.weapon());
+					buf.writeVarInt(payload.windup());
+					buf.writeDouble(payload.x());
+					buf.writeDouble(payload.y());
+					buf.writeDouble(payload.z());
+					buf.writeFloat(payload.dx());
+					buf.writeFloat(payload.dy());
+					buf.writeFloat(payload.dz());
+					buf.writeFloat(payload.power());
+					buf.writeFloat(payload.radius());
+				},
+				buf -> new SkillFxPayload(buf.readVarInt(), buf.readByte(), buf.readResourceLocation(),
+						buf.readVarInt(), buf.readByte(), buf.readVarInt(),
+						buf.readDouble(), buf.readDouble(), buf.readDouble(),
+						buf.readFloat(), buf.readFloat(), buf.readFloat(),
+						buf.readFloat(), buf.readFloat()));
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** 服务端 → 客户端：本地玩家的时感领域开关状态（驱动跑动残影）。 */
+	public record TimeStatePayload(boolean active, boolean hasting, int flowPercent) implements CustomPacketPayload {
+		public static final Type<TimeStatePayload> TYPE =
+				new Type<>(ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "time_state"));
+
+		public static final StreamCodec<RegistryFriendlyByteBuf, TimeStatePayload> CODEC = StreamCodec.of(
+				(buf, payload) -> {
+					buf.writeBoolean(payload.active());
+					buf.writeBoolean(payload.hasting());
+					buf.writeVarInt(payload.flowPercent());
+				},
+				buf -> new TimeStatePayload(buf.readBoolean(), buf.readBoolean(), buf.readVarInt()));
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** 客户端 → 服务端：极速者的「时感」个人设置（只改自己的那份）。 */
+	public record TimeSettingsPayload(int flowPercent, boolean selfSlowed, int hastePercent)
+			implements CustomPacketPayload {
+		public static final Type<TimeSettingsPayload> TYPE =
+				new Type<>(ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "time_settings"));
+
+		public static final StreamCodec<RegistryFriendlyByteBuf, TimeSettingsPayload> CODEC = StreamCodec.of(
+				(buf, payload) -> {
+					buf.writeVarInt(payload.flowPercent());
+					buf.writeBoolean(payload.selfSlowed());
+					buf.writeVarInt(payload.hastePercent());
+				},
+				buf -> new TimeSettingsPayload(buf.readVarInt(), buf.readBoolean(), buf.readVarInt()));
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** 客户端 → 服务端：只同步个人 hitstop 开关。停顿长度仍由服务端技能 JSON 决定。 */
+	public record CombatFeedbackSettingsPayload(boolean hitStopEnabled) implements CustomPacketPayload {
+		public static final Type<CombatFeedbackSettingsPayload> TYPE =
+				new Type<>(ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "combat_feedback_settings"));
+
+		public static final StreamCodec<RegistryFriendlyByteBuf, CombatFeedbackSettingsPayload> CODEC =
+				StreamCodec.of((buf, payload) -> buf.writeBoolean(payload.hitStopEnabled()),
+						buf -> new CombatFeedbackSettingsPayload(buf.readBoolean()));
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/**
+	 * 服务端 → 客户端：给本地玩家一个速度冲量。
+	 *
+	 * <p>玩家的位置是客户端权威的：服务端直接改速度会被客户端的位置包盖回去。
+	 * 冲刺/后空翻这类"自己的位移"必须让客户端自己把速度吃掉，服务端再跟着走。
+	 */
+	public record MotionPayload(float dx, float dy, float dz) implements CustomPacketPayload {
+		public static final Type<MotionPayload> TYPE =
+				new Type<>(ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "motion"));
+
+		public static final StreamCodec<RegistryFriendlyByteBuf, MotionPayload> CODEC = StreamCodec.of(
+				(buf, payload) -> {
+					buf.writeFloat(payload.dx());
+					buf.writeFloat(payload.dy());
+					buf.writeFloat(payload.dz());
+				},
+				buf -> new MotionPayload(buf.readFloat(), buf.readFloat(), buf.readFloat()));
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** 客户端请求觉醒某个异能。 */
+	public record AwakenPayload(ResourceLocation ability) implements CustomPacketPayload {
+		public static final Type<AwakenPayload> TYPE =
+				new Type<>(ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "awaken"));
+
+		public static final StreamCodec<RegistryFriendlyByteBuf, AwakenPayload> CODEC = StreamCodec.of(
+				(buf, payload) -> buf.writeResourceLocation(payload.ability()),
+				buf -> new AwakenPayload(buf.readResourceLocation()));
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** 客户端请求重新下发觉醒候选（点“稍后再说”后从面板重新打开）。 */
+	public record RequestAwakeningPayload() implements CustomPacketPayload {
+		public static final Type<RequestAwakeningPayload> TYPE =
+				new Type<>(ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "request_awakening"));
+
+		public static final StreamCodec<RegistryFriendlyByteBuf, RequestAwakeningPayload> CODEC = StreamCodec.of(
+				(buf, payload) -> {
+				},
+				buf -> new RequestAwakeningPayload());
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** 客户端请求随机觉醒。 */
+	public record AwakenRandomPayload() implements CustomPacketPayload {
+		public static final Type<AwakenRandomPayload> TYPE =
+				new Type<>(ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "awaken_random"));
+
+		public static final StreamCodec<RegistryFriendlyByteBuf, AwakenRandomPayload> CODEC = StreamCodec.of(
+				(buf, payload) -> {
+				},
+				buf -> new AwakenRandomPayload());
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+	/** 一条目标的客户端视图：标签 + 当前/需求。 */
+	public record QuestObjectiveView(String label, int current, int required) {
+	}
+
+	/** 一条委托的客户端视图。状态：available / active / claimable / completed / cooldown / locked。 */
+	public record QuestView(String id, String title, String kind, String category, String description,
+			String status, String giver, String turnIn, int remainingSeconds,
+			java.util.List<QuestObjectiveView> objectives, java.util.List<String> rewards) {
+	}
+
+	/** 服务端 → 客户端：整张委托板。 */
+	public record QuestSyncPayload(java.util.List<QuestView> quests) implements CustomPacketPayload {
+		public static final Type<QuestSyncPayload> TYPE =
+				new Type<>(ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "quest_sync"));
+
+		public static final StreamCodec<RegistryFriendlyByteBuf, QuestSyncPayload> CODEC = StreamCodec.of(
+				(buf, payload) -> {
+					buf.writeVarInt(payload.quests().size());
+					for (QuestView view : payload.quests()) {
+						buf.writeUtf(view.id());
+						buf.writeUtf(view.title());
+						buf.writeUtf(view.kind());
+						buf.writeUtf(view.category());
+						buf.writeUtf(view.description());
+						buf.writeUtf(view.status());
+						buf.writeUtf(view.giver());
+						buf.writeUtf(view.turnIn());
+						buf.writeVarInt(view.remainingSeconds());
+						buf.writeVarInt(view.objectives().size());
+						for (QuestObjectiveView objective : view.objectives()) {
+							buf.writeUtf(objective.label());
+							buf.writeVarInt(objective.current());
+							buf.writeVarInt(objective.required());
+						}
+						buf.writeVarInt(view.rewards().size());
+						for (String reward : view.rewards()) {
+							buf.writeUtf(reward);
+						}
+					}
+				},
+				buf -> {
+					int count = buf.readVarInt();
+					java.util.List<QuestView> quests = new java.util.ArrayList<>(count);
+					for (int i = 0; i < count; i++) {
+						String id = buf.readUtf();
+						String title = buf.readUtf();
+						String kind = buf.readUtf();
+						String category = buf.readUtf();
+						String description = buf.readUtf();
+						String status = buf.readUtf();
+						String giver = buf.readUtf();
+						String turnIn = buf.readUtf();
+						int remaining = buf.readVarInt();
+						int objectives = buf.readVarInt();
+						java.util.List<QuestObjectiveView> objectiveViews = new java.util.ArrayList<>(objectives);
+						for (int j = 0; j < objectives; j++) {
+							objectiveViews.add(new QuestObjectiveView(buf.readUtf(), buf.readVarInt(),
+									buf.readVarInt()));
+						}
+						int rewards = buf.readVarInt();
+						java.util.List<String> rewardViews = new java.util.ArrayList<>(rewards);
+						for (int j = 0; j < rewards; j++) {
+							rewardViews.add(buf.readUtf());
+						}
+						quests.add(new QuestView(id, title, kind, category, description, status, giver,
+								turnIn, remaining, objectiveViews, rewardViews));
+					}
+					return new QuestSyncPayload(quests);
+				});
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** 服务端 → 客户端：接取/放弃/交付结果。 */
+	public record QuestToastPayload(String message, boolean success) implements CustomPacketPayload {
+		public static final Type<QuestToastPayload> TYPE =
+				new Type<>(ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "quest_toast"));
+
+		public static final StreamCodec<RegistryFriendlyByteBuf, QuestToastPayload> CODEC = StreamCodec.of(
+				(buf, payload) -> {
+					buf.writeUtf(payload.message());
+					buf.writeBoolean(payload.success());
+				},
+				buf -> new QuestToastPayload(buf.readUtf(), buf.readBoolean()));
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** 客户端 → 服务端：任务操作。0=接取，1=放弃，2=交付。 */
+	public record QuestActionPayload(int action, String questId) implements CustomPacketPayload {
+		public static final Type<QuestActionPayload> TYPE =
+				new Type<>(ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "quest_action"));
+
+		public static final StreamCodec<RegistryFriendlyByteBuf, QuestActionPayload> CODEC = StreamCodec.of(
+				(buf, payload) -> {
+					buf.writeVarInt(payload.action());
+					buf.writeUtf(payload.questId());
+				},
+				buf -> new QuestActionPayload(buf.readVarInt(), buf.readUtf()));
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** 对话选项的客户端视图。tone：0=普通，1=委托，2=危险。 */
+	public record DialogueOptionView(String text, String hint, int tone) {
+	}
+
+	/**
+	 * 服务端 → 客户端：当前对话节点。只发已经通过条件过滤的选项；
+	 * 客户端回传的是下标，不是任务 id 或动作文本。
+	 */
+	public record DialogueOpenPayload(int entityId, String npcName, String role, String faction,
+			String factionDisplay, String factionColor, String attitude, int reputation,
+			String skin, boolean slim, String text, java.util.List<DialogueOptionView> options)
+			implements CustomPacketPayload {
+		public static final Type<DialogueOpenPayload> TYPE =
+				new Type<>(ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "dialogue_open"));
+
+		public static final StreamCodec<RegistryFriendlyByteBuf, DialogueOpenPayload> CODEC = StreamCodec.of(
+				(buf, payload) -> {
+					buf.writeVarInt(payload.entityId());
+					buf.writeUtf(payload.npcName(), 128);
+					buf.writeUtf(payload.role(), 32);
+					buf.writeUtf(payload.faction(), 64);
+					buf.writeUtf(payload.factionDisplay(), 128);
+					buf.writeUtf(payload.factionColor(), 32);
+					buf.writeUtf(payload.attitude(), 32);
+					buf.writeVarInt(payload.reputation());
+					buf.writeUtf(payload.skin(), 256);
+					buf.writeBoolean(payload.slim());
+					buf.writeUtf(payload.text(), 1024);
+					buf.writeVarInt(payload.options().size());
+					for (DialogueOptionView option : payload.options()) {
+						buf.writeUtf(option.text(), 256);
+						buf.writeUtf(option.hint(), 64);
+						buf.writeVarInt(option.tone());
+					}
+				},
+				buf -> {
+					int entityId = buf.readVarInt();
+					String npcName = buf.readUtf(128);
+					String role = buf.readUtf(32);
+					String faction = buf.readUtf(64);
+					String factionDisplay = buf.readUtf(128);
+					String factionColor = buf.readUtf(32);
+					String attitude = buf.readUtf(32);
+					int reputation = buf.readVarInt();
+					String skin = buf.readUtf(256);
+					boolean slim = buf.readBoolean();
+					String text = buf.readUtf(1024);
+					int size = buf.readVarInt();
+					java.util.List<DialogueOptionView> options = new ArrayList<>(size);
+					for (int i = 0; i < size; i++) {
+						options.add(new DialogueOptionView(buf.readUtf(256), buf.readUtf(64), buf.readVarInt()));
+					}
+					return new DialogueOpenPayload(entityId, npcName, role, faction, factionDisplay,
+							factionColor, attitude, reputation, skin, slim, text, options);
+				});
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** 客户端 → 服务端：选择第几项。 */
+	public record DialogueChoosePayload(int entityId, int optionIndex) implements CustomPacketPayload {
+		public static final Type<DialogueChoosePayload> TYPE =
+				new Type<>(ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "dialogue_choose"));
+
+		public static final StreamCodec<RegistryFriendlyByteBuf, DialogueChoosePayload> CODEC = StreamCodec.of(
+				(buf, payload) -> {
+					buf.writeVarInt(payload.entityId());
+					buf.writeVarInt(payload.optionIndex());
+				},
+				buf -> new DialogueChoosePayload(buf.readVarInt(), buf.readVarInt()));
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** 服务端 → 客户端：关闭对话。 */
+	public record DialogueClosePayload(int entityId) implements CustomPacketPayload {
+		public static final Type<DialogueClosePayload> TYPE =
+				new Type<>(ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "dialogue_close"));
+
+		public static final StreamCodec<RegistryFriendlyByteBuf, DialogueClosePayload> CODEC = StreamCodec.of(
+				(buf, payload) -> buf.writeVarInt(payload.entityId()),
+				buf -> new DialogueClosePayload(buf.readVarInt()));
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** 客户端 → 服务端：玩家主动关闭/ESC。 */
+	public record DialogueCloseRequestPayload(int entityId) implements CustomPacketPayload {
+		public static final Type<DialogueCloseRequestPayload> TYPE =
+				new Type<>(ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "dialogue_close_request"));
+
+		public static final StreamCodec<RegistryFriendlyByteBuf, DialogueCloseRequestPayload> CODEC = StreamCodec.of(
+				(buf, payload) -> buf.writeVarInt(payload.entityId()),
+				buf -> new DialogueCloseRequestPayload(buf.readVarInt()));
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** 服务端 → 客户端：打开商人货架。 */
+	public static void sendShopOpen(ServerPlayer player, ShopOpenPayload payload) {
+		ServerPlayNetworking.send(player, payload);
+	}
+
+	/** 服务端 → 客户端：某个 NPC 的正版皮肤属性。 */
+	public static void sendNpcSkin(ServerPlayer player, NpcSkinPayload payload) {
+		ServerPlayNetworking.send(player, payload);
+	}
+
+	/** 服务端 → 客户端：玩家阵营/声望快照。 */
+	public static void sendFactionSync(ServerPlayer player, FactionSyncPayload payload) {
+		ServerPlayNetworking.send(player, payload);
+	}
+
+	/** 货架上的单种物品。 */
+	public record ShopItemView(String item, int count) {
+	}
+
+	/** 一条货架：支付、获得、库存、锁定原因、是否享受声望折扣。 */
+	public record ShopOfferView(java.util.List<ShopItemView> cost,
+			java.util.List<ShopItemView> result, int stock, String locked, boolean discounted) {
+	}
+
+	/** 服务端 → 客户端：整张货架。notice 用于购买后的行内提示。 */
+	public record ShopOpenPayload(int entityId, String title, String factionDisplay, String factionColor,
+			String attitude, int reputation, java.util.List<ShopOfferView> offers, String notice,
+			boolean noticeSuccess) implements CustomPacketPayload {
+		public static final Type<ShopOpenPayload> TYPE =
+				new Type<>(ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "shop_open"));
+
+		public static final StreamCodec<RegistryFriendlyByteBuf, ShopOpenPayload> CODEC = StreamCodec.of(
+				(buf, payload) -> {
+					buf.writeVarInt(payload.entityId());
+					buf.writeUtf(payload.title(), 128);
+					buf.writeUtf(payload.factionDisplay(), 128);
+					buf.writeUtf(payload.factionColor(), 32);
+					buf.writeUtf(payload.attitude(), 32);
+					buf.writeVarInt(payload.reputation());
+					buf.writeVarInt(payload.offers().size());
+					for (ShopOfferView offer : payload.offers()) {
+						buf.writeVarInt(offer.cost().size());
+						for (ShopItemView item : offer.cost()) {
+							buf.writeUtf(item.item(), 128);
+							buf.writeVarInt(item.count());
+						}
+						buf.writeVarInt(offer.result().size());
+						for (ShopItemView item : offer.result()) {
+							buf.writeUtf(item.item(), 128);
+							buf.writeVarInt(item.count());
+						}
+						buf.writeVarInt(offer.stock());
+						buf.writeUtf(offer.locked(), 128);
+						buf.writeBoolean(offer.discounted());
+					}
+					buf.writeUtf(payload.notice(), 256);
+					buf.writeBoolean(payload.noticeSuccess());
+				},
+				buf -> {
+					int entityId = buf.readVarInt();
+					String title = buf.readUtf(128);
+					String factionDisplay = buf.readUtf(128);
+					String factionColor = buf.readUtf(32);
+					String attitude = buf.readUtf(32);
+					int reputation = buf.readVarInt();
+					int offerCount = buf.readVarInt();
+					java.util.List<ShopOfferView> offers = new ArrayList<>(offerCount);
+					for (int i = 0; i < offerCount; i++) {
+						int costCount = buf.readVarInt();
+						java.util.List<ShopItemView> costs = new ArrayList<>(costCount);
+						for (int j = 0; j < costCount; j++) {
+							costs.add(new ShopItemView(buf.readUtf(128), buf.readVarInt()));
+						}
+						int resultCount = buf.readVarInt();
+						java.util.List<ShopItemView> results = new ArrayList<>(resultCount);
+						for (int j = 0; j < resultCount; j++) {
+							results.add(new ShopItemView(buf.readUtf(128), buf.readVarInt()));
+						}
+						offers.add(new ShopOfferView(costs, results, buf.readVarInt(), buf.readUtf(128),
+								buf.readBoolean()));
+					}
+					String notice = buf.readUtf(256);
+					boolean noticeSuccess = buf.readBoolean();
+					return new ShopOpenPayload(entityId, title, factionDisplay, factionColor, attitude,
+							reputation, offers, notice, noticeSuccess);
+				});
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** 客户端 → 服务端：购买第几条、买几个。 */
+	public record ShopBuyPayload(int entityId, int offerIndex, int quantity) implements CustomPacketPayload {
+		public static final Type<ShopBuyPayload> TYPE =
+				new Type<>(ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "shop_buy"));
+
+		public static final StreamCodec<RegistryFriendlyByteBuf, ShopBuyPayload> CODEC = StreamCodec.of(
+				(buf, payload) -> {
+					buf.writeVarInt(payload.entityId());
+					buf.writeVarInt(payload.offerIndex());
+					buf.writeVarInt(payload.quantity());
+				},
+				buf -> new ShopBuyPayload(buf.readVarInt(), buf.readVarInt(), buf.readVarInt()));
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/**
+	 * 服务端 → 客户端：正版皮肤属性。value/signature 由 Mojang profile 提供；
+	 * 客户端 SkinManager 解码，服务端不传 PNG。
+	 */
+	public record NpcSkinPayload(int entityId, String value, String signature, boolean slim,
+			String fallback) implements CustomPacketPayload {
+		public static final Type<NpcSkinPayload> TYPE =
+				new Type<>(ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "npc_skin"));
+
+		public static final StreamCodec<RegistryFriendlyByteBuf, NpcSkinPayload> CODEC = StreamCodec.of(
+				(buf, payload) -> {
+					buf.writeVarInt(payload.entityId());
+					buf.writeUtf(payload.value(), 4096);
+					buf.writeUtf(payload.signature(), 4096);
+					buf.writeBoolean(payload.slim());
+					buf.writeUtf(payload.fallback(), 256);
+				},
+				buf -> new NpcSkinPayload(buf.readVarInt(), buf.readUtf(4096), buf.readUtf(4096),
+						buf.readBoolean(), buf.readUtf(256)));
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** 客户端看到的单个阵营视图。 */
+	public record FactionView(String id, String display, String color, boolean primary,
+			int reputation, boolean wanted, boolean joinable) {
+	}
+
+	/** 服务端 → 客户端：玩家阵营/声望快照。 */
+	public record FactionSyncPayload(String primaryFaction, java.util.List<String> memberships,
+			java.util.List<FactionView> factions) implements CustomPacketPayload {
+		public static final Type<FactionSyncPayload> TYPE =
+				new Type<>(ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "faction_sync"));
+
+		public static final StreamCodec<RegistryFriendlyByteBuf, FactionSyncPayload> CODEC = StreamCodec.of(
+				(buf, payload) -> {
+					buf.writeUtf(payload.primaryFaction(), 64);
+					buf.writeVarInt(payload.memberships().size());
+					for (String membership : payload.memberships()) {
+						buf.writeUtf(membership, 64);
+					}
+					buf.writeVarInt(payload.factions().size());
+					for (FactionView view : payload.factions()) {
+						buf.writeUtf(view.id(), 64);
+						buf.writeUtf(view.display(), 128);
+						buf.writeUtf(view.color(), 32);
+						buf.writeBoolean(view.primary());
+						buf.writeVarInt(view.reputation());
+						buf.writeBoolean(view.wanted());
+						buf.writeBoolean(view.joinable());
+					}
+				},
+				buf -> {
+					String primary = buf.readUtf(64);
+					int membershipCount = buf.readVarInt();
+					java.util.List<String> memberships = new ArrayList<>(membershipCount);
+					for (int i = 0; i < membershipCount; i++) {
+						memberships.add(buf.readUtf(64));
+					}
+					int factionCount = buf.readVarInt();
+					java.util.List<FactionView> factions = new ArrayList<>(factionCount);
+					for (int i = 0; i < factionCount; i++) {
+						factions.add(new FactionView(buf.readUtf(64), buf.readUtf(128), buf.readUtf(32),
+								buf.readBoolean(), buf.readVarInt(), buf.readBoolean(), buf.readBoolean()));
+					}
+					return new FactionSyncPayload(primary, memberships, factions);
+				});
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** 服务端 → 客户端：对话中的短提示。 */
+	public record DialogueNoticePayload(String message, boolean success) implements CustomPacketPayload {
+		public static final Type<DialogueNoticePayload> TYPE =
+				new Type<>(ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "dialogue_notice"));
+
+		public static final StreamCodec<RegistryFriendlyByteBuf, DialogueNoticePayload> CODEC = StreamCodec.of(
+				(buf, payload) -> {
+					buf.writeUtf(payload.message(), 256);
+					buf.writeBoolean(payload.success());
+				},
+				buf -> new DialogueNoticePayload(buf.readUtf(256), buf.readBoolean()));
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
 }

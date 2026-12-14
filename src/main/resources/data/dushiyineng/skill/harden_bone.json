@@ -1,0 +1,24 @@
+{
+	"windup": 3,
+	"impact_window": 3,
+	"recovery": 8,
+	"shape": "forward_box",
+	"range": 4.0,
+	"angle": 100,
+	"damage": 18,
+	"cost": 45,
+	"cooldown": 20,
+	"knockback": 1.0,
+	"launch": 0.2,
+	"fx": "stone",
+	"effects": {
+		"self": {
+			"id": "minecraft:absorption",
+			"duration": 100,
+			"amplifier": 1
+		}
+	},
+	"animations": [
+		"dushiyineng:harden_bone"
+	]
+}

@@ -2,7 +2,9 @@ package com.dushiyineng.command;
 
 import com.dushiyineng.Dushiyineng;
 import com.dushiyineng.combat.DshDamageTypes;
+import com.dushiyineng.combat.EnergyPool;
 import com.dushiyineng.combat.GuardController;
+import com.dushiyineng.core.DshAttachments;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -62,7 +64,9 @@ public final class GuardSelfTest {
 		Iterator<Run> it = RUNS.iterator();
 		while (it.hasNext()) {
 			Run run = it.next();
-			long elapsed = server.getTickCount() - run.startTick;
+			// 起点与经过时间必须用同一个时钟。世界时间会随存档持续累加，
+			// 而 server.getTickCount() 从本次启动算起，混用会让读档后的测试永远差一大截。
+			long elapsed = run.level.getGameTime() - run.startTick;
 			if (elapsed < (long) run.stage * STEP) {
 				continue;
 			}
@@ -89,7 +93,12 @@ public final class GuardSelfTest {
 			case 2 -> hit(run, "完美防御", 10.0F);
 			case 3 -> hit(run, "普通防御①", 10.0F);
 			case 4 -> hit(run, "普通防御②", 10.0F);
-			case 5 -> hit(run, "破防", 10.0F);
+			case 5 -> {
+				// 高武能量池 + 体力倍率 2.0 后，正常流程不会破防；把体力压到 10 才能测破防。
+				EnergyPool energy = target.getAttachedOrCreate(DshAttachments.ENERGY);
+				energy.setCurrent(10.0F);
+				hit(run, "破防", 10.0F);
+			}
 			case 6 -> {
 				hit(run, "破防后", 10.0F);
 				Dushiyineng.LOGGER.info("[guardtest] 结果 {}", run.results);

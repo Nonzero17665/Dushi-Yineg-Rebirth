@@ -1,0 +1,15 @@
+{
+	"display": "异能管理局",
+	"color": "2FE3C8",
+	"default_attitude": "neutral",
+	"joinable": true,
+	"hostile_below": -20,
+	"friendly_at": 20,
+	"relations": {
+		"school": "friendly",
+		"black_market": "hostile",
+		"civilian": "neutral",
+		"wild": "hostile"
+	},
+	"tags": ["bureau", "lawful"]
+}

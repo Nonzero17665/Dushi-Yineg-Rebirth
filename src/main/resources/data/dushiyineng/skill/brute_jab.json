@@ -1,0 +1,17 @@
+{
+	"windup": 2,
+	"impact_window": 2,
+	"recovery": 5,
+	"shape": "forward_box",
+	"range": 3.5,
+	"angle": 90,
+	"damage": 12,
+	"cost": 25,
+	"cooldown": 12,
+	"knockback": 0.55,
+	"launch": 0.0,
+	"fx": "brute",
+	"animations": [
+		"dushiyineng:brute_jab"
+	]
+}

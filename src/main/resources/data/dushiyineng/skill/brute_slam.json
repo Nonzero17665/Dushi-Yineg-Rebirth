@@ -1,0 +1,22 @@
+{
+	"windup": 4,
+	"impact_window": 3,
+	"recovery": 9,
+	"shape": "vertical_plane",
+	"range": 4.0,
+	"angle": 120,
+	"damage": 30,
+	"cost": 70,
+	"cooldown": 30,
+	"knockback": 0.5,
+	"launch": 0.9,
+	"fx": "brute",
+	"animations": [
+		"dushiyineng:brute_slam"
+	],
+	"destruction": {
+		"radius": 2.0,
+		"hardness": 2.5,
+		"crater": "cylinder"
+	}
+}

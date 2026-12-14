@@ -1,0 +1,15 @@
+{
+	"display": "异能学院",
+	"color": "D7B35A",
+	"default_attitude": "neutral",
+	"joinable": true,
+	"hostile_below": -20,
+	"friendly_at": 20,
+	"relations": {
+		"bureau": "friendly",
+		"black_market": "neutral",
+		"civilian": "neutral",
+		"wild": "hostile"
+	},
+	"tags": ["school", "academy"]
+}

@@ -1,0 +1,21 @@
+{
+	"windup": 4,
+	"impact_window": 10,
+	"recovery": 8,
+	"shape": "forward_box",
+	"range": 8.0,
+	"angle": 120.0,
+	"damage": 6.0,
+	"hitstop": 2,
+	"fx": "speed",
+	"cost": 60.0,
+	"knockback": 0.08,
+	"cooldown": 36,
+	"hit_ticks": [0, 4, 8],
+	"animations": ["dushiyineng:combo_flurry"],
+	"weapon_animations": {
+		"blade": ["dushiyineng:blade_combo"],
+		"blunt": ["dushiyineng:blunt_combo"],
+		"polearm": ["dushiyineng:pole_combo"]
+	}
+}

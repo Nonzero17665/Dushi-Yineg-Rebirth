@@ -21,13 +21,13 @@ public final class Txt {
 		graphics.drawString(Minecraft.getInstance().font, text, x, y, color, false);
 	}
 
-	/** 四向偏移 + 中心各画一遍，得到近似粗体。 */
+	/**
+	 * 标题用的轻量强调。以前用四向偏移叠画，中文笔画密，GUI 放大后会像两层文字；
+	 * 改用原版阴影绘制，保留粗细感但不产生重影。
+	 */
 	public static void bold(GuiGraphics graphics, String text, int x, int y, int color) {
-		draw(graphics, text, x + 1, y, color);
-		draw(graphics, text, x - 1, y, color);
-		draw(graphics, text, x, y + 1, color);
-		draw(graphics, text, x, y - 1, color);
-		draw(graphics, text, x, y, color);
+		Minecraft minecraft = Minecraft.getInstance();
+		graphics.drawString(minecraft.font, text, x, y, color, true);
 	}
 
 	/** 按倍数放大绘制。位图字体放大后会变硬边，与像素风一致。 */

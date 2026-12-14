@@ -1,0 +1,29 @@
+{
+	"name": "街边摊主",
+	"role": "civilian",
+	"faction": "civilian",
+	"skin": {
+		"texture": "dushiyineng:textures/npc/street_vendor.png",
+		"slim": false
+	},
+	"protected": false,
+	"movement": "wander",
+	"wander_radius": 6.0,
+	"dialogue": "street_vendor",
+	"quest_tags": [],
+	"auto_quests": false,
+	"stats": {
+		"health": 30,
+		"armor": 2,
+		"damage": 2,
+		"speed": 0.25,
+		"follow_range": 12
+	},
+	"name_visible": true,
+	"factions": {
+		"primary": "civilian",
+		"members": [
+			"civilian"
+		]
+	}
+}

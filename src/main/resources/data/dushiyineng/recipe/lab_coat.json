@@ -1,0 +1,22 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "equipment",
+	"ingredients": [
+		{
+			"item": "minecraft:white_wool"
+		},
+		{
+			"item": "minecraft:white_wool"
+		},
+		{
+			"item": "dushiyineng:esper_crystal"
+		},
+		{
+			"item": "dushiyineng:carbon_fiber"
+		}
+	],
+	"result": {
+		"id": "dushiyineng:lab_coat",
+		"count": 1
+	}
+}

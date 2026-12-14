@@ -1,0 +1,31 @@
+{
+	"name": "学院教官",
+	"role": "trainer",
+	"faction": "school",
+	"skin": {
+		"texture": "dushiyineng:textures/npc/school_instructor.png",
+		"slim": true
+	},
+	"protected": true,
+	"movement": "stationary",
+	"dialogue": "school_instructor",
+	"quest_tags": [
+		"school"
+	],
+	"auto_quests": true,
+	"stats": {
+		"health": 80,
+		"armor": 8,
+		"damage": 6,
+		"speed": 0.28,
+		"follow_range": 18
+	},
+	"name_visible": true,
+	"factions": {
+		"primary": "school",
+		"members": [
+			"school",
+			"civilian"
+		]
+	}
+}

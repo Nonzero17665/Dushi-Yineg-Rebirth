@@ -5,12 +5,24 @@ import com.dushiyineng.client.menu.Content;
 import com.dushiyineng.client.menu.Page;
 import com.dushiyineng.client.menu.Palette;
 import com.dushiyineng.client.menu.Txt;
+import com.dushiyineng.client.state.ClientAbility;
+import com.dushiyineng.client.state.ClientFactions;
 import com.dushiyineng.client.state.ClientLoadout;
 import com.dushiyineng.client.state.ClientProfile;
+import com.dushiyineng.net.DshNetworking;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 
 /** 状态主页。数值全部来自服务端每 5 tick 推送的快照。 */
 public class StatusPage implements Page {
+	private int statX = -1;
+	private int statWidth;
+	private final int[] statRowY = new int[4];
+	private int awakenX = -1;
+	private int awakenY = -1;
+	private int awakenWidth;
+
 	@Override
 	public String tabLabel() {
 		return "状态";
@@ -18,7 +30,7 @@ public class StatusPage implements Page {
 
 	@Override
 	public String hint() {
-		return "状态主页：身体数据与能量。能量与防御共用同一条池子。";
+		return "状态主页：点击属性条消耗自由点（剩余 " + ClientProfile.freePoints() + "）。";
 	}
 
 	@Override
@@ -35,20 +47,44 @@ public class StatusPage implements Page {
 			int mouseX, int mouseY) {
 		switch (column) {
 			case 0 -> {
+				this.statX = x;
+				this.statWidth = width;
 				int cursor = y;
-				cursor = Content.barRow(graphics, x, cursor, width, "体魄",
-						ClientProfile.physique() + " / 100", ClientProfile.physique() / 100.0F, Palette.CYAN);
-				cursor = Content.barRow(graphics, x, cursor, width, "反应",
-						ClientProfile.reaction() + " / 100", ClientProfile.reaction() / 100.0F, Palette.PAPER);
-				cursor = Content.barRow(graphics, x, cursor, width, "负荷",
-						ClientProfile.load() + " / 100", ClientProfile.load() / 100.0F, 0xFFFF6B7D);
+				if (ClientProfile.freePoints() > 0) {
+					Txt.draw(graphics, "自由点 " + ClientProfile.freePoints() + " · 点击属性条加点",
+							x, cursor, Palette.BLOOD);
+					cursor += 12;
+				}
+					int cap = Math.max(1, ClientProfile.statCap());
+					statRowY[0] = cursor;
+					cursor = statBar(graphics, x, cursor, width, "体魄",
+							ClientProfile.physique(), cap, Palette.CYAN, mouseX, mouseY);
+					statRowY[1] = cursor;
+					cursor = statBar(graphics, x, cursor, width, "反应",
+							ClientProfile.reaction(), cap, Palette.PAPER, mouseX, mouseY);
+					statRowY[2] = cursor;
+					cursor = statBar(graphics, x, cursor, width, "负荷",
+							ClientProfile.load(), cap, 0xFFFF6B7D, mouseX, mouseY);
+					statRowY[3] = cursor;
+					cursor = statBar(graphics, x, cursor, width, "威力",
+							ClientProfile.potency(), cap, 0xFFD08A4A, mouseX, mouseY);
+				var player = Minecraft.getInstance().player;
+				cursor = Content.row(graphics, x, cursor, width, "生命",
+						player == null ? "—" : String.format("%.0f / %.0f", player.getHealth(), player.getMaxHealth()),
+						Palette.PAPER);
 				cursor = Content.row(graphics, x, cursor, width, "能量",
 						String.format("%.0f / %.0f", ClientProfile.energy(), ClientProfile.max()), Palette.PAPER);
-				Content.row(graphics, x, cursor, width, "防御",
+				cursor = Content.row(graphics, x, cursor, width, "防御",
 						ClientProfile.guarding() ? "举盾中" : "放下", Palette.GRAY);
+				cursor = Content.row(graphics, x, cursor, width, "异能", ClientAbility.name(), Palette.PAPER);
+				cursor = Content.row(graphics, x, cursor, width, "稀有度",
+						ClientAbility.awakened() ? ClientAbility.rarityName() : "—", Palette.GRAY);
+				Content.row(graphics, x, cursor, width, "评定",
+						ClientAbility.awakened() ? ClientAbility.gradeName() : "—", Palette.GRAY);
 			}
 			case 1 -> {
-				Content.portrait(graphics, x, y, width, height, "未登记", "无 名", "NO.0000 / 第三区", "0000");
+				Content.playerPortrait(graphics, x, y, width, height, mouseX, mouseY,
+						"未登记", "无 名", "NO.0000 / 第三区", "0000");
 				int barY = y + height - 34;
 				int plateW = (int) (width * 0.52F);
 				// 能量块压在红带左缘，垫一层暗底才读得出来
@@ -59,16 +95,93 @@ public class StatusPage implements Page {
 						x + 5 + Txt.width(value) * 2, barY - 12, Palette.GRAY);
 				Chrome.bar(graphics, x + 3, barY, plateW - 6, 5, ClientProfile.energyRatio(), Palette.BLOOD);
 			}
-			default -> {
-				int cursor = y;
-				cursor = Content.row(graphics, x, cursor, width, "当前槽位",
-						String.format("%02d", ClientLoadout.active() + 1), Palette.PAPER);
-				cursor = Content.row(graphics, x, cursor, width, "装填",
-						ClientLoadout.filledCount() + " / 6", Palette.PAPER);
-				cursor = Content.row(graphics, x, cursor, width, "交战时数", "—", Palette.DIM);
-				cursor = Content.row(graphics, x, cursor, width, "格挡成功", "—", Palette.DIM);
-				Content.row(graphics, x, cursor, width, "破防次数", "—", Palette.DIM);
+				default -> {
+					int cursor = y;
+					cursor = Content.row(graphics, x, cursor, width, "当前槽位",
+							String.format("%02d", ClientLoadout.active() + 1), Palette.PAPER);
+					cursor = Content.row(graphics, x, cursor, width, "装填",
+							ClientLoadout.filledCount() + " / 6", Palette.PAPER);
+					cursor = Content.row(graphics, x, cursor, width, "交战时数", "—", Palette.DIM);
+					cursor = Content.row(graphics, x, cursor, width, "格挡成功", "—", Palette.DIM);
+					cursor = Content.row(graphics, x, cursor, width, "破防次数", "—", Palette.DIM);
+					this.awakenX = -1;
+					this.awakenY = -1;
+					if (!ClientAbility.awakened()) {
+						// 点过“稍后再说”后，这里要能重新打开觉醒候选
+						int by = cursor + 12;
+						boolean hover = mouseX >= x && mouseX <= x + width
+								&& mouseY >= by && mouseY <= by + 16;
+						Chrome.shape(graphics, x, by, width, 16,
+								hover ? Palette.BLOOD : 0xFF15151C);
+						Txt.centered(graphics, "尚未觉醒 · 点击选择异能", x, width, by + 4,
+								hover ? 0xFFFFFFFF : Palette.PAPER);
+						this.awakenX = x;
+						this.awakenY = by;
+						this.awakenWidth = width;
+					}
+				}
+		}
+	}
+
+	/**
+	 * 一维属性：名字、当前/上限、条、右侧“+”按钮。
+	 * 条宽让出 14px 给按钮，否则数值和加号会叠在一起。
+	 */
+	private int statBar(GuiGraphics graphics, int x, int y, int width, String label,
+			int value, int cap, int color, int mouseX, int mouseY) {
+		int barW = width - 14;
+		Txt.draw(graphics, label, x, y, 0xFFA8A39A);
+		String valueText = value + " / " + cap;
+		Txt.draw(graphics, valueText, x + barW - Txt.width(valueText), y, Palette.PAPER);
+		Chrome.bar(graphics, x, y + 11, barW, 4, value / (float) cap, color);
+
+		boolean canAdd = ClientProfile.freePoints() > 0 && value < cap;
+		if (canAdd) {
+			int px = x + width - 10;
+			boolean hover = mouseX >= x && mouseX <= x + width && mouseY >= y && mouseY <= y + 18;
+			graphics.fill(px, y + 1, px + 8, y + 9,
+					hover ? Palette.BLOOD : 0xFF2A2A35);
+			Txt.draw(graphics, "+", px + 2, y + 1, hover ? Palette.PAPER : Palette.GRAY);
+		}
+		Chrome.rule(graphics, x, y + 17, width, Palette.LINE);
+		return y + 19;
+	}
+
+	/** 点属性条 = 花 1 自由点。服务端还会再校验上限与剩余点数。 */
+	@Override
+	public boolean clicked(double mouseX, double mouseY, int button) {
+		if (button != 0) {
+			return false;
+		}
+		if (this.awakenX >= 0 && mouseX >= this.awakenX && mouseX <= this.awakenX + this.awakenWidth
+				&& mouseY >= this.awakenY && mouseY <= this.awakenY + 16) {
+			ClientPlayNetworking.send(new DshNetworking.RequestAwakeningPayload());
+			return true;
+		}
+		if (this.statX < 0 || ClientProfile.freePoints() <= 0) {
+			return false;
+		}
+		if (mouseX < this.statX || mouseX > this.statX + this.statWidth) {
+			return false;
+		}
+		for (int i = 0; i < statRowY.length; i++) {
+			if (mouseY >= statRowY[i] && mouseY <= statRowY[i] + 18) {
+				if (statValue(i) >= ClientProfile.statCap()) {
+					return false;
+				}
+				ClientPlayNetworking.send(new DshNetworking.StatAllocatePayload(i, 1));
+				return true;
 			}
 		}
+		return false;
+	}
+
+	private static int statValue(int index) {
+		return switch (index) {
+			case 0 -> ClientProfile.physique();
+			case 1 -> ClientProfile.reaction();
+			case 2 -> ClientProfile.load();
+			default -> ClientProfile.potency();
+		};
 	}
 }

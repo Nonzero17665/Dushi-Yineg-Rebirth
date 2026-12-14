@@ -1,0 +1,14 @@
+{
+	"kind": "side",
+	"category": "investigation",
+	"title": "零点调查",
+	"description": "去城市原点看一眼。最近那边的异能波动不太对劲。",
+	"objectives": [
+		{ "type": "coords", "target": "0,64,0", "radius": 64, "amount": 1 }
+	],
+	"rewards": [
+		{ "type": "grade_progress", "amount": 50 }
+	],
+	"giver": "bureau",
+	"version": 1
+}

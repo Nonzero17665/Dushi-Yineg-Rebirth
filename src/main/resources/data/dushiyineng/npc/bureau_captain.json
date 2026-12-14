@@ -1,0 +1,35 @@
+{
+	"name": "管理局队长",
+	"role": "guard",
+	"faction": "bureau",
+	"skin": {
+		"texture": "dushiyineng:textures/npc/bureau_receptionist.png"
+	},
+	"protected": true,
+	"movement": "stationary",
+	"dialogue": "bureau_captain",
+	"quest_tags": [
+		"bureau"
+	],
+	"auto_quests": true,
+	"factions": {
+		"primary": "bureau",
+		"members": [
+			"bureau",
+			"civilian"
+		]
+	},
+	"model": {
+		"type": "gecko",
+		"texture": "dushiyineng:textures/npc/geo/bureau_captain.png",
+		"scale": 0.9
+	},
+	"stats": {
+		"health": 120,
+		"armor": 12,
+		"damage": 8,
+		"speed": 0.3,
+		"follow_range": 24
+	},
+	"name_visible": true
+}

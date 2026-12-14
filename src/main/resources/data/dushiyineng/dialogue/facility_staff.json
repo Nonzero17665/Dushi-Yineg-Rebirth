@@ -1,0 +1,40 @@
+{
+	"start": "root",
+	"nodes": {
+		"root": {
+			"text": "这里是城市公共设施。需要帮忙吗？",
+			"options": [
+				{
+					"text": "这里是做什么的？",
+					"next": "info"
+				},
+				{
+					"text": "附近怎么走？",
+					"next": "directions"
+				},
+				{
+					"text": "没事，谢谢。",
+					"end": true
+				}
+			]
+		},
+		"info": {
+			"text": "城市里有管理局、学院、医院、商场、公交和地铁。该有的设施基本都在。",
+			"options": [
+				{
+					"text": "我知道了。",
+					"next": "root"
+				}
+			]
+		},
+		"directions": {
+			"text": "中央广场是交通中心。北边是管理局和医院，西边是学院，东边是商业区，南边是住宅区。",
+			"options": [
+				{
+					"text": "谢了。",
+					"next": "root"
+				}
+			]
+		}
+	}
+}

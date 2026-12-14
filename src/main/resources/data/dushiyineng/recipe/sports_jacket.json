@@ -1,0 +1,22 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "equipment",
+	"ingredients": [
+		{
+			"item": "minecraft:leather"
+		},
+		{
+			"item": "minecraft:leather"
+		},
+		{
+			"item": "dushiyineng:carbon_fiber"
+		},
+		{
+			"item": "minecraft:iron_ingot"
+		}
+	],
+	"result": {
+		"id": "dushiyineng:sports_jacket",
+		"count": 1
+	}
+}

@@ -26,8 +26,8 @@ public interface Page {
 	void renderColumn(int column, GuiGraphics graphics, int x, int y, int width, int height,
 			int mouseX, int mouseY);
 
-	/** 三栏之外的点击（坐标已换算到逻辑空间）。 */
-	default boolean clicked(double mouseX, double mouseY) {
+	/** 三栏之外的点击（坐标已换算到逻辑空间）。{@code button} 0 左键 / 1 右键。 */
+	default boolean clicked(double mouseX, double mouseY, int button) {
 		return false;
 	}
 }

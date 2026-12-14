@@ -1,0 +1,101 @@
+package com.dushiyineng.block;
+
+import com.dushiyineng.Dushiyineng;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+
+/** 城市传送门方块。城市维度入口/返回点都用它。 */
+public final class DshBlocks {
+	public static final Block CITY_PORTAL = Registry.register(
+			BuiltInRegistries.BLOCK,
+			ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "city_portal"),
+			new CityPortalBlock(BlockBehaviour.Properties.of()
+					.noCollission()
+					.noOcclusion()
+					.lightLevel(state -> 15)
+					.strength(-1.0F, 3_600_000.0F)
+					.noLootTable()));
+
+	public static final Block CITY_ELEVATOR = Registry.register(
+			BuiltInRegistries.BLOCK,
+			ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "city_elevator"),
+			new CityElevatorBlock(BlockBehaviour.Properties.of()
+					.noCollission()
+					.noOcclusion()
+					.lightLevel(state -> 8)
+					.strength(-1.0F, 3_600_000.0F)
+					.noLootTable()));
+
+	public static final Block CITY_TRANSIT = Registry.register(
+			BuiltInRegistries.BLOCK,
+			ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "city_transit"),
+			new CityTransitBlock(BlockBehaviour.Properties.of()
+					.noCollission()
+					.noOcclusion()
+					.lightLevel(state -> 6)
+					.strength(-1.0F, 3_600_000.0F)
+					.noLootTable()));
+
+	public static final Block CITY_BILLBOARD = Registry.register(
+			BuiltInRegistries.BLOCK,
+			ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "city_billboard"),
+			new CityBillboardBlock(BlockBehaviour.Properties.of()
+					.noCollission()
+					.noOcclusion()
+					.strength(-1.0F, 3_600_000.0F)
+					.noLootTable()));
+
+	public static final Block CITY_BUS = Registry.register(
+			BuiltInRegistries.BLOCK,
+			ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "city_bus"),
+			new Block(BlockBehaviour.Properties.of()
+					.noCollission()
+					.noOcclusion()
+					.strength(-1.0F, 3_600_000.0F)
+					.noLootTable()));
+
+	public static final Block CITY_TRAIN = Registry.register(
+			BuiltInRegistries.BLOCK,
+			ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "city_train"),
+			new Block(BlockBehaviour.Properties.of()
+					.noCollission()
+					.noOcclusion()
+					.strength(-1.0F, 3_600_000.0F)
+					.noLootTable()));
+
+	public static final Block CITY_ASPHALT = road("city_asphalt");
+	public static final Block CITY_CURB = road("city_curb");
+	public static final Block CITY_CROSSWALK = road("city_crosswalk");
+	public static final Block CITY_MANHOLE = road("city_manhole");
+	public static final Block CITY_NEON_CYAN = neon("city_neon_cyan");
+	public static final Block CITY_NEON_MAGENTA = neon("city_neon_magenta");
+	public static final Block CITY_NEON_YELLOW = neon("city_neon_yellow");
+	public static final Block CITY_NEON_RED = neon("city_neon_red");
+
+	private static Block road(String path) {
+		return Registry.register(BuiltInRegistries.BLOCK,
+				ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, path),
+				new Block(BlockBehaviour.Properties.of().strength(1.5F, 6.0F).noLootTable()));
+	}
+
+	private static Block neon(String path) {
+		return Registry.register(BuiltInRegistries.BLOCK,
+				ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, path),
+				new Block(BlockBehaviour.Properties.of()
+						.noCollission()
+						.noOcclusion()
+						.lightLevel(state -> 15)
+						.strength(0.8F, 3.0F)
+						.noLootTable()));
+	}
+
+	private DshBlocks() {
+	}
+
+	public static void init() {
+		// 类加载即注册。
+	}
+}

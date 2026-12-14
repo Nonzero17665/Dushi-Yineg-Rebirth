@@ -1,0 +1,23 @@
+{
+	"rarity": "e",
+	"skills": [
+		"dushiyineng:brute_jab"
+	],
+	"unlocks": {
+		"1": [
+			"dushiyineng:brute_shoulder"
+		],
+		"2": [
+			"dushiyineng:brute_slam"
+		],
+		"3": [
+			"dushiyineng:brute_quake"
+		],
+		"4": [
+			"dushiyineng:brute_rift"
+		],
+		"5": [
+			"dushiyineng:brute_savage"
+		]
+	}
+}

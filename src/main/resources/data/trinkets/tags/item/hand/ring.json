@@ -1,0 +1,11 @@
+{
+	"replace": false,
+	"values": [
+		"dushiyineng:sports_band",
+		"dushiyineng:energy_band",
+		"dushiyineng:piezo_band",
+		"dushiyineng:suppressor_cuff",
+		"dushiyineng:phase_anchor",
+		"dushiyineng:zero_core"
+	]
+}

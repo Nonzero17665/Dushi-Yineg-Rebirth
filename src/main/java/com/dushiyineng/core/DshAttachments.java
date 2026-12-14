@@ -59,6 +59,49 @@ public final class DshAttachments {
 					.initializer(com.dushiyineng.combat.GuardState::new)
 					.copyOnDeath());
 
+	/** 异能觉醒状态与个人评定。 */
+	public static final AttachmentType<AbilityState> ABILITY = AttachmentRegistry.create(
+			ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "ability"),
+			builder -> builder
+					.persistent(AbilityState.CODEC)
+					.initializer(AbilityState::new)
+					.copyOnDeath());
+
+	/** 极速者的「时感」个人设置：流速百分比 + 自身是否也减速。 */
+	public static final AttachmentType<com.dushiyineng.combat.SpeedsterSettings> TIME_SETTINGS =
+			AttachmentRegistry.create(
+					ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "time_settings"),
+					builder -> builder
+							.persistent(com.dushiyineng.combat.SpeedsterSettings.CODEC)
+							.initializer(() -> com.dushiyineng.combat.SpeedsterSettings.DEFAULT)
+							.copyOnDeath());
+
+	/** 任务/委托状态：进度、领取、完成记录。落盘，死亡保留。 */
+	public static final AttachmentType<com.dushiyineng.quest.QuestState> QUESTS =
+			AttachmentRegistry.create(
+					ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "quests"),
+					builder -> builder
+							.persistent(com.dushiyineng.quest.QuestState.CODEC)
+							.initializer(com.dushiyineng.quest.QuestState::new)
+							.copyOnDeath());
+
+	/** NPC 世界状态：阵营声望 + 对话旗标。落盘，死亡后保留。 */
+	public static final AttachmentType<com.dushiyineng.npc.NpcPlayerState> NPC_STATE =
+			AttachmentRegistry.create(
+					ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "npc_state"),
+					builder -> builder
+							.persistent(com.dushiyineng.npc.NpcPlayerState.CODEC)
+							.initializer(com.dushiyineng.npc.NpcPlayerState::new)
+							.copyOnDeath());
+
+	/** 极速者被动「闪避」的开关。落盘，死亡后保留。 */
+	public static final AttachmentType<Boolean> DODGE_ON = AttachmentRegistry.create(
+			ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "dodge_on"),
+			builder -> builder
+					.persistent(com.mojang.serialization.Codec.BOOL)
+					.initializer(() -> Boolean.FALSE)
+					.copyOnDeath());
+
 	public static void init() {
 		// 类加载即完成注册。
 	}

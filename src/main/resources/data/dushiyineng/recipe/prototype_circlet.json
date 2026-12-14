@@ -1,0 +1,19 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "equipment",
+	"ingredients": [
+		{
+			"item": "minecraft:netherite_scrap"
+		},
+		{
+			"item": "dushiyineng:phase_shard"
+		},
+		{
+			"item": "dushiyineng:esper_crystal"
+		}
+	],
+	"result": {
+		"id": "dushiyineng:prototype_circlet",
+		"count": 1
+	}
+}

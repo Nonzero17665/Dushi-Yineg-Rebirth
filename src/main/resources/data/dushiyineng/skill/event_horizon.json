@@ -1,0 +1,24 @@
+{
+	"windup": 4,
+	"impact_window": 2,
+	"recovery": 12,
+	"shape": "forward_box",
+	"range": 9.0,
+	"angle": 90.0,
+	"damage": 0.0,
+	"cost": 130.0,
+	"cooldown": 240,
+	"knockback": 0.0,
+	"launch": 0.0,
+	"fx": "gravity",
+	"gravity_collapse": true,
+	"gravity_ticks": 40,
+	"destruction": {
+		"radius": 2.8,
+		"hardness": 3.0,
+		"crater": "cylinder"
+	},
+	"animations": [
+		"dushiyineng:event_horizon"
+	]
+}

@@ -5,8 +5,30 @@
 	"shape": "forward_box",
 	"range": 8.0,
 	"angle": 90.0,
-	"damage": 4.0,
-	"cost": 8.0,
+	"damage": 8.0,
+	"hitstop": 2,
+	"fx": "speed",
+	"cost": 20.0,
+	"knockback": 0.35,
+	"cooldown": 8,
 	"next": "dushiyineng:heavy_strike",
-	"animation": "dushiyineng:punch_right"
+	"animations": [
+		"dushiyineng:punch_right",
+		"dushiyineng:punch_left",
+		"dushiyineng:punch_chop"
+	],
+	"weapon_animations": {
+		"blade": [
+			"dushiyineng:blade_slash_a",
+			"dushiyineng:blade_slash_b"
+		],
+		"blunt": [
+			"dushiyineng:blunt_swing_a",
+			"dushiyineng:blunt_swing_b"
+		],
+		"polearm": [
+			"dushiyineng:pole_thrust",
+			"dushiyineng:pole_sweep"
+		]
+	}
 }

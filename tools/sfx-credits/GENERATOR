@@ -1,0 +1,1 @@
+这套音效由 tools/sfx_v2.py 生成。要换方案请改这个脚本，不要用 soundgen.py / soundfetch.py / realsfx.py 覆盖。

@@ -184,9 +184,14 @@ public final class DushiyinengClient implements ClientModInitializer {
 		// HUD：能量条 + 装填槽 + 轮盘。注册收在 client/hud 包里，
 		// 这样 lint 的"HUD 只能在 hud 包内"规则才守得住。
 		HudRenderer.register();
+		// 表现验收命令：/dshvfx（客户端专用，不需要 OP）
+		com.dushiyineng.client.command.VfxLabCommand.register();
 
 		// 进世界把「时感」设置同步给服务端（服务端以它为准，掉线也保留）
-		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> DshClientConfig.sendTimeSettings());
+		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
+			DshClientConfig.sendTimeSettings();
+			DshClientConfig.sendCombatFeedbackSettings();
+		});
 
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
 			ClientCooldowns.clear();

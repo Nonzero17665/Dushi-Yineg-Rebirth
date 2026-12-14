@@ -1,0 +1,46 @@
+{
+	"targets": [ "bloom", "swap" ],
+	"passes": [
+		{
+			"name": "dsh_bloom_extract",
+			"intarget": "minecraft:main",
+			"outtarget": "bloom",
+			"uniforms": [
+				{ "name": "Threshold", "values": [ 0.56 ] },
+				{ "name": "Strength", "values": [ 0.0 ] }
+			]
+		},
+		{
+			"name": "dsh_bloom_blur",
+			"intarget": "bloom",
+			"outtarget": "swap",
+			"uniforms": [
+				{ "name": "Radius", "values": [ 3.1 ] }
+			]
+		},
+		{
+			"name": "dsh_bloom_blur",
+			"intarget": "swap",
+			"outtarget": "bloom",
+			"uniforms": [
+				{ "name": "Radius", "values": [ 3.1 ] }
+			]
+		},
+		{
+			"name": "dsh_bloom_combine",
+			"intarget": "minecraft:main",
+			"outtarget": "swap",
+			"auxtargets": [
+				{ "name": "BloomSampler", "id": "bloom" }
+			],
+			"uniforms": [
+				{ "name": "Strength", "values": [ 0.0 ] }
+			]
+		},
+		{
+			"name": "blit",
+			"intarget": "swap",
+			"outtarget": "minecraft:main"
+		}
+	]
+}

@@ -1,0 +1,19 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "equipment",
+	"ingredients": [
+		{
+			"item": "dushiyineng:esper_crystal"
+		},
+		{
+			"item": "dushiyineng:phase_shard"
+		},
+		{
+			"item": "minecraft:netherite_scrap"
+		}
+	],
+	"result": {
+		"id": "dushiyineng:highfreq_blade",
+		"count": 1
+	}
+}

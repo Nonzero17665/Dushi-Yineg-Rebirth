@@ -1,0 +1,16 @@
+{
+	"kind": "side",
+	"category": "collection",
+	"title": "腐肉回收",
+	"description": "黑市需要一批腐肉做诱饵。别问用途。",
+	"objectives": [
+		{ "type": "item", "target": "minecraft:rotten_flesh", "amount": 16 }
+	],
+	"rewards": [
+		{ "type": "grade_progress", "amount": 20 },
+		{ "type": "attribute_points", "amount": 2 }
+	],
+	"giver": "black_market",
+	"turn_in": "black_market",
+	"version": 1
+}

@@ -1,0 +1,19 @@
+{
+	"start": "root",
+	"nodes": {
+		"root": {
+			"text": "补给、装备、一次性用品，都从我这里走账。别拿管理局的东西去黑市倒卖。",
+			"options": [
+				{ "text": "看看补给。", "actions": [{ "type": "open_shop" }], "end": true },
+				{ "text": "管理局还招人吗？", "next": "join" },
+				{ "text": "只是路过。", "end": true }
+			]
+		},
+		"join": {
+			"text": "去前台登记，或者直接找接待员。你要是黑市的人，最好别在这儿晃。",
+			"options": [
+				{ "text": "我知道了。", "next": "root" }
+			]
+		}
+	}
+}

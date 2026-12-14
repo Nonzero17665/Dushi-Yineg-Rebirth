@@ -1,0 +1,23 @@
+{
+	"rarity": "c",
+	"skills": [
+		"dushiyineng:electric_arc"
+	],
+	"unlocks": {
+		"1": [
+			"dushiyineng:electric_lance"
+		],
+		"2": [
+			"dushiyineng:electric_chain"
+		],
+		"3": [
+			"dushiyineng:electric_cage"
+		],
+		"4": [
+			"dushiyineng:electric_field"
+		],
+		"5": [
+			"dushiyineng:electric_storm"
+		]
+	}
+}

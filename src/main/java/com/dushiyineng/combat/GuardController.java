@@ -1,12 +1,14 @@
 package com.dushiyineng.combat;
 
 import com.dushiyineng.core.DshAttachments;
+import com.dushiyineng.core.DshParticles;
+import com.dushiyineng.core.DshSounds;
+import com.dushiyineng.gear.GearService;
+import com.dushiyineng.net.DshNetworking;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -32,8 +34,8 @@ public final class GuardController {
 	private static final float PERFECT_FACTOR = 0.08F;
 	/** 普通防御的伤害系数。 */
 	private static final float GUARD_FACTOR = 0.4F;
-	/** 每点伤害消耗的体力倍率。 */
-	private static final float STAMINA_PER_DAMAGE = 4.0F;
+	/** 每点伤害消耗的体力倍率。高武能量池更大，降到 2.0。 */
+	private static final float STAMINA_PER_DAMAGE = 2.0F;
 
 	/** 正在防御的玩家 → 防御起始 tick。 */
 	private static final Map<UUID, Long> GUARDING = new ConcurrentHashMap<>();
@@ -59,11 +61,15 @@ public final class GuardController {
 			return false;
 		}
 		GUARDING.put(entity.getUUID(), level.getGameTime());
+		// 防御是持续姿态，不能等 5 tick 的 profile 快照；起手和松手都即时广播。
+		DshNetworking.sendGuardState(level, entity, true);
 		return true;
 	}
 
 	public static void stop(LivingEntity entity) {
-		GUARDING.remove(entity.getUUID());
+		if (GUARDING.remove(entity.getUUID()) != null && entity.level() instanceof ServerLevel level) {
+			DshNetworking.sendGuardState(level, entity, false);
+		}
 	}
 
 	/**
@@ -89,35 +95,45 @@ public final class GuardController {
 		long now = level.getGameTime();
 		if (guard.isBroken(now)) {
 			GUARDING.remove(target.getUUID());
+			DshNetworking.sendGuardState(level, target, false);
 			return amount;
 		}
 
-		boolean perfect = now - startTick <= PERFECT_WINDOW_TICKS;
-		float cost = amount * STAMINA_PER_DAMAGE;
+		int perfectWindow = PERFECT_WINDOW_TICKS + GearService.guardWindow(target);
+		boolean perfect = now - startTick <= perfectWindow;
+		com.dushiyineng.core.ProfileState profile = target.getAttached(DshAttachments.PROFILE);
+		float cost = amount * STAMINA_PER_DAMAGE
+				* (profile == null ? 1.0F : (float) com.dushiyineng.core.StageStats.staminaFactor(profile))
+				* GearService.guardCostMultiplier(target);
 
 		if (!perfect && !energy.has(cost)) {
 			// 能量打空：破防，本次伤害全额进账，并且一段时间内不能再防。
 			guard.breakUntil(now + BREAK_TICKS);
 			GUARDING.remove(target.getUUID());
-			feedback(level, target, true);
+			DshNetworking.sendGuardState(level, target, false);
+			feedback(level, target, true, false);
 			return amount;
 		}
 
 		if (!perfect) {
 			energy.spend(cost, now);
 		}
-		feedback(level, target, false);
+		feedback(level, target, false, perfect);
 		return perfect ? amount * PERFECT_FACTOR : amount * GUARD_FACTOR;
 	}
 
-	/** 格挡反馈：火花 + 闷响。没有面板，也不该有。 */
-	private static void feedback(ServerLevel level, LivingEntity target, boolean broken) {
+	/** 格挡反馈：火花 + 专属金属声。没有面板，也不该有。 */
+	private static void feedback(ServerLevel level, LivingEntity target, boolean broken, boolean perfect) {
 		double x = target.getX();
 		double y = target.getY() + target.getBbHeight() * 0.6;
 		double z = target.getZ();
-		level.sendParticles(ParticleTypes.CRIT, x, y, z, broken ? 18 : 8, 0.3, 0.3, 0.3, 0.12);
+		if (perfect) {
+			level.sendParticles(DshParticles.CRIT_STAR, x, y, z, 14, 0.25, 0.25, 0.25, 0.18);
+		} else {
+			level.sendParticles(DshParticles.GUARD_SPARK, x, y, z, broken ? 18 : 8, 0.3, 0.3, 0.3, 0.12);
+		}
 		level.playSound(null, target.blockPosition(),
-				broken ? SoundEvents.SHIELD_BREAK : SoundEvents.SHIELD_BLOCK,
-				SoundSource.PLAYERS, 0.7F, broken ? 0.9F : 1.2F);
+				broken ? DshSounds.GUARD_BREAK : perfect ? DshSounds.GUARD_PARRY : DshSounds.GUARD_BLOCK,
+				SoundSource.PLAYERS, 0.8F, broken ? 0.9F : perfect ? 1.1F : 1.0F);
 	}
 }

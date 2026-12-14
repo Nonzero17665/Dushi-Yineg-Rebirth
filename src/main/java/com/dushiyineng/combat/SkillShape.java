@@ -15,7 +15,9 @@ public enum SkillShape implements StringRepresentable {
 	/** 水平横扫：横向范围大，纵深薄。 */
 	HORIZONTAL_PLANE("horizontal_plane"),
 	/** 垂直劈砍：纵深中等，上下范围大。 */
-	VERTICAL_PLANE("vertical_plane");
+	VERTICAL_PLANE("vertical_plane"),
+	/** 细长直线：空间斩/贯穿射线，横向很窄、纵深拉满。 */
+	LINE("line");
 
 	public static final Codec<SkillShape> CODEC = StringRepresentable.fromEnum(SkillShape::values);
 

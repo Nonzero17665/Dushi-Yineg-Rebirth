@@ -1,0 +1,8 @@
+{
+	"variants": {
+		"facing=north": { "model": "dushiyineng:block/city_billboard" },
+		"facing=south": { "model": "dushiyineng:block/city_billboard" },
+		"facing=east": { "model": "dushiyineng:block/city_billboard" },
+		"facing=west": { "model": "dushiyineng:block/city_billboard" }
+	}
+}

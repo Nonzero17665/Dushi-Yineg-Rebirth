@@ -1,0 +1,22 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "equipment",
+	"ingredients": [
+		{
+			"item": "minecraft:black_wool"
+		},
+		{
+			"item": "minecraft:black_wool"
+		},
+		{
+			"item": "dushiyineng:suppressor_fiber"
+		},
+		{
+			"item": "dushiyineng:esper_crystal"
+		}
+	],
+	"result": {
+		"id": "dushiyineng:night_jacket",
+		"count": 1
+	}
+}

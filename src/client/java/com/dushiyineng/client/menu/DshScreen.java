@@ -1,6 +1,7 @@
 package com.dushiyineng.client.menu;
 
 import com.dushiyineng.client.menu.page.ConfigPage;
+import com.dushiyineng.client.menu.page.GearPage;
 import com.dushiyineng.client.menu.page.PartyPage;
 import com.dushiyineng.client.menu.page.QuestsPage;
 import com.dushiyineng.client.menu.page.SkillsPage;
@@ -36,7 +37,7 @@ public class DshScreen extends Screen {
 	private static final int TAB_GAP = 2;
 	private static final int TAB_H = 12;
 	private static final int TAB_Y = 6;
-	private static final int TABS_X = 232;
+	private static final int TABS_X = 198;
 
 	private static final float SWITCH_MS = 180.0F;
 	private static final int SWITCH_DISTANCE = 120;
@@ -155,7 +156,7 @@ public class DshScreen extends Screen {
 				return true;
 			}
 		}
-		return this.pages.get(this.index).clicked(uiX, uiY) || super.mouseClicked(mouseX, mouseY, button);
+		return this.pages.get(this.index).clicked(uiX, uiY, button) || super.mouseClicked(mouseX, mouseY, button);
 	}
 
 	private int toUiX(int mouseX) {

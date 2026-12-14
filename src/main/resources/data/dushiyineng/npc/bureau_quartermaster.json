@@ -1,0 +1,30 @@
+{
+	"name": "管理局军需官",
+	"role": "merchant",
+	"faction": "bureau",
+	"skin": {
+		"texture": "dushiyineng:textures/npc/bureau_receptionist.png",
+		"slim": false
+	},
+	"protected": true,
+	"movement": "stationary",
+	"dialogue": "bureau_quartermaster",
+	"quest_tags": ["bureau"],
+	"auto_quests": false,
+	"factions": {
+		"primary": "bureau",
+		"members": ["bureau", "civilian"]
+	},
+	"merchant": {
+		"trade": "bureau_supply",
+		"restock_seconds": 600
+	},
+	"stats": {
+		"health": 60,
+		"armor": 6,
+		"damage": 4,
+		"speed": 0.25,
+		"follow_range": 16
+	},
+	"name_visible": true
+}

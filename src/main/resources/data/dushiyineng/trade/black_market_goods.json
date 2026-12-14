@@ -1,0 +1,137 @@
+{
+	"title": "黑市货架",
+	"offers": [
+		{
+			"cost": [
+				{
+					"item": "minecraft:emerald",
+					"count": 8
+				}
+			],
+			"result": [
+				{
+					"item": "minecraft:ender_pearl",
+					"count": 1
+				}
+			],
+			"stock": 8,
+			"rep_price_factor": 0.9
+		},
+		{
+			"cost": [
+				{
+					"item": "minecraft:emerald",
+					"count": 16
+				}
+			],
+			"result": [
+				{
+					"item": "minecraft:diamond",
+					"count": 1
+				}
+			],
+			"stock": 4,
+			"rep_price_factor": 0.85
+		},
+		{
+			"cost": [
+				{
+					"item": "minecraft:emerald",
+					"count": 24
+				}
+			],
+			"result": [
+				{
+					"item": "minecraft:experience_bottle",
+					"count": 4
+				}
+			],
+			"stock": 6,
+			"rep_min": 10,
+			"faction": "black_market",
+			"rep_price_factor": 0.8
+		},
+		{
+			"cost": [
+				{
+					"item": "minecraft:emerald",
+					"count": 18
+				},
+				{
+					"item": "dushiyineng:esper_crystal",
+					"count": 1
+				}
+			],
+			"result": [
+				{
+					"item": "dushiyineng:reflex_blade",
+					"count": 1
+				}
+			],
+			"stock": 2,
+			"rep_price_factor": 0.85
+		},
+		{
+			"cost": [
+				{
+					"item": "minecraft:emerald",
+					"count": 16
+				},
+				{
+					"item": "dushiyineng:carbon_fiber",
+					"count": 2
+				}
+			],
+			"result": [
+				{
+					"item": "dushiyineng:night_jacket",
+					"count": 1
+				}
+			],
+			"stock": 2,
+			"rep_price_factor": 0.85
+		},
+		{
+			"cost": [
+				{
+					"item": "minecraft:emerald",
+					"count": 22
+				},
+				{
+					"item": "dushiyineng:phase_shard",
+					"count": 1
+				}
+			],
+			"result": [
+				{
+					"item": "dushiyineng:phase_anchor",
+					"count": 1
+				}
+			],
+			"stock": 1,
+			"rep_min": 10,
+			"rep_price_factor": 0.8
+		},
+		{
+			"cost": [
+				{
+					"item": "minecraft:emerald",
+					"count": 40
+				},
+				{
+					"item": "dushiyineng:esper_crystal",
+					"count": 2
+				}
+			],
+			"result": [
+				{
+					"item": "dushiyineng:council_blackcard",
+					"count": 1
+				}
+			],
+			"stock": 1,
+			"rep_min": 40,
+			"rep_price_factor": 0.7
+		}
+	]
+}

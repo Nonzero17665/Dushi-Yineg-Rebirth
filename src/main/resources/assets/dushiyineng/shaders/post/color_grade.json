@@ -1,0 +1,22 @@
+{
+	"targets": [ "swap" ],
+	"passes": [
+		{
+			"name": "dsh_color_grade",
+			"intarget": "minecraft:main",
+			"outtarget": "swap",
+			"uniforms": [
+				{ "name": "Strength", "values": [ 0.0 ] },
+				{ "name": "TintR", "values": [ 0.0 ] },
+				{ "name": "TintG", "values": [ 0.0 ] },
+				{ "name": "TintB", "values": [ 0.0 ] },
+				{ "name": "Vignette", "values": [ 0.0 ] }
+			]
+		},
+		{
+			"name": "blit",
+			"intarget": "swap",
+			"outtarget": "minecraft:main"
+		}
+	]
+}

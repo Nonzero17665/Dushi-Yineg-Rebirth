@@ -1,0 +1,24 @@
+{
+	"windup": 3,
+	"impact_window": 10,
+	"recovery": 8,
+	"shape": "forward_box",
+	"range": 3.2,
+	"angle": 110.0,
+	"damage": 4.0,
+	"cost": 55.0,
+	"cooldown": 40,
+	"knockback": 0.10,
+	"launch": 0.02,
+	"fx": "speed",
+	"hit_ticks": [
+		0,
+		2,
+		4,
+		6,
+		8
+	],
+	"animations": [
+		"dushiyineng:speedster_flurry"
+	]
+}

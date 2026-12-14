@@ -14,8 +14,10 @@ public final class SkillIds {
 	public static final ResourceLocation BASIC_STRIKE = id("basic_strike");
 	/** 第二段：重击。 */
 	public static final ResourceLocation HEAVY_STRIKE = id("heavy_strike");
-	/** 第三段：终结技。 */
-	public static final ResourceLocation COMBO_FINISH = id("combo_finish");
+	/** 第三段：连击。一段动作内结算多次，不是终结技。 */
+	public static final ResourceLocation COMBO = id("combo");
+	/** 基础闪避：后空翻。所有人都有，给短暂无敌帧。 */
+	public static final ResourceLocation FLIP = id("basic_flip");
 
 	private SkillIds() {
 	}

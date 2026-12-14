@@ -1,0 +1,15 @@
+{
+	"display": "普通市民",
+	"color": "8C9099",
+	"default_attitude": "neutral",
+	"joinable": false,
+	"hostile_below": -40,
+	"friendly_at": 40,
+	"relations": {
+		"bureau": "neutral",
+		"school": "neutral",
+		"black_market": "neutral",
+		"wild": "neutral"
+	},
+	"tags": ["civilian"]
+}

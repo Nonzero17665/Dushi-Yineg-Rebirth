@@ -1,0 +1,24 @@
+{
+	"windup": 3,
+	"impact_window": 3,
+	"recovery": 7,
+	"shape": "forward_box",
+	"range": 8.0,
+	"angle": 100.0,
+	"damage": 18.0,
+	"cost": 45.0,
+	"cooldown": 24,
+	"knockback": 0.5,
+	"launch": 0.05,
+	"fx": "sonic",
+	"effects": {
+		"hit": {
+			"id": "minecraft:slowness",
+			"duration": 60,
+			"amplifier": 0
+		}
+	},
+	"animations": [
+		"dushiyineng:sonic_lance"
+	]
+}

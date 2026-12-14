@@ -1,0 +1,19 @@
+{
+	"targets": [ "swap" ],
+	"passes": [
+		{
+			"name": "dsh_spatial_warp",
+			"intarget": "minecraft:main",
+			"outtarget": "swap",
+			"uniforms": [
+				{ "name": "Warp", "values": [ 0.0 ] },
+				{ "name": "Time", "values": [ 0.0 ] }
+			]
+		},
+		{
+			"name": "blit",
+			"intarget": "swap",
+			"outtarget": "minecraft:main"
+		}
+	]
+}

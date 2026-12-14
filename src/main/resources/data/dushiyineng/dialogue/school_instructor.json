@@ -1,0 +1,86 @@
+{
+	"start": "root",
+	"nodes": {
+		"root": {
+			"text": "站直。气要沉下去，不是憋在胸口。你今天又是来混训练的？",
+			"options": [
+				{
+					"text": "我想学点东西。",
+					"next": "training"
+				},
+				{
+					"text": "学院有什么委托？",
+					"next": "board"
+				},
+				{
+					"text": "我想加入学院。",
+					"conditions": [
+						{
+							"type": "player_faction",
+							"faction": "school",
+							"state": "not_member"
+						}
+					],
+					"actions": [
+						{
+							"type": "join_faction",
+							"faction": "school"
+						}
+					],
+					"next": "joined"
+				},
+				{
+					"text": "我已经觉醒了。",
+					"conditions": [
+						{
+							"type": "grade_min",
+							"grade": 1
+						}
+					],
+					"next": "progress"
+				},
+				{
+					"text": "今天就到这里。",
+					"end": true
+				}
+			]
+		},
+		"training": {
+			"text": "先练步伐，再练出手。别学那些一上来就炸楼的蠢货——楼塌了，人也没了。",
+			"options": [
+				{
+					"text": "记住了。",
+					"next": "root"
+				}
+			]
+		},
+		"board": {
+			"text": "学院的试炼和委托都在这。量力而行，别拿命换评价。",
+			"quests": true,
+			"options": [
+				{
+					"text": "我再看看。",
+					"next": "root"
+				}
+			]
+		},
+		"progress": {
+			"text": "觉醒只是起点。你现在的评定还撑不起真正的战斗，去接试炼，把底子打牢。",
+			"options": [
+				{
+					"text": "我会的。",
+					"next": "root"
+				}
+			]
+		},
+		"joined": {
+			"text": "学院不养闲人。从今天起，你的训练成绩会记在档案里。",
+			"options": [
+				{
+					"text": "我不会丢脸。",
+					"next": "root"
+				}
+			]
+		}
+	}
+}

@@ -9,13 +9,14 @@ import software.bernie.geckolib.model.GeoModel;
 /**
  * 护甲 geo 模型。
  *
- * <p>每套制服可以有独立骨骼（{@code geo/armor_<set>.geo.json}）——学生制服、
- * 防暴背心、研究服的身形完全不同，共用一套骨骼等于六套只有一种造型。
- * 还没单独建模的套装回退到 {@code gear_armor.geo.json}。
+ * <p>每套制服都有独立骨骼（{@code geo/armor_<set>.geo.json}）——学生制服、
+ * 运动服、防暴背心、研究服、隐蔽装、实验体战斗服的身形与造型件完全不同，
+ * 共用一套骨骼等于六套只有一种造型。
  */
 public final class DshArmorGeoModel extends GeoModel<DshArmorItem> {
 	/** 已有专属骨骼的套装。 */
-	private static final java.util.Set<String> CUSTOM = java.util.Set.of("bureau");
+	private static final java.util.Set<String> CUSTOM = java.util.Set.of(
+			"school", "sports", "bureau", "lab", "night", "prototype");
 
 	@Override
 	public ResourceLocation getModelResource(DshArmorItem item) {

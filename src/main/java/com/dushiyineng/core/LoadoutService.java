@@ -16,8 +16,7 @@ public final class LoadoutService {
 		OK,
 		ALREADY_KNOWN,
 		NOT_KNOWN,
-		BAD_SLOT,
-		EMPTY_SLOT
+		BAD_SLOT
 	}
 
 	private LoadoutService() {
@@ -54,21 +53,23 @@ public final class LoadoutService {
 		return Result.OK;
 	}
 
+	/**
+	 * 切换当前槽。空槽也允许选中 —— 选中是"编辑光标的落点"，不是"必须能施法"：
+	 * 不允许选空槽，玩家就永远没法把新技能装进第四个槽。
+	 */
 	public static Result select(LivingEntity entity, int slot) {
 		if (slot < 0 || slot >= LoadoutState.SLOTS) {
 			return Result.BAD_SLOT;
 		}
-		LoadoutState state = of(entity);
-		if (state.slot(slot) == null) {
-			return Result.EMPTY_SLOT;
-		}
-		state.setActive(slot);
+		of(entity).setActive(slot);
 		return Result.OK;
 	}
 
 	/** 把整份状态推给客户端。面板与轮盘都只读这一份数据。 */
 	public static void sync(ServerPlayer player) {
 		LoadoutState state = of(player);
+		// 数据包删过技能时，存档里可能留着已经不存在的 id；同步前先清掉。
+		state.pruneUnknown(id -> SkillTable.get().get(id) != null);
 		com.dushiyineng.net.DshNetworking.sendLoadout(player, state);
 	}
 }

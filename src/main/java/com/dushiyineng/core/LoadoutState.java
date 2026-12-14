@@ -7,6 +7,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
@@ -55,8 +56,9 @@ public final class LoadoutState {
 		return known.contains(id);
 	}
 
+	/** 保持授予顺序。{@code Set.copyOf} 会让客户端技能列表在每次同步后换序。 */
 	public Set<ResourceLocation> known() {
-		return Set.copyOf(known);
+		return java.util.Collections.unmodifiableSet(known);
 	}
 
 	public boolean learn(ResourceLocation id) {
@@ -93,6 +95,23 @@ public final class LoadoutState {
 	@Nullable
 	public ResourceLocation activeSkill() {
 		return slots[active];
+	}
+
+	/**
+	 * 清理存档里的悬空技能 id：数据包删掉某个技能后，已拥有列表与装填槽里的旧 id 不能继续留着，
+	 * 否则客户端会显示一个不存在的技能，服务端也会拒绝施法。
+	 *
+	 * @return 是否发生了清理
+	 */
+	public boolean pruneUnknown(Predicate<ResourceLocation> exists) {
+		boolean changed = known.removeIf(id -> !exists.test(id));
+		for (int i = 0; i < SLOTS; i++) {
+			if (slots[i] != null && !exists.test(slots[i])) {
+				slots[i] = null;
+				changed = true;
+			}
+		}
+		return changed;
 	}
 
 	private Map<String, ResourceLocation> slotMap() {

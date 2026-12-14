@@ -13,6 +13,9 @@ public final class ClientProfile {
 	private static int physique = 20;
 	private static int reaction = 20;
 	private static int load = 20;
+	private static int potency = 20;
+	private static int freePoints;
+	private static int statCap = 100;
 	private static boolean guarding;
 
 	private ClientProfile() {
@@ -24,6 +27,9 @@ public final class ClientProfile {
 		physique = payload.physique();
 		reaction = payload.reaction();
 		load = payload.load();
+		potency = payload.potency();
+		freePoints = payload.freePoints();
+		statCap = payload.statCap();
 		guarding = payload.guarding();
 	}
 
@@ -49,6 +55,18 @@ public final class ClientProfile {
 
 	public static int load() {
 		return load;
+	}
+
+	public static int potency() {
+		return potency;
+	}
+
+	public static int freePoints() {
+		return freePoints;
+	}
+
+	public static int statCap() {
+		return statCap;
 	}
 
 	public static boolean guarding() {

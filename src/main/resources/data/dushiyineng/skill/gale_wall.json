@@ -1,0 +1,17 @@
+{
+	"windup": 3,
+	"impact_window": 3,
+	"recovery": 9,
+	"shape": "forward_box",
+	"range": 5.0,
+	"angle": 120.0,
+	"damage": 22.0,
+	"cost": 45.0,
+	"cooldown": 20,
+	"knockback": 1.4,
+	"launch": 0.3,
+	"fx": "gale",
+	"animations": [
+		"dushiyineng:gale_wall"
+	]
+}

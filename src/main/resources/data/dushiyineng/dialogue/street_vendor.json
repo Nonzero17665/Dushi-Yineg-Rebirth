@@ -1,0 +1,36 @@
+{
+	"start": "root",
+	"nodes": {
+		"root": {
+			"text": "刚出炉的面包，热的。要来一份吗？",
+			"options": [
+				{
+					"text": "来一份。",
+					"conditions": [
+						{ "type": "flag", "flag": "vendor_bread", "value": false }
+					],
+					"actions": [
+						{ "type": "give_item", "item": "minecraft:bread", "amount": 2 },
+						{ "type": "set_flag", "flag": "vendor_bread", "value": true },
+						{ "type": "message", "message": "面包还烫手。" }
+					],
+					"next": "thanks"
+				},
+				{ "text": "这附近有什么新鲜事？", "next": "gossip" },
+				{ "text": "不用了。", "end": true }
+			]
+		},
+		"thanks": {
+			"text": "拿好。城里最近不太平，夜里别往旧城区走。",
+			"options": [
+				{ "text": "谢了。", "next": "root" }
+			]
+		},
+		"gossip": {
+			"text": "管理局的人最近老往旧城区跑，黑市那边也在收‘样本’。你要是有本事，倒是可以去看看。",
+			"options": [
+				{ "text": "我会留意的。", "next": "root" }
+			]
+		}
+	}
+}

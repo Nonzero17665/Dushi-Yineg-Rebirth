@@ -1,0 +1,18 @@
+{
+	"windup": 3,
+	"impact_window": 2,
+	"recovery": 6,
+	"shape": "forward_box",
+	"range": 8.0,
+	"angle": 90.0,
+	"damage": 0.0,
+	"cost": 0.0,
+	"cooldown": 20,
+	"knockback": 0.0,
+	"launch": 0.0,
+	"fx": "shadow",
+	"shadow_domain": true,
+	"animations": [
+		"dushiyineng:shadow_domain"
+	]
+}

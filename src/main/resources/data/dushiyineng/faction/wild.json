@@ -1,0 +1,15 @@
+{
+	"display": "野生觉醒者",
+	"color": "8CBF6A",
+	"default_attitude": "hostile",
+	"joinable": false,
+	"hostile_below": -10,
+	"friendly_at": 30,
+	"relations": {
+		"bureau": "hostile",
+		"school": "hostile",
+		"black_market": "neutral",
+		"civilian": "neutral"
+	},
+	"tags": ["wild", "rogue"]
+}

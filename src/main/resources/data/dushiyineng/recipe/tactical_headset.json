@@ -1,0 +1,19 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "misc",
+	"ingredients": [
+		{
+			"item": "minecraft:iron_ingot"
+		},
+		{
+			"item": "dushiyineng:esper_crystal"
+		},
+		{
+			"item": "dushiyineng:suppressor_fiber"
+		}
+	],
+	"result": {
+		"id": "dushiyineng:tactical_headset",
+		"count": 1
+	}
+}

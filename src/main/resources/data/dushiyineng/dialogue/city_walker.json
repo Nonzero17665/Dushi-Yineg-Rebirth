@@ -1,0 +1,21 @@
+{
+	"start": "root",
+	"nodes": {
+		"root": {
+			"text": "今天城里还算安静。你是新来的觉醒者吧？",
+			"options": [
+				{ "text": "旧城区怎么走？", "next": "old" },
+				{ "text": "管理局在哪儿？", "next": "bureau" },
+				{ "text": "没事，随便逛逛。", "end": true }
+			]
+		},
+		"old": {
+			"text": "往南一直走，过了围墙就是旧城区。晚上别去，最近那边不太对劲。",
+			"options": [{ "text": "知道了。", "next": "root" }]
+		},
+		"bureau": {
+			"text": "北边那栋白色大楼。前台接待员很好认，穿制服的。",
+			"options": [{ "text": "谢了。", "next": "root" }]
+		}
+	}
+}

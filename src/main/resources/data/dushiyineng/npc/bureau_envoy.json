@@ -1,0 +1,27 @@
+{
+	"name": "管理局特派员",
+	"role": "informant",
+	"faction": "bureau",
+	"skin": {
+		"player": "Notch",
+		"fallback": "dushiyineng:textures/npc/default.png",
+		"slim": false
+	},
+	"protected": true,
+	"movement": "stationary",
+	"dialogue": "bureau_receptionist",
+	"quest_tags": ["bureau"],
+	"auto_quests": false,
+	"factions": {
+		"primary": "bureau",
+		"members": ["bureau", "civilian"]
+	},
+	"stats": {
+		"health": 60,
+		"armor": 6,
+		"damage": 4,
+		"speed": 0.25,
+		"follow_range": 16
+	},
+	"name_visible": true
+}

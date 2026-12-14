@@ -1,0 +1,23 @@
+{
+	"rarity": "e",
+	"skills": [
+		"dushiyineng:harden_skin"
+	],
+	"unlocks": {
+		"1": [
+			"dushiyineng:harden_bone"
+		],
+		"2": [
+			"dushiyineng:harden_shock"
+		],
+		"3": [
+			"dushiyineng:harden_guard"
+		],
+		"4": [
+			"dushiyineng:harden_break"
+		],
+		"5": [
+			"dushiyineng:harden_body"
+		]
+	}
+}

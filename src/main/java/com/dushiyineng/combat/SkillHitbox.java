@@ -1,5 +1,6 @@
 package com.dushiyineng.combat;
 
+import com.dushiyineng.npc.faction.FactionService;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.server.level.ServerLevel;
@@ -19,14 +20,15 @@ public final class SkillHitbox {
 	private SkillHitbox() {
 	}
 
-	public static List<LivingEntity> findTargets(ServerLevel level, LivingEntity caster, SkillType type) {
+	public static List<LivingEntity> findTargets(ServerLevel level, LivingEntity caster, SkillType type,
+			int rangeBonus) {
 		Vec3 forward = Vec3.directionFromRotation(caster.getXRot(), caster.getYRot());
 		Vec3 worldUp = new Vec3(0.0, 1.0, 0.0);
 		Vec3 right = forward.cross(worldUp);
 		right = right.lengthSqr() < 1.0E-6 ? new Vec3(1.0, 0.0, 0.0) : right.normalize();
 		Vec3 up = right.cross(forward).normalize();
 
-		double range = type.range();
+		double range = type.range() + Math.max(0, rangeBonus);
 		Vec3 origin = caster.getEyePosition().add(0.0, -0.2, 0.0);
 
 		// 旋身（≥180°）本质是绕身的环，用薄盒会把 8 格外的目标全部漏掉，所以单独走半径判定。
@@ -58,6 +60,13 @@ public final class SkillHitbox {
 				hz = range * 0.5;
 				offset = range * 0.5;
 			}
+			case LINE -> {
+				// 一条从眼睛出发、贯到射程尽头的窄柱：横向 2 格、纵向 3.2 格
+				hx = 1.0;
+				hy = 1.6;
+				hz = range * 0.5;
+				offset = range * 0.5;
+			}
 			default -> throw new IllegalStateException("未知形状: " + type.shape());
 		}
 
@@ -69,7 +78,8 @@ public final class SkillHitbox {
 				center.x + radius, center.y + radius, center.z + radius);
 
 		List<LivingEntity> hit = new ArrayList<>();
-		for (LivingEntity candidate : level.getEntitiesOfClass(LivingEntity.class, broad, e -> e != caster && e.isAlive())) {
+		for (LivingEntity candidate : level.getEntitiesOfClass(LivingEntity.class, broad,
+				e -> e != caster && e.isAlive() && FactionService.canHarm(caster, e))) {
 			if (!overlaps(candidate.getBoundingBox(), center, right, up, forward, hx, hy, hz)) {
 				continue;
 			}
@@ -88,7 +98,8 @@ public final class SkillHitbox {
 				origin.x - range, origin.y - halfHeight, origin.z - range,
 				origin.x + range, origin.y + halfHeight, origin.z + range);
 		List<LivingEntity> hit = new ArrayList<>();
-		for (LivingEntity candidate : level.getEntitiesOfClass(LivingEntity.class, broad, e -> e != caster && e.isAlive())) {
+		for (LivingEntity candidate : level.getEntitiesOfClass(LivingEntity.class, broad,
+				e -> e != caster && e.isAlive() && FactionService.canHarm(caster, e))) {
 			double dx = candidate.getX() - origin.x;
 			double dz = candidate.getZ() - origin.z;
 			if (dx * dx + dz * dz > range * range) {

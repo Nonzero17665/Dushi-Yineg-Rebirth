@@ -1,0 +1,29 @@
+{
+	"windup": 4,
+	"impact_window": 10,
+	"recovery": 8,
+	"shape": "forward_box",
+	"range": 5.5,
+	"angle": 120.0,
+	"damage": 7.0,
+	"cost": 60.0,
+	"cooldown": 34,
+	"knockback": 0.12,
+	"launch": 0.05,
+	"fx": "gale",
+	"hit_ticks": [
+		0,
+		4,
+		8
+	],
+	"effects": {
+		"hit": {
+			"id": "minecraft:slowness",
+			"duration": 20,
+			"amplifier": 0
+		}
+	},
+	"animations": [
+		"dushiyineng:gale_flurry"
+	]
+}

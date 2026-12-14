@@ -17,13 +17,21 @@
 		]
 	},
 	"mixins": [
-		"dushiyineng.mixins.json"
+		"dushiyineng.mixins.json",
+		{
+			"config": "dushiyineng.client.mixins.json",
+			"environment": "client"
+		}
 	],
 	"depends": {
 		"fabricloader": ">=0.20.1",
 		"minecraft": "~1.21.1",
 		"java": ">=21",
 		"fabric-api": "*",
-		"player_animation_library": ">=1.1.6"
+		"player_animation_library": ">=1.1.6",
+		"geckolib": ">=4.9.6",
+		"trinkets": ">=3.10.0",
+		"cardinal-components-base": ">=3.0.0",
+		"cardinal-components-entity": ">=3.0.0"
 	}
 }

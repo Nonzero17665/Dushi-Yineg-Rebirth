@@ -1,0 +1,22 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "equipment",
+	"ingredients": [
+		{
+			"item": "dushiyineng:phase_shard"
+		},
+		{
+			"item": "dushiyineng:esper_crystal"
+		},
+		{
+			"item": "dushiyineng:memory_alloy"
+		},
+		{
+			"item": "minecraft:netherite_ingot"
+		}
+	],
+	"result": {
+		"id": "dushiyineng:phase_blade",
+		"count": 1
+	}
+}

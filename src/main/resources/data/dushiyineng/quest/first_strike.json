@@ -1,0 +1,14 @@
+{
+	"kind": "side",
+	"category": "training",
+	"title": "初次出手",
+	"description": "在训练场里把轻击练顺，别在真正拼命的时候卡壳。",
+	"objectives": [
+		{ "type": "skill", "target": "dushiyineng:basic_strike", "amount": 5 }
+	],
+	"rewards": [
+		{ "type": "attribute_points", "amount": 1 }
+	],
+	"giver": "school",
+	"version": 1
+}

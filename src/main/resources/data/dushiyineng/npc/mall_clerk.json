@@ -1,0 +1,28 @@
+{
+	"role": "informant",
+	"protected": true,
+	"movement": "stationary",
+	"dialogue": "facility_staff",
+	"quest_tags": [],
+	"auto_quests": false,
+	"stats": {
+		"health": 40,
+		"armor": 3,
+		"damage": 2,
+		"speed": 0.25,
+		"follow_range": 12
+	},
+	"name_visible": true,
+	"name": "商场店员",
+	"skin": {
+		"texture": "dushiyineng:textures/npc/street_vendor.png",
+		"slim": false
+	},
+	"faction": "civilian",
+	"factions": {
+		"primary": "civilian",
+		"members": [
+			"civilian"
+		]
+	}
+}

@@ -1,0 +1,27 @@
+{
+	"kind": "story",
+	"category": "misc",
+	"title": "管理局报到",
+	"description": "去第七区分局前台完成觉醒者登记，顺便听一听旧城区最近发生了什么。",
+	"objectives": [
+		{
+			"type": "talk_to",
+			"target": "bureau_receptionist",
+			"amount": 1
+		}
+	],
+	"rewards": [
+		{
+			"type": "attribute_points",
+			"amount": 2
+		},
+		{
+			"type": "reputation",
+			"amount": 5,
+			"value": "bureau"
+		}
+	],
+	"giver": "bureau",
+	"turn_in": "bureau",
+	"version": 1
+}

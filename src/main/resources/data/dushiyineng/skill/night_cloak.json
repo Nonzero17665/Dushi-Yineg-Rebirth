@@ -1,0 +1,25 @@
+{
+	"windup": 2,
+	"impact_window": 2,
+	"recovery": 5,
+	"shape": "forward_box",
+	"range": 0.5,
+	"angle": 90.0,
+	"damage": 0.0,
+	"cost": 35.0,
+	"cooldown": 90,
+	"knockback": 0.0,
+	"launch": 0.0,
+	"fx": "shadow",
+	"iframe": 8,
+	"effects": {
+		"self": {
+			"id": "minecraft:invisibility",
+			"duration": 120,
+			"amplifier": 0
+		}
+	},
+	"animations": [
+		"dushiyineng:night_cloak"
+	]
+}

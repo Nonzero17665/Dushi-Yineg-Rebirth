@@ -1,0 +1,23 @@
+{
+	"windup": 3,
+	"impact_window": 3,
+	"recovery": 8,
+	"shape": "forward_box",
+	"range": 4.5,
+	"angle": 100,
+	"damage": 20,
+	"cost": 45,
+	"cooldown": 20,
+	"knockback": 1.2,
+	"launch": 0.3,
+	"fx": "brute",
+	"animations": [
+		"dushiyineng:brute_shoulder"
+	],
+	"motion": {
+		"type": "dash",
+		"distance": 2.0,
+		"speed": 0.8,
+		"during": "windup"
+	}
+}

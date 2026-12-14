@@ -1,0 +1,30 @@
+{
+	"start": "root",
+	"nodes": {
+		"root": {
+			"text": "第七区管理局执勤。别在附近闹事，也别往旧城区乱跑。",
+			"options": [
+				{
+					"text": "我想加入管理局。",
+					"conditions": [{ "type": "player_faction", "faction": "bureau", "state": "not_member" }],
+					"actions": [{ "type": "join_faction", "faction": "bureau" }],
+					"next": "joined"
+				},
+				{ "text": "只是路过。", "end": true },
+				{
+					"text": "你们在通缉我？",
+					"conditions": [{ "type": "wanted", "faction": "bureau", "value": true }],
+					"next": "wanted"
+				}
+			]
+		},
+		"joined": {
+			"text": "登记在前台。别拿这身制服去换钱。",
+			"options": [{ "text": "明白。", "next": "root" }]
+		},
+		"wanted": {
+			"text": "你心里清楚。下一次见面，我不会再和你废话。",
+			"options": [{ "text": "……", "end": true }]
+		}
+	}
+}

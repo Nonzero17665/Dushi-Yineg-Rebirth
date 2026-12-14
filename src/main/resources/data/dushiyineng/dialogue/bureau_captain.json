@@ -1,0 +1,32 @@
+{
+	"start": "root",
+	"nodes": {
+		"root": {
+			"text": "第七区还没到你想象中那么安全。旧城区那边，最近有几个失控的觉醒者在游荡。",
+			"options": [
+				{ "text": "有需要我做的事吗？", "next": "board" },
+				{
+					"text": "我想加入管理局。",
+					"conditions": [{ "type": "player_faction", "faction": "bureau", "state": "not_member" }],
+					"actions": [{ "type": "join_faction", "faction": "bureau" }],
+					"next": "joined"
+				},
+				{ "text": "旧城区有什么？", "next": "warning" },
+				{ "text": "告辞。", "end": true }
+			]
+		},
+		"board": {
+			"text": "委托还是那些，自己去前台看。活着回来，比什么评定都重要。",
+			"quests": true,
+			"options": [{ "text": "我明白。", "next": "root" }]
+		},
+		"joined": {
+			"text": "登记完了。以后你就是管理局的人。别让这身制服丢人。",
+			"options": [{ "text": "不会。", "next": "root" }]
+		},
+		"warning": {
+			"text": "裂缝、失控者、还有不穿制服的人。遇到 E 级以下的还能应付，B 级以上就别硬上。",
+			"options": [{ "text": "记住了。", "next": "root" }]
+		}
+	}
+}

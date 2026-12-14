@@ -1,8 +1,12 @@
 package com.dushiyineng.mixin;
 
+import com.dushiyineng.combat.ChargeController;
+import com.dushiyineng.combat.DodgeState;
 import com.dushiyineng.combat.GuardController;
 import com.dushiyineng.combat.SkillCaster;
+import com.dushiyineng.combat.SpeedsterDodge;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
@@ -26,7 +30,20 @@ public abstract class LivingEntityMixin {
 			argsOnly = true,
 			ordinal = 0)
 	private float dushiyineng$guardIncoming(float amount, DamageSource source) {
-		return GuardController.modifyIncoming((LivingEntity) (Object) this, source, amount);
+		LivingEntity self = (LivingEntity) (Object) this;
+		// 闪避的无敌帧：整段动作里完全不吃伤害
+		if (DodgeState.isDodging(self)) {
+			return 0.0F;
+		}
+		float guarded = GuardController.modifyIncoming(self, source, amount);
+		if (guarded <= 0.0F) {
+			return guarded;
+		}
+		// 评定减伤 + 能量护盾：放在格挡之后，格挡挡掉的部分不再扣能量
+		if (self instanceof ServerPlayer player) {
+			return com.dushiyineng.combat.GradeDefense.modify(player, source, guarded);
+		}
+		return guarded;
 	}
 
 	/**
@@ -41,8 +58,22 @@ public abstract class LivingEntityMixin {
 	private void dushiyineng$interruptOnHurt(DamageSource source, float amount,
 			CallbackInfoReturnable<Boolean> callback) {
 		LivingEntity self = (LivingEntity) (Object) this;
-		if (self.level() instanceof ServerLevel serverLevel && SkillCaster.isCasting(self)) {
-			SkillCaster.interrupt(serverLevel, self);
+		if (self.level() instanceof ServerLevel serverLevel) {
+			// 被动闪避先抢一手：闪掉了就不吃伤害、也不打断正在出的招。
+			// 这个入口与 ALLOW_DAMAGE 事件谁先跑都不影响结果：先闪掉就有无敌帧，
+			// 后到的那条路径看到无敌帧会直接放行/取消伤害。
+			if (self instanceof ServerPlayer player && SpeedsterDodge.tryDodge(player, source)) {
+				return;
+			}
+			// 无敌帧里挨打不算打断：后空翻不能被蹭一下就白给
+			if (DodgeState.isDodging(self)) {
+				return;
+			}
+			// 蓄力与出招互斥，但两个入口都走同一个"受伤即断"。
+			ChargeController.interrupt(serverLevel, self);
+			if (SkillCaster.isCasting(self)) {
+				SkillCaster.interrupt(serverLevel, self);
+			}
 		}
 	}
 }

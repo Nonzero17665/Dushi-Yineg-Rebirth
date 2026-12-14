@@ -1,0 +1,11 @@
+{
+	"rarity": "s",
+	"skills": [
+		"dushiyineng:speedster_field",
+		"dushiyineng:speedster_haste",
+		"dushiyineng:speedster_dash",
+		"dushiyineng:speedster_flurry",
+		"dushiyineng:speedster_stop",
+		"dushiyineng:speedster_dodge"
+	]
+}

@@ -15,6 +15,10 @@ public interface SkillBehavior {
 	default void onStart(ServerLevel level, LivingEntity caster, @Nullable LivingEntity target) {
 	}
 
+	/** 起手段每 tick：蓄势粒子、聚气表现。判定不在这里发生。 */
+	default void onWindupTick(ServerLevel level, LivingEntity caster, int windupTick) {
+	}
+
 	/** 命中窗口内每 tick 调用。伤害与位移只能在这里发生。 */
 	default void onImpactTick(ServerLevel level, LivingEntity caster, @Nullable LivingEntity target, int impactTick) {
 	}

@@ -1,0 +1,29 @@
+{
+	"windup": 4,
+	"impact_window": 10,
+	"recovery": 8,
+	"shape": "forward_box",
+	"range": 6.0,
+	"angle": 120.0,
+	"damage": 9.0,
+	"cost": 55.0,
+	"cooldown": 30,
+	"knockback": 0.15,
+	"launch": 0.1,
+	"fx": "electric",
+	"hit_ticks": [
+		0,
+		4,
+		8
+	],
+	"effects": {
+		"hit": {
+			"id": "minecraft:slowness",
+			"duration": 30,
+			"amplifier": 0
+		}
+	},
+	"animations": [
+		"dushiyineng:electric_chain"
+	]
+}

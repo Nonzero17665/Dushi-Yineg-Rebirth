@@ -1,0 +1,29 @@
+{
+	"windup": 6,
+	"impact_window": 5,
+	"recovery": 14,
+	"shape": "forward_box",
+	"range": 8.5,
+	"angle": 360.0,
+	"damage": 55.0,
+	"cost": 130.0,
+	"cooldown": 60,
+	"knockback": 1.0,
+	"launch": 0.9,
+	"fx": "electric",
+	"effects": {
+		"hit": {
+			"id": "minecraft:weakness",
+			"duration": 100,
+			"amplifier": 1
+		}
+	},
+	"animations": [
+		"dushiyineng:electric_storm"
+	],
+	"destruction": {
+		"radius": 3.4,
+		"hardness": 3.0,
+		"debris": 0.9
+	}
+}

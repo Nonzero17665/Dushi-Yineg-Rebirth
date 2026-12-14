@@ -1,0 +1,29 @@
+{
+	"windup": 4,
+	"impact_window": 4,
+	"recovery": 10,
+	"shape": "forward_box",
+	"range": 4.0,
+	"angle": 360.0,
+	"damage": 10.0,
+	"cost": 50.0,
+	"cooldown": 26,
+	"knockback": 0.4,
+	"launch": 0.2,
+	"fx": "electric",
+	"effects": {
+		"self": {
+			"id": "minecraft:resistance",
+			"duration": 120,
+			"amplifier": 1
+		},
+		"hit": {
+			"id": "minecraft:slowness",
+			"duration": 50,
+			"amplifier": 1
+		}
+	},
+	"animations": [
+		"dushiyineng:electric_cage"
+	]
+}

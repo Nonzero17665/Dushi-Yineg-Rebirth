@@ -1,0 +1,22 @@
+{
+	"windup": 5,
+	"impact_window": 14,
+	"recovery": 13,
+	"shape": "forward_box",
+	"range": 5.0,
+	"angle": 120,
+	"damage": 30,
+	"cost": 200,
+	"cooldown": 90,
+	"knockback": 0.12,
+	"launch": 0.35,
+	"fx": "brute",
+	"hit_ticks": [
+		0,
+		6,
+		12
+	],
+	"animations": [
+		"dushiyineng:brute_savage"
+	]
+}
