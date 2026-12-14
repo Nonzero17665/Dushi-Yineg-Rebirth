@@ -3,17 +3,39 @@ package com.dushiyineng.client;
 import com.dushiyineng.client.config.DshClientConfig;
 import com.dushiyineng.client.hud.HudRenderer;
 import com.dushiyineng.client.hud.SkillWheelScreen;
+import com.dushiyineng.client.menu.AwakeningScreen;
+import com.dushiyineng.client.gear.DshArmorGeoRenderer;
+import com.dushiyineng.client.gear.DshWeaponGeoRenderer;
 import com.dushiyineng.client.menu.DshScreen;
+import com.dushiyineng.client.particle.DshParticlesClient;
+import com.dushiyineng.client.state.ClientAbility;
 import com.dushiyineng.client.state.ClientCastState;
+import com.dushiyineng.client.state.ClientTimeState;
+import com.dushiyineng.client.state.ClientChargeState;
+import com.dushiyineng.client.state.ClientCooldowns;
 import com.dushiyineng.client.state.ClientLoadout;
 import com.dushiyineng.client.state.ClientProfile;
 import com.dushiyineng.client.state.ClientSkillAnim;
+import com.dushiyineng.client.menu.dialogue.NpcDialogueScreen;
+import com.dushiyineng.client.menu.shop.NpcShopScreen;
+import com.dushiyineng.client.gear.GearAccessoryRenderer;
+import com.dushiyineng.client.npc.DshGeoNpcRenderer;
+import com.dushiyineng.client.npc.DshHostileNpcRenderer;
+import com.dushiyineng.client.npc.DshNpcRenderer;
+import com.dushiyineng.client.block.CityBillboardRenderer;
+import com.dushiyineng.block.DshBlockEntities;
+import com.dushiyineng.client.vfx.SkillFxEngine;
 import com.dushiyineng.net.DshNetworking;
+import com.dushiyineng.npc.DshEntities;
+import com.dushiyineng.npc.DshGeoNpcEntity;
+import com.dushiyineng.npc.enemy.DshHostileNpcEntity;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.minecraft.client.player.AbstractClientPlayer;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.KeyMapping;
 import org.lwjgl.glfw.GLFW;
@@ -48,13 +70,13 @@ public final class DushiyinengClient implements ClientModInitializer {
 			"key.categories.dushiyineng"));
 
 	/**
-	 * 档案面板。用 P 而不是参考项目的 V —— V 已经是防御键，
-	 * 两个功能抢同一个键只会让玩家分不清按下后会发生什么。
+	 * 档案面板。P 在常见模组组合里冲突较多，改用 K。
+	 * V 已经是防御键、R 是施法键、G 是轮盘，也不能复用。
 	 */
 	private static final KeyMapping PANEL = KeyBindingHelper.registerKeyBinding(new KeyMapping(
 			"key.dushiyineng.panel",
 			InputConstants.Type.KEYSYM,
-			GLFW.GLFW_KEY_P,
+			GLFW.GLFW_KEY_K,
 			"key.categories.dushiyineng"));
 
 	/**
@@ -68,32 +90,134 @@ public final class DushiyinengClient implements ClientModInitializer {
 			"key.categories.dushiyineng"));
 
 	private boolean guardHeld;
+	private boolean castHeld;
+
+	/** 候选列表到达时如果正开着别的界面，等当前界面关掉再弹觉醒。 */
+	private java.util.List<DshNetworking.AbilityOption> pendingAwakening;
 
 	@Override
 	public void onInitializeClient() {
 		DshClientConfig.load();
+		// 粒子工厂要先于资源重载注册：贴图集是按已注册的粒子类型去收集的。
+		DshParticlesClient.init();
+		SkillFxEngine.init();
+		GearAccessoryRenderer.init();
+		// 旧的 HumanoidModel 手搓护甲渲染器已停用：与 GeckoLib 的 GeoArmorRenderer 抢同一件装备。
+		DshArmorGeoRenderer.init();
+		DshWeaponGeoRenderer.init();
+		EntityRendererRegistry.register(DshEntities.NPC, DshNpcRenderer::new);
+		EntityRendererRegistry.register(DshEntities.SPECIAL_NPC, DshGeoNpcRenderer::new);
+		EntityRendererRegistry.register(DshEntities.HOSTILE_NPC, DshHostileNpcRenderer::new);
+		net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(
+				DshBlockEntities.CITY_BILLBOARD, CityBillboardRenderer::new);
 		// 服务端推来的两份快照。网络线程只做解析，落地放到主线程，避免和渲染抢状态。
 		ClientPlayNetworking.registerGlobalReceiver(DshNetworking.LoadoutSyncPayload.TYPE, (payload, context) ->
 				context.client().execute(() -> ClientLoadout.apply(payload)));
 		ClientPlayNetworking.registerGlobalReceiver(DshNetworking.ProfileSyncPayload.TYPE, (payload, context) ->
 				context.client().execute(() -> ClientProfile.apply(payload)));
+		ClientPlayNetworking.registerGlobalReceiver(DshNetworking.AbilitySyncPayload.TYPE, (payload, context) ->
+				context.client().execute(() -> {
+					ClientAbility.apply(payload);
+					if (ClientAbility.awakened() && context.client().screen instanceof AwakeningScreen screen) {
+						screen.onClose();
+					}
+				}));
+		ClientPlayNetworking.registerGlobalReceiver(DshNetworking.AwakeningOptionsPayload.TYPE, (payload, context) ->
+				context.client().execute(() -> this.pendingAwakening = payload.options()));
+		ClientPlayNetworking.registerGlobalReceiver(DshNetworking.GuardStatePayload.TYPE, (payload, context) ->
+				context.client().execute(() -> {
+					if (context.client().level != null
+							&& context.client().level.getEntity(payload.entityId()) instanceof AbstractClientPlayer player) {
+						ClientSkillAnim.setGuard(player, payload.guarding());
+					}
+				}));
+		ClientPlayNetworking.registerGlobalReceiver(DshNetworking.ChargeStatePayload.TYPE, (payload, context) ->
+				context.client().execute(() -> {
+					var local = context.client().player;
+					if (local != null && payload.entityId() == local.getId()) {
+						ClientChargeState.apply(payload.charging(), payload.maxTicks());
+						HudRenderer.pulse();
+					}
+					if (context.client().level != null
+							&& context.client().level.getEntity(payload.entityId()) instanceof AbstractClientPlayer player) {
+						ClientSkillAnim.setCharging(player, payload.charging());
+					}
+				}));
 
 		// 动作层：每个客户端玩家构造时挂一层，起手/结束时喂不同的动画。
+		// 位移冲量：玩家自己的位置由客户端算，服务端只负责发"往哪推多少"
+		// 委托板：整板快照 + 操作结果提示
+		ClientPlayNetworking.registerGlobalReceiver(DshNetworking.QuestSyncPayload.TYPE, (payload, context) ->
+				context.client().execute(() -> com.dushiyineng.client.state.ClientQuests.set(payload.quests())));
+
+		ClientPlayNetworking.registerGlobalReceiver(DshNetworking.QuestToastPayload.TYPE, (payload, context) ->
+				context.client().execute(() ->
+						com.dushiyineng.client.state.ClientQuests.toast(payload.message(), payload.success())));
+
+		// NPC 对话：服务端发节点，客户端只发选项下标。
+		ClientPlayNetworking.registerGlobalReceiver(DshNetworking.DialogueOpenPayload.TYPE, (payload, context) ->
+				context.client().execute(() -> NpcDialogueScreen.show(payload)));
+		ClientPlayNetworking.registerGlobalReceiver(DshNetworking.DialogueNoticePayload.TYPE, (payload, context) ->
+				context.client().execute(() -> NpcDialogueScreen.notice(payload)));
+		ClientPlayNetworking.registerGlobalReceiver(DshNetworking.DialogueClosePayload.TYPE, (payload, context) ->
+				context.client().execute(() -> NpcDialogueScreen.closeIf(payload.entityId())));
+		ClientPlayNetworking.registerGlobalReceiver(DshNetworking.FactionSyncPayload.TYPE, (payload, context) ->
+				context.client().execute(() -> com.dushiyineng.client.state.ClientFactions.apply(payload)));
+		ClientPlayNetworking.registerGlobalReceiver(DshNetworking.NpcSkinPayload.TYPE, (payload, context) ->
+				context.client().execute(() -> com.dushiyineng.client.npc.ClientNpcSkins.apply(payload)));
+		ClientPlayNetworking.registerGlobalReceiver(DshNetworking.ShopOpenPayload.TYPE, (payload, context) ->
+				context.client().execute(() -> NpcShopScreen.show(payload)));
+
+		// 时感开关：服务端说了算，用来启停跑动残影
+		ClientPlayNetworking.registerGlobalReceiver(DshNetworking.TimeStatePayload.TYPE, (payload, context) ->
+				context.client().execute(() -> ClientTimeState.set(payload.active(), payload.hasting(), payload.flowPercent())));
+
+		ClientPlayNetworking.registerGlobalReceiver(DshNetworking.MotionPayload.TYPE, (payload, context) ->
+				context.client().execute(() -> {
+					if (context.player() != null) {
+						context.player().setDeltaMovement(payload.dx(), payload.dy(), payload.dz());
+					}
+				}));
+
 		ClientSkillAnim.registerFactory();
 
 		// HUD：能量条 + 装填槽 + 轮盘。注册收在 client/hud 包里，
 		// 这样 lint 的"HUD 只能在 hud 包内"规则才守得住。
 		HudRenderer.register();
 
+		// 进世界把「时感」设置同步给服务端（服务端以它为准，掉线也保留）
+		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> DshClientConfig.sendTimeSettings());
+
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+			ClientCooldowns.clear();
+			ClientChargeState.clear();
+			ClientSkillAnim.clearTracking();
+			ClientCastState.set(false);
+			ClientTimeState.clear();
+			com.dushiyineng.client.state.ClientQuests.clear();
+			com.dushiyineng.client.state.ClientFactions.clear();
+			com.dushiyineng.client.npc.ClientNpcSkins.clear();
+			NpcDialogueScreen.dismiss();
+			this.castHeld = false;
+			this.guardHeld = false;
+		});
+
 		ClientPlayNetworking.registerGlobalReceiver(DshNetworking.SkillStartPayload.TYPE, (payload, context) ->
 				context.client().execute(() -> {
 					var local = context.client().player;
 					if (local != null && payload.entityId() == local.getId()) {
 						ClientCastState.set(true);
+						ClientCooldowns.start(payload.skill(), payload.cooldownTicks());
 					}
-					if (context.client().level != null
-							&& context.client().level.getEntity(payload.entityId()) instanceof AbstractClientPlayer player) {
-						ClientSkillAnim.play(player, payload.animation());
+					if (context.client().level != null) {
+						var entity = context.client().level.getEntity(payload.entityId());
+						if (entity instanceof AbstractClientPlayer player) {
+							ClientSkillAnim.play(player, payload.animation());
+						} else if (entity instanceof DshGeoNpcEntity geo) {
+							geo.playSkillAnimation();
+						} else if (entity instanceof DshHostileNpcEntity enemy) {
+							enemy.playSkillAnimation();
+						}
 					}
 				}));
 
@@ -103,32 +227,76 @@ public final class DushiyinengClient implements ClientModInitializer {
 					if (local != null && payload.entityId() == local.getId()) {
 						ClientCastState.set(false);
 					}
-					if (context.client().level != null
-							&& context.client().level.getEntity(payload.entityId()) instanceof AbstractClientPlayer player) {
-						ClientSkillAnim.stop(player);
+					if (context.client().level != null) {
+						var entity = context.client().level.getEntity(payload.entityId());
+						if (entity instanceof AbstractClientPlayer player) {
+							ClientSkillAnim.stop(player);
+						} else if (entity instanceof DshGeoNpcEntity geo) {
+							geo.stopSkillAnimation();
+						} else if (entity instanceof DshHostileNpcEntity enemy) {
+							enemy.stopSkillAnimation();
+						}
 					}
 				}));
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
-			while (CAST.consumeClick()) {
-				if (client.player != null) {
-					// 只发"放当前槽"，不发技能 id —— 装的是什么由服务端说了算。
-					ClientPlayNetworking.send(new DshNetworking.CastActivePayload());
-					HudRenderer.pulse();
+			// 候选到达时可能正开着别的界面，等回到世界里再弹。
+			if (this.pendingAwakening != null && client.screen == null && client.player != null) {
+				var options = this.pendingAwakening;
+				this.pendingAwakening = null;
+				if (!options.isEmpty() && !ClientAbility.awakened()) {
+					client.setScreen(new AwakeningScreen(options));
 				}
+			}
+
+			// 一 tick 内完成的极短点按也要能出招；先记下点击，再看是否处于按住状态。
+			boolean quickTap = false;
+			while (CAST.consumeClick()) {
+				quickTap = true;
+			}
+			boolean castDown = client.player != null && CAST.isDown();
+			if (quickTap && !castDown && !castHeld && client.screen == null) {
+				ClientPlayNetworking.send(new DshNetworking.ChargeStartPayload());
+				ClientPlayNetworking.send(new DshNetworking.ChargeReleasePayload());
+				HudRenderer.pulse();
+			}
+
+			// 按住施法键蓄力，松手出招。轻点 = 不蓄力，长按 = 提高档位。
+			if (castDown && !castHeld && client.screen == null) {
+				castHeld = true;
+				ClientPlayNetworking.send(new DshNetworking.ChargeStartPayload());
+				HudRenderer.pulse();
+			}
+			if (!castDown && castHeld) {
+				castHeld = false;
+				if (client.screen == null) {
+					ClientPlayNetworking.send(new DshNetworking.ChargeReleasePayload());
+				} else {
+					ClientPlayNetworking.send(new DshNetworking.ChargeCancelPayload());
+				}
+				HudRenderer.pulse();
+			}
+			if (castHeld && client.screen != null) {
+				// 蓄力中开界面：取消，不把这一下放出去
+				castHeld = false;
+				ClientPlayNetworking.send(new DshNetworking.ChargeCancelPayload());
 			}
 
 			// 轮盘：按住开一个真 Screen（这样鼠标被抓走、视角才不会继续转），松开确认。
 			while (WHEEL.consumeClick()) {
 				if (client.screen == null && client.player != null) {
-					client.setScreen(new SkillWheelScreen(WHEEL));
+					// 先在 screen 还是 null 时读按键状态：打开 Screen 后 KeyMapping 会释放，
+					// 再读 isDown 就永远是 false，轮盘会被误判成“已松手”。
+					boolean wheelTap = !WHEEL.isDown();
+					client.setScreen(new SkillWheelScreen(WHEEL, wheelTap));
 					HudRenderer.pulse();
 				}
 			}
 
 			while (PANEL.consumeClick()) {
-				// 战斗中锁面板：正在出招时不响应 P，否则可以靠开面板打断动作
-				if (DshClientConfig.lockPanelInCombat() && ClientCastState.isCasting()) {
+				// 战斗中锁面板：出招或举盾时不响应 K，否则可以靠开面板躲动作
+				if (DshClientConfig.lockPanelInCombat()
+						&& (ClientCastState.isCasting() || ClientProfile.guarding())) {
 					continue;
 				}
 				if (client.player != null) {
