@@ -1,6 +1,3 @@
 {
-	"parent": "minecraft:item/generated",
-	"textures": {
-		"layer0": "dushiyineng:item/memory_pole"
-	}
+	"parent": "builtin/entity"
 }
