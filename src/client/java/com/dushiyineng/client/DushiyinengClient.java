@@ -149,6 +149,8 @@ public final class DushiyinengClient implements ClientModInitializer {
 		// 委托板：整板快照 + 操作结果提示
 		ClientPlayNetworking.registerGlobalReceiver(DshNetworking.QuestSyncPayload.TYPE, (payload, context) ->
 				context.client().execute(() -> com.dushiyineng.client.state.ClientQuests.set(payload.quests())));
+		ClientPlayNetworking.registerGlobalReceiver(DshNetworking.PartySyncPayload.TYPE, (payload, context) ->
+				context.client().execute(() -> com.dushiyineng.client.state.ClientParty.set(payload.info())));
 		ClientPlayNetworking.registerGlobalReceiver(DshNetworking.TrialSyncPayload.TYPE, (payload, context) ->
 				context.client().execute(() -> com.dushiyineng.client.state.ClientTrials.set(payload.trials())));
 

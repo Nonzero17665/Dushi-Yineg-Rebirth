@@ -244,6 +244,24 @@ public final class Dushiyineng implements ModInitializer {
 			server.execute(() -> DialogueService.requestClose(player, payload.entityId()));
 		});
 
+		ServerPlayNetworking.registerGlobalReceiver(DshNetworking.PartyActionPayload.TYPE, (payload, context) -> {
+			ServerPlayer player = context.player();
+			MinecraftServer server = player.getServer();
+			if (server == null) {
+				return;
+			}
+			server.execute(() -> {
+				switch (payload.action()) {
+					case 0 -> com.dushiyineng.party.PartyService.inviteNearest(player);
+					case 1 -> com.dushiyineng.party.PartyService.accept(player);
+					case 2 -> com.dushiyineng.party.PartyService.decline(player);
+					case 3 -> com.dushiyineng.party.PartyService.leave(player);
+					case 4 -> com.dushiyineng.party.PartyService.disband(player);
+					default -> {
+					}
+				}
+			});
+		});
 		ServerPlayNetworking.registerGlobalReceiver(DshNetworking.ChargeStartPayload.TYPE, (payload, context) -> {
 			ServerPlayer player = context.player();
 			MinecraftServer server = player.getServer();
@@ -336,6 +354,7 @@ public final class Dushiyineng implements ModInitializer {
 					com.dushiyineng.quest.QuestService.sync(handler.getPlayer());
 					FactionService.sync(handler.getPlayer());
 					com.dushiyineng.trial.TrialService.onJoin(handler.getPlayer());
+					com.dushiyineng.party.PartyService.onJoin(handler.getPlayer());
 				}));
 
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
@@ -346,6 +365,7 @@ public final class Dushiyineng implements ModInitializer {
 			com.dushiyineng.combat.ShadowField.forget(handler.getPlayer());
 			com.dushiyineng.combat.SpatialField.forget(handler.getPlayer());
 			com.dushiyineng.trial.TrialService.onDisconnect(handler.getPlayer());
+			com.dushiyineng.party.PartyService.onDisconnect(handler.getPlayer());
 		});
 
 		ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
@@ -375,6 +395,7 @@ public final class Dushiyineng implements ModInitializer {
 				com.dushiyineng.combat.SpatialField.tickLevel(level);
 			com.dushiyineng.quest.QuestService.tickLevel(level);
 			com.dushiyineng.trial.TrialService.tick(level);
+			com.dushiyineng.party.PartyService.tick(level);
 			DialogueService.tickLevel(level);
 				EnergyPool.tickLevel(level);
 			}

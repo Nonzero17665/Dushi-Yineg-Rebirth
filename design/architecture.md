@@ -15,6 +15,7 @@
 | `city` | 城市生成、区域管制、通勤、旧城事件 | |
 | `quest` / `realm` / `buffer` | 委托、秘境实例、缓冲区裂隙 | 各自带 `SavedData` |
 | `trial` | 试炼：数据表、成绩存档、会话与记分 | 记分只挂既有战斗回调 |
+| `party` | 队伍：成员数据（`Party` + `PartyData`）、邀请/加入/离开/踢人流程 | 落盘固定写主世界 |
 | `gear` / `item` / `block` | 装备、物品、方块与方块实体 | 数据驱动 |
 | `net` | 全部 C2S/S2C 包（`DshNetworking` 单文件 + payload record） | |
 | `mixin` | 入伤、等级、玩家伤害、视线 | 客户端 mixin 在 `src/client` |

@@ -71,6 +71,7 @@ import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -240,10 +241,107 @@ public final class DshCommands {
 				.then(Commands.literal("active")
 						.then(Commands.argument("slot", IntegerArgumentType.integer(0, LoadoutState.SLOTS - 1))
 								.executes(DshCommands::selectSlot)))
+				.then(partyCommand())
 				.then(trialCommand())
 				.then(SelfTestCommands.subtree()));
 	}
 
+	/** 队伍命令树。面板按钮走同一套服务端接口。 */
+	private static LiteralArgumentBuilder<CommandSourceStack> partyCommand() {
+		var party = Commands.literal("party");
+		party.then(Commands.literal("list").executes(DshCommands::partyList));
+		party.then(Commands.literal("invite").executes(DshCommands::partyInviteNearest)
+				.then(Commands.argument("player", EntityArgument.player())
+						.executes(DshCommands::partyInvite)));
+		party.then(Commands.literal("accept").executes(DshCommands::partyAccept));
+		party.then(Commands.literal("decline").executes(DshCommands::partyDecline));
+		party.then(Commands.literal("leave").executes(DshCommands::partyLeave));
+		party.then(Commands.literal("kick")
+				.then(Commands.argument("player", EntityArgument.player())
+						.executes(DshCommands::partyKick)));
+		party.then(Commands.literal("disband").executes(DshCommands::partyDisband));
+		return party;
+	}
+
+	private static int partyList(CommandContext<CommandSourceStack> ctx) {
+		ServerPlayer player = CommandSupport.playerOrFail(ctx);
+		if (player == null) {
+			return 0;
+		}
+		var data = com.dushiyineng.party.PartyData.of(player.serverLevel());
+		var party = data.ofPlayer(player.getUUID());
+		if (party == null) {
+			ctx.getSource().sendSuccess(() -> Component.literal("你还没有队伍"), false);
+			return 1;
+		}
+		ctx.getSource().sendSuccess(() -> Component.literal("队伍 " + party.size()
+				+ "/" + com.dushiyineng.party.Party.MAX_MEMBERS
+				+ (party.leader().equals(player.getUUID()) ? "（你是队长）" : "")), false);
+		for (var member : party.members()) {
+			var online = player.getServer() == null ? null
+					: player.getServer().getPlayerList().getPlayer(member);
+			String name = online != null ? online.getName().getString() : member.toString().substring(0, 6) + "…";
+			ctx.getSource().sendSuccess(() -> Component.literal("· " + name
+					+ (party.leader().equals(member) ? " · 队长" : "")
+					+ (online == null ? " · 离线" : "")), false);
+		}
+		return 1;
+	}
+
+	private static int partyInvite(CommandContext<CommandSourceStack> ctx) {
+		ServerPlayer player = CommandSupport.playerOrFail(ctx);
+		if (player == null) {
+			return 0;
+		}
+		ServerPlayer target;
+		try {
+			target = EntityArgument.getPlayer(ctx, "player");
+		} catch (Exception error) {
+			ctx.getSource().sendFailure(Component.literal("找不到该玩家"));
+			return 0;
+		}
+		return com.dushiyineng.party.PartyService.invite(player, target) ? 1 : 0;
+	}
+
+	private static int partyInviteNearest(CommandContext<CommandSourceStack> ctx) {
+		ServerPlayer player = CommandSupport.playerOrFail(ctx);
+		return player != null && com.dushiyineng.party.PartyService.inviteNearest(player) ? 1 : 0;
+	}
+
+	private static int partyAccept(CommandContext<CommandSourceStack> ctx) {
+		ServerPlayer player = CommandSupport.playerOrFail(ctx);
+		return player != null && com.dushiyineng.party.PartyService.accept(player) ? 1 : 0;
+	}
+
+	private static int partyDecline(CommandContext<CommandSourceStack> ctx) {
+		ServerPlayer player = CommandSupport.playerOrFail(ctx);
+		return player != null && com.dushiyineng.party.PartyService.decline(player) ? 1 : 0;
+	}
+
+	private static int partyLeave(CommandContext<CommandSourceStack> ctx) {
+		ServerPlayer player = CommandSupport.playerOrFail(ctx);
+		return player != null && com.dushiyineng.party.PartyService.leave(player) ? 1 : 0;
+	}
+
+	private static int partyKick(CommandContext<CommandSourceStack> ctx) {
+		ServerPlayer player = CommandSupport.playerOrFail(ctx);
+		if (player == null) {
+			return 0;
+		}
+		ServerPlayer target;
+		try {
+			target = EntityArgument.getPlayer(ctx, "player");
+		} catch (Exception error) {
+			ctx.getSource().sendFailure(Component.literal("找不到该玩家"));
+			return 0;
+		}
+		return com.dushiyineng.party.PartyService.kick(player, target.getUUID()) ? 1 : 0;
+	}
+
+	private static int partyDisband(CommandContext<CommandSourceStack> ctx) {
+		ServerPlayer player = CommandSupport.playerOrFail(ctx);
+		return player != null && com.dushiyineng.party.PartyService.disband(player) ? 1 : 0;
+	}
 	/** 试炼命令树：列表、开始、停止。面板按钮走同一套服务端接口。 */
 	private static LiteralArgumentBuilder<CommandSourceStack> trialCommand() {
 		var trial = Commands.literal("trial");

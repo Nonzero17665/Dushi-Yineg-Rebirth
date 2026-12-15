@@ -87,6 +87,8 @@
 
 #### W1.1 队伍系统（实装，不再是骨架）
 
+**状态：已落地（2026-12-15），实施记录见 §8.3。**
+
 现在：`src/client/java/com/dushiyineng/client/menu/page/PartyPage.java` 是纯静态绘制，
 服务端**没有任何队伍代码**（`Party|party` 在 `src/main` 零命中）。
 
@@ -369,6 +371,40 @@
 
 **未做**：多客户端/真实战斗下的观感确认；解锁门槛只实现了「觉醒 + 评定等级」，
 没有「完成前置试炼」这类链式条件。
+
+### 8.3 队伍系统（W1.1）
+
+参考了三个公开项目的**机制形状**（没有复制代码，GPL 项目的实现也未抄）：
+
+- [FTB Teams](https://github.com/FTBTeam/FTB-Teams)：队伍上限可配、邀请制、可选同步到原版记分板队伍；
+- [Nova's Teams](https://modrinth.com/mod/novas-teams)：没有队伍时邀请自动建队、待处理邀请角标、离线成员灰显；
+- [PartyAddon](https://github.com/Globox1997/PartyAddon)：Fabric 1.21.1 的最小队伍实现。
+
+本项目只借「邀请制 + 上限 + 掉线宽限 + 自动建队」这几个形状，实现独立：
+
+| 层 | 落点 | 说明 |
+|---|---|---|
+| 数据 | `party/Party` | 成员唯一、队长必在成员内、上限 4；队长离开自动顺延给最早成员 |
+| 落盘 | `party/PartyData` | `SavedData`，固定写主世界；成员与离线时间戳都入库 |
+| 流程 | `party/PartyService` | 邀请（24 格内）/接受/拒绝/离开/踢人/解散；邀请 30 秒过期、掉线保留 5 分钟 |
+| 网络 | `PartySyncPayload`（S2C）+ `PartyActionPayload`（C2S） | 面板按钮与客户端状态 |
+| 客户端 | `ClientParty` + 重写 `PartyPage` | 成员列表、邀请卡片、邀请附近/离开/解散 |
+| 命令 | `dsh party list/invite/accept/decline/leave/kick/disband` | |
+
+与参考项目不同的两个取舍：
+
+1. **不做原版记分板同步**。FTB Teams 把队伍镜像成 scoreboard team 以获得发光/名字颜色，
+   但本项目已有阵营与评定体系，再叠一层会让「谁是自己人」出现两套真源。
+2. **面板只提供「邀请 24 格内最近玩家」**，不做可搜索的玩家列表 —— 那需要额外的在线名单同步，
+   成本与收益不成比例；定向邀请走命令。
+
+硬约束不变：队伍**不产生任何数值加成**、不共享能量、不合并本源。
+
+验收：`dsh selftest party`（成员唯一、满员拒绝、队长顺延、换队长、移除、落盘索引），
+已并入 `selftest all`；实测 `PASS=25 FAIL=0 SKIP=3`。
+
+**未做（诚实说明）**：多客户端实测。当前环境没有假玩家框架也没有探针，
+邀请/接受/掉线宽限只验了纯逻辑与服务端同步路径；面板观感只能人工看。
 
 ---
 

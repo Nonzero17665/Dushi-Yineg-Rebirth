@@ -44,6 +44,7 @@ public final class DshNetworking {
 		PayloadTypeRegistry.playC2S().register(SelectSlotPayload.TYPE, SelectSlotPayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(CastActivePayload.TYPE, CastActivePayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(TrialActionPayload.TYPE, TrialActionPayload.CODEC);
+		PayloadTypeRegistry.playC2S().register(PartyActionPayload.TYPE, PartyActionPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(LoadoutSyncPayload.TYPE, LoadoutSyncPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(ProfileSyncPayload.TYPE, ProfileSyncPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(AbilitySyncPayload.TYPE, AbilitySyncPayload.CODEC);
@@ -64,6 +65,7 @@ public final class DshNetworking {
 		PayloadTypeRegistry.playC2S().register(CombatFeedbackSettingsPayload.TYPE, CombatFeedbackSettingsPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(QuestSyncPayload.TYPE, QuestSyncPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(TrialSyncPayload.TYPE, TrialSyncPayload.CODEC);
+		PayloadTypeRegistry.playS2C().register(PartySyncPayload.TYPE, PartySyncPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(QuestToastPayload.TYPE, QuestToastPayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(QuestActionPayload.TYPE, QuestActionPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(DialogueOpenPayload.TYPE, DialogueOpenPayload.CODEC);
@@ -112,6 +114,11 @@ public final class DshNetworking {
 	/** 服务端 → 客户端：接取/放弃/交付的结果提示。 */
 	public static void sendQuestToast(ServerPlayer player, String message, boolean success) {
 		ServerPlayNetworking.send(player, new QuestToastPayload(message, success));
+	}
+
+	/** 服务端 → 客户端：整张队伍板。 */
+	public static void sendPartySync(ServerPlayer player, PartyInfo info) {
+		ServerPlayNetworking.send(player, new PartySyncPayload(info));
 	}
 
 	/** 服务端 → 客户端：整张试炼板。 */
@@ -840,6 +847,87 @@ public final class DshNetworking {
 					}
 					return new TrialSyncPayload(trials);
 				});
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** 队伍成员的一行。离线成员只给名字前缀与 0 血量。 */
+	public record PartyMemberView(String name, boolean online, boolean leader,
+			float health, String dimension) {
+	}
+
+	/** 收到的一条邀请；{@code secondsLeft} 到 0 即失效。 */
+	public record PartyInviteView(String fromName, int size, int secondsLeft) {
+	}
+
+	/** 队伍整板：成员、待处理邀请、自己是不是队长。 */
+	public record PartyInfo(java.util.List<PartyMemberView> members,
+			java.util.List<PartyInviteView> invites, boolean leader, int size, int maxSize) {
+	}
+
+	public record PartySyncPayload(PartyInfo info) implements CustomPacketPayload {
+		public static final Type<PartySyncPayload> TYPE =
+				new Type<>(ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "party_sync"));
+
+		public static final StreamCodec<RegistryFriendlyByteBuf, PartySyncPayload> CODEC = StreamCodec.of(
+				(buf, payload) -> {
+					PartyInfo info = payload.info();
+					buf.writeVarInt(info.members().size());
+					for (PartyMemberView member : info.members()) {
+						buf.writeUtf(member.name());
+						buf.writeBoolean(member.online());
+						buf.writeBoolean(member.leader());
+						buf.writeFloat(member.health());
+						buf.writeUtf(member.dimension());
+					}
+					buf.writeVarInt(info.invites().size());
+					for (PartyInviteView invite : info.invites()) {
+						buf.writeUtf(invite.fromName());
+						buf.writeVarInt(invite.size());
+						buf.writeVarInt(invite.secondsLeft());
+					}
+					buf.writeBoolean(info.leader());
+					buf.writeVarInt(info.size());
+					buf.writeVarInt(info.maxSize());
+				},
+				buf -> {
+					int memberCount = buf.readVarInt();
+					java.util.List<PartyMemberView> members = new java.util.ArrayList<>(memberCount);
+					for (int i = 0; i < memberCount; i++) {
+						members.add(new PartyMemberView(buf.readUtf(), buf.readBoolean(),
+								buf.readBoolean(), buf.readFloat(), buf.readUtf()));
+					}
+					int inviteCount = buf.readVarInt();
+					java.util.List<PartyInviteView> invites = new java.util.ArrayList<>(inviteCount);
+					for (int i = 0; i < inviteCount; i++) {
+						invites.add(new PartyInviteView(buf.readUtf(), buf.readVarInt(),
+								buf.readVarInt()));
+					}
+					return new PartySyncPayload(new PartyInfo(members, invites, buf.readBoolean(),
+							buf.readVarInt(), buf.readVarInt()));
+				});
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** 客户端 → 服务端：队伍操作。0 邀请附近、1 接受、2 拒绝、3 离开、4 解散。 */
+	public record PartyActionPayload(int action, String target) implements CustomPacketPayload {
+		public static final Type<PartyActionPayload> TYPE =
+				new Type<>(ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "party_action"));
+
+		public static final StreamCodec<RegistryFriendlyByteBuf, PartyActionPayload> CODEC =
+				StreamCodec.of(
+						(buf, payload) -> {
+							buf.writeVarInt(payload.action());
+							buf.writeUtf(payload.target());
+						},
+						buf -> new PartyActionPayload(buf.readVarInt(), buf.readUtf()));
 
 		@Override
 		public Type<? extends CustomPacketPayload> type() {

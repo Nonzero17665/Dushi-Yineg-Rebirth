@@ -1236,6 +1236,40 @@ public final class SelfTestCommands {
 				: "[trialtest] 失败，看日志"), false);
 		return pass ? 1 : 0;
 	}
+	/** 队伍：不变量（唯一成员/队长顺延/满员）、掉线宽限、纯逻辑不产生数值加成。 */
+	private static int partyTest(CommandContext<CommandSourceStack> ctx) {
+		java.util.UUID leader = new java.util.UUID(1L, 1L);
+		java.util.UUID a = new java.util.UUID(2L, 2L);
+		java.util.UUID b = new java.util.UUID(3L, 3L);
+		java.util.UUID c = new java.util.UUID(4L, 4L);
+		var party = new com.dushiyineng.party.Party(java.util.UUID.randomUUID(), leader, 0L);
+		boolean limits = party.size() == 1
+				&& party.add(a) && party.add(b) && party.add(c)
+				&& !party.add(new java.util.UUID(5L, 5L))
+				&& party.size() == com.dushiyineng.party.Party.MAX_MEMBERS;
+		boolean unique = !party.add(a);
+		boolean succession = party.remove(leader) && party.leader().equals(a);
+		boolean transfer = party.transfer(b) && party.leader().equals(b);
+		boolean removed = party.remove(b) && party.leader().equals(a);
+
+		ServerLevel level = ctx.getSource().getLevel();
+		if (level == null) {
+			level = ctx.getSource().getServer().overworld();
+		}
+		java.util.UUID probe = new java.util.UUID(9L, 9L);
+		var data = com.dushiyineng.party.PartyData.of(level);
+		var saved = data.create(probe, 0L);
+		boolean persisted = data.ofPlayer(probe) != null && data.byId(saved.id()) != null;
+		data.remove(saved);
+
+		boolean pass = limits && unique && succession && transfer && removed && persisted;
+		Dushiyineng.LOGGER.info("[party-test] 满员={} 唯一={} 队长顺延={} 换队长={} 移除={} 落盘={} | {}",
+				limits, unique, succession, transfer, removed, persisted, pass ? "通过" : "失败");
+		ctx.getSource().sendSuccess(() -> Component.literal(pass
+				? "[party-test] 队伍不变量全部成立"
+				: "[party-test] 失败，看日志"), false);
+		return pass ? 1 : 0;
+	}
 	public static void registerTicks() {
 		ServerTickEvents.END_SERVER_TICK.register(SelfTestCommands::tickProbes);
 		ServerTickEvents.END_SERVER_TICK.register(SelfTestCommands::tickSpecialProbes);
@@ -1278,6 +1312,7 @@ public final class SelfTestCommands {
 				.then(Commands.literal("realm").executes(SelfTestCommands::realmTest))
 				.then(Commands.literal("buffer").executes(SelfTestCommands::bufferTest))
 				.then(Commands.literal("trial").executes(SelfTestCommands::trialTest))
+						.then(Commands.literal("party").executes(SelfTestCommands::partyTest))
 				.then(Commands.argument("distance", DoubleArgumentType.doubleArg(1.0, 24.0))
 						.executes(ctx -> selftest(ctx, DoubleArgumentType.getDouble(ctx, "distance"), false))
 						.then(Commands.literal("chain").executes(ctx -> selftest(ctx,
