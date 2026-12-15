@@ -4,6 +4,7 @@ import com.dushiyineng.Dushiyineng;
 import com.dushiyineng.city.CityService;
 import com.dushiyineng.city.CityTransitService;
 import com.dushiyineng.city.OldTownEventService;
+import com.dushiyineng.combat.BalanceAudit;
 import com.dushiyineng.combat.Craters;
 import com.dushiyineng.combat.DodgeState;
 import com.dushiyineng.combat.SkillDestruction;
@@ -322,6 +323,7 @@ public final class DshCommands {
 						.then(Commands.literal("cdind").executes(DshCommands::cdIndependenceTest))
 						.then(Commands.literal("charge").executes(DshCommands::chargeTest))
 						.then(Commands.literal("stages").executes(DshCommands::stageTest))
+						.then(Commands.literal("balance").executes(DshCommands::balanceTest))
 						.then(Commands.literal("heavy").executes(DshCommands::heavyTest))
 						.then(Commands.literal("combo").executes(DshCommands::comboTest))
 					.then(Commands.literal("content").executes(DshCommands::contentTest))
@@ -1083,6 +1085,15 @@ public final class DshCommands {
 				ok, alloc.potency(), alloc.freePoints());
 		ctx.getSource().sendSuccess(() -> Component.literal("stagestest 完成"), false);
 		return 1;
+	}
+
+	/** 数值平衡自测：打印 TTK/能量/技能/敌人报表；结构性检查，不改变任何手感。 */
+	private static int balanceTest(CommandContext<CommandSourceStack> ctx) {
+		int ok = BalanceAudit.selftest();
+		ctx.getSource().sendSuccess(() -> Component.literal(ok == 1
+				? "[balance-test] 结构性检查通过，明细见日志"
+				: "[balance-test] 失败，看日志"), false);
+		return ok;
 	}
 
 	/**

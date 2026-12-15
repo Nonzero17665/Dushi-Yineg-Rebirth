@@ -43,6 +43,21 @@ public final class GradeDefense {
 	public static final TagKey<DamageType> PIERCE_TAG = TagKey.create(Registries.DAMAGE_TYPE,
 			ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "pierces_grade_defense"));
 
+	/** 自测/面板用：该评定档的固定减伤比例。 */
+	public static float mitigation(int grade) {
+		return MITIGATION[Math.max(0, Math.min(5, grade))];
+	}
+
+	/** 自测/面板用：该评定档的能量护盾承担比例。 */
+	public static float shieldRatio(int grade) {
+		return SHIELD_RATIO[Math.max(0, Math.min(5, grade))];
+	}
+
+	/** 自测/面板用：每吸收 1 点伤害要花多少能量。 */
+	public static float energyPerDamage() {
+		return ENERGY_PER_DAMAGE;
+	}
+
 	private GradeDefense() {
 	}
 

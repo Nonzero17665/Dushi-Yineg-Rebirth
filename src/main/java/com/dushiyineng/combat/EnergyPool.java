@@ -20,6 +20,11 @@ public final class EnergyPool {
 	private static final int REGEN_DELAY_TICKS = 60;
 	private static final float REGEN_PER_TICK = 0.5F;
 
+	/** 自测/面板用：停手后多久开始回能（tick）。 */
+	public static int regenDelayTicks() {
+		return REGEN_DELAY_TICKS;
+	}
+
 	public static final Codec<EnergyPool> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 			Codec.FLOAT.optionalFieldOf("current", BASE_MAX).forGetter(p -> p.current),
 			Codec.FLOAT.optionalFieldOf("max", BASE_MAX).forGetter(p -> p.max),
