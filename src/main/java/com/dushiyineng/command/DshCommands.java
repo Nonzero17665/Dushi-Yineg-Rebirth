@@ -217,6 +217,7 @@ public final class DshCommands {
 		ServerTickEvents.END_SERVER_TICK.register(DshCommands::tickProbes);
 		ServerTickEvents.END_SERVER_TICK.register(DshCommands::tickSpecialProbes);
 		ServerTickEvents.END_SERVER_TICK.register(GuardSelfTest::tick);
+		ServerTickEvents.END_SERVER_TICK.register(DamagePipelineTest::tick);
 		ServerTickEvents.END_SERVER_TICK.register(DshCommands::tickFxProbes);
 		ServerTickEvents.END_SERVER_TICK.register(DshCommands::tickMotionProbes);
 		ServerTickEvents.END_SERVER_TICK.register(DshCommands::tickHurtProbes);
@@ -315,6 +316,7 @@ public final class DshCommands {
 				.then(Commands.literal("selftest")
 						.executes(ctx -> selftest(ctx, SELFTEST_DISTANCE, false))
 						.then(Commands.literal("guard").executes(DshCommands::guardTest))
+						.then(Commands.literal("damage").executes(DshCommands::damageTest))
 						.then(Commands.literal("energy").executes(DshCommands::energyTest))
 						.then(Commands.literal("loadout").executes(DshCommands::loadoutTest))
 						.then(Commands.literal("ability").executes(DshCommands::abilityTest))
@@ -535,6 +537,16 @@ public final class DshCommands {
 		int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, base.getX(), base.getZ());
 		Vec3 origin = new Vec3(base.getX() + 0.5, surface, base.getZ() + 0.5);
 		return GuardSelfTest.start(level, origin);
+	}
+
+	/** 入伤钩子时序自测：被无敌帧忽略的伤害不扣格挡能量、不改血量。 */
+	private static int damageTest(CommandContext<CommandSourceStack> ctx) {
+		CommandSourceStack source = ctx.getSource();
+		ServerLevel level = source.getLevel();
+		BlockPos base = BlockPos.containing(source.getPosition());
+		int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, base.getX(), base.getZ());
+		Vec3 origin = new Vec3(base.getX() + 0.5, surface, base.getZ() + 0.5);
+		return DamagePipelineTest.start(level, origin);
 	}
 
 	/** 装填与切槽的三条校验规则：未拥有不能装、越界槽不能装、空槽不能选中。 */

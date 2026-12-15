@@ -1,8 +1,8 @@
 package com.dushiyineng.mixin;
 
 import com.dushiyineng.combat.ChargeController;
+import com.dushiyineng.combat.DamagePolicy;
 import com.dushiyineng.combat.DodgeState;
-import com.dushiyineng.combat.GuardController;
 import com.dushiyineng.combat.SkillCaster;
 import com.dushiyineng.combat.SpeedsterDodge;
 import net.minecraft.server.level.ServerLevel;
@@ -25,25 +25,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(LivingEntity.class)
 public abstract class LivingEntityMixin {
 	@ModifyVariable(
-			method = "hurt(Lnet/minecraft/world/damagesource/DamageSource;F)Z",
+			method = "actuallyHurt(Lnet/minecraft/world/damagesource/DamageSource;F)V",
 			at = @At("HEAD"),
 			argsOnly = true,
 			ordinal = 0)
 	private float dushiyineng$guardIncoming(float amount, DamageSource source) {
-		LivingEntity self = (LivingEntity) (Object) this;
-		// 闪避的无敌帧：整段动作里完全不吃伤害
-		if (DodgeState.isDodging(self)) {
-			return 0.0F;
-		}
-		float guarded = GuardController.modifyIncoming(self, source, amount);
-		if (guarded <= 0.0F) {
-			return guarded;
-		}
-		// 评定减伤 + 能量护盾：放在格挡之后，格挡挡掉的部分不再扣能量
-		if (self instanceof ServerPlayer player) {
-			return com.dushiyineng.combat.GradeDefense.modify(player, source, guarded);
-		}
-		return guarded;
+		return DamagePolicy.modifyIncoming((LivingEntity) (Object) this, source, amount);
 	}
 
 	/**

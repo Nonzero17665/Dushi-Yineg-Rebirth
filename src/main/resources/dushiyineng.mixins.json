@@ -6,6 +6,7 @@
 		"BlockStateBaseMixin",
 		"LevelAccessorMixin",
 		"LivingEntityMixin",
+		"PlayerDamageMixin",
 		"ServerLevelMixin"
 	],
 	"injectors": {

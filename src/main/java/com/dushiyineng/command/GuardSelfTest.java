@@ -17,7 +17,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * 防御三态的验收：用固定节奏打同一个靶子，逐段记录实际入账伤害。
  *
- * <p>为什么必须实测：减伤是在 {@code hurt} 里改数值的，任何一处系数写错都不会报错，
+ * <p>为什么必须实测：减伤是在 {@code actuallyHurt} 里改数值的，任何一处系数写错都不会报错，
  * 只会安静地多减或不少减。这里四个数字对不上，就说明三态有一态是假的。
  */
 public final class GuardSelfTest {
