@@ -119,22 +119,11 @@ public final class BalanceAudit {
 					probe.name(), matrix);
 		}
 
-		for (Probe probe : PROBES) {
-			long low = sameGradeHits(probe, 0, health, damage);
-			long high = sameGradeHits(probe, GRADES - 1, health, damage);
-			if (high > low && low > 0 && (double) high / low > 1.5) {
-				warnings++;
-				Dushiyineng.LOGGER.warn("[balance] 告警：{} 同阶击杀 E={}下 → S={}下（x{}），高段位更肉",
-						probe.name(), low, high, fmt((double) high / low, 2));
-			}
+		int hierarchyErrors = auditHierarchy(health, energy, damage);
+		if (hierarchyErrors > 0) {
+			ok = false;
 		}
-		int castsE = (int) Math.floor(energy[0] / STANDARD_COST);
-		int castsS = (int) Math.floor(energy[GRADES - 1] / STANDARD_COST);
-		if (castsS > castsE && castsE > 0 && (double) castsS / castsE > 1.5) {
-			warnings++;
-			Dushiyineng.LOGGER.warn("[balance] 告警：50费技能满条可放 E={}次 → S={}次（x{}），蓝条压力随段位下降",
-					castsE, castsS, fmt((double) castsS / castsE, 2));
-		}
+		warnings = hierarchyErrors;
 
 		boolean skillsOk = auditSkills();
 		boolean enemiesOk = auditEnemies(health, damage);
@@ -142,10 +131,103 @@ public final class BalanceAudit {
 			ok = false;
 		}
 
-		Dushiyineng.LOGGER.info("[balance-test] 结构检查={} 告警={}", ok ? "通过" : "失败", warnings);
+		Dushiyineng.LOGGER.info("[balance-test] 结构检查={} 等级序错误={}", ok ? "通过" : "失败", warnings);
 		return ok ? 1 : 0;
 	}
 
+	/**
+	 * 等级序检查：E～S 是严格阶梯，高段位必须碾压下位，每一档都要比下一档强。
+	 *
+	 * <p>这是设计定调（「等级森严」），不是可以随手调的平衡旋钮。原先的三条「告警」
+	 * 其实是这条定调的三个侧面，现在改成正向断言：谁把曲线改平，这里直接变红。
+	 */
+	private static int auditHierarchy(double[] health, double[] energy, double[] damage) {
+		int errors = 0;
+
+		// 1) 同阶互殴：段位越高越耐打（严格递增）。
+		long[] same = new long[GRADES];
+		for (int grade = 0; grade < GRADES; grade++) {
+			same[grade] = sameGradeHits(PROBES[0], grade, health, damage);
+			if (grade > 0 && same[grade] <= same[grade - 1]) {
+				errors++;
+				Dushiyineng.LOGGER.error("[balance] 等级序: {} 同阶击次 {} 不大于 {} 的 {}",
+						label(grade), same[grade], label(grade - 1), same[grade - 1]);
+			}
+		}
+
+		// 2) 跨阶：高段位打下位必须更快；差两档及以上要求击次 ≤ 0.6 倍。
+		Probe probe = PROBES[0];
+		for (int attacker = 1; attacker < GRADES; attacker++) {
+			for (int defender = 0; defender < attacker; defender++) {
+				long fast = hits(health[defender], perHit(probe, attacker, defender, damage));
+				long slow = hits(health[attacker], perHit(probe, defender, attacker, damage));
+				if (fast >= slow) {
+					errors++;
+					Dushiyineng.LOGGER.error("[balance] 等级序: {} 打 {} 要 {} 下，{} 打 {} 也要 {} 下",
+							label(attacker), label(defender), fast,
+							label(defender), label(attacker), slow);
+				} else if (attacker - defender >= 2 && fast > slow * 0.6D) {
+					errors++;
+					Dushiyineng.LOGGER.error("[balance] 等级序: {} 打 {} 只用 {} 下，{} 打 {} 要 {} 下，差距不足",
+							label(attacker), label(defender), fast,
+							label(defender), label(attacker), slow);
+				}
+			}
+		}
+
+		// 3) 碾压底线：S 打下位 E 不超过 4 下，且 E 打 S 的击次 ≥ 4 倍。
+		long sOnE = hits(health[0], perHit(probe, GRADES - 1, 0, damage));
+		long eOnS = hits(health[GRADES - 1], perHit(probe, 0, GRADES - 1, damage));
+		if (sOnE > 4L) {
+			errors++;
+			Dushiyineng.LOGGER.error("[balance] 等级序: S 打 E 要 {} 下，超过 4 下", sOnE);
+		}
+		if (eOnS < sOnE * 4L) {
+			errors++;
+			Dushiyineng.LOGGER.error("[balance] 等级序: E 打 S {} 下，不到 S 打 E {} 下的 4 倍", eOnS, sOnE);
+		}
+
+		// 4) 能量阶梯：满条可放次数严格递增，且 S 至少是 E 的 3 倍。
+		int castsE = (int) Math.floor(energy[0] / STANDARD_COST);
+		int castsS = (int) Math.floor(energy[GRADES - 1] / STANDARD_COST);
+		for (int grade = 1; grade < GRADES; grade++) {
+			if (energy[grade] <= energy[grade - 1]) {
+				errors++;
+				Dushiyineng.LOGGER.error("[balance] 等级序: {} 的能量 {} 不大于 {} 的 {}",
+						label(grade), energy[grade], label(grade - 1), energy[grade - 1]);
+			}
+		}
+		if (castsS < castsE * 3) {
+			errors++;
+			Dushiyineng.LOGGER.error("[balance] 等级序: 满条可放 E={} 次 S={} 次，不到 3 倍", castsE, castsS);
+		}
+
+		// 5) 综合实力（生命 × 伤害 × 能量）每档至少 1.5 倍。
+		for (int grade = 1; grade < GRADES; grade++) {
+			double previous = health[grade - 1] * damage[grade - 1] * energy[grade - 1];
+			double current = health[grade] * damage[grade] * energy[grade];
+			if (current < previous * 1.5D) {
+				errors++;
+				Dushiyineng.LOGGER.error("[balance] 等级序: {} 的综合实力只有 {} 的 {} 倍",
+						label(grade), label(grade - 1), fmt(current / previous, 2));
+			}
+		}
+
+		if (errors == 0) {
+			Dushiyineng.LOGGER.info(
+					"[balance] 等级序=通过：同阶击次 {}→{}，S 打 E {} 下 / E 打 S {} 下，"
+							+ "满条可放 {}→{} 次，综合实力每档 ≥1.5×",
+					same[0], same[GRADES - 1], sOnE, eOnS, castsE, castsS);
+		}
+		return errors;
+	}
+
+	/** 指定攻守等级下的每击伤害。 */
+	private static double perHit(Probe probe, int attacker, int defender, double[] damage) {
+		return probe.damage() * damage[attacker]
+				* (1.0D - GradeDefense.mitigation(defender))
+				* (1.0D - GradeDefense.shieldRatio(defender));
+	}
 	private static boolean auditSkills() {
 		Map<ResourceLocation, SkillType> skills = SkillTable.get().all();
 		if (skills.isEmpty()) {
@@ -221,6 +303,9 @@ public final class BalanceAudit {
 						e.getValue().rank().ordinal())
 				.thenComparing(e -> e.getKey().getPath()));
 		double probeDamage = PROBES[PROBES.length - 1].damage();
+		// 同阶敌人击杀玩家的击次：按等阶累加，最后检查「越高阶越致命」。
+		double[] lethalSum = new double[GRADES];
+		int[] lethalCount = new int[GRADES];
 		for (Map.Entry<ResourceLocation, EnemyDefinition> entry : sorted) {
 			EnemyDefinition enemy = entry.getValue();
 			double hp = enemy.scaledHealth();
@@ -254,11 +339,44 @@ public final class BalanceAudit {
 			if (enemyHits >= Integer.MAX_VALUE) {
 				ok = false;
 			}
+			lethalSum[rank] += enemyHits;
+			lethalCount[rank]++;
 			Dushiyineng.LOGGER.info(
 					"[balance] 敌 {} {} 生命={} 护甲={} 伤害={} 能量={} | 玩家26伤击次 {} | 满蓄x{}击次 {} | 同阶普攻击杀玩家={}下",
 					entry.getKey().getPath(), enemy.rank().getSerializedName(), fmt(hp, 0), fmt(armor, 1),
 					fmt(attack, 1), fmt(energy, 0), normal,
 					fmt(ChargeTier.MAJOR.damageMultiplier(), 1), charged, enemyHits);
+		}
+		// 等级序在敌人侧同样成立：E 级敌人要磨很多下，S 级敌人几下就能打死同阶玩家。
+		double[] average = new double[GRADES];
+		for (int rank = 0; rank < GRADES; rank++) {
+			average[rank] = lethalCount[rank] == 0 ? 0.0D : lethalSum[rank] / lethalCount[rank];
+			if (rank > 0 && lethalCount[rank] > 0 && lethalCount[rank - 1] > 0
+					&& average[rank] > average[rank - 1]) {
+				ok = false;
+				Dushiyineng.LOGGER.error("[balance] 等级序: {} 级敌人同阶击杀 {} 下，多于 {} 级的 {} 下",
+						label(rank), fmt(average[rank], 1), label(rank - 1), fmt(average[rank - 1], 1));
+			}
+		}
+		StringBuilder lethal = new StringBuilder();
+		for (int rank = 0; rank < GRADES; rank++) {
+			if (lethalCount[rank] > 0) {
+				if (lethal.length() > 0) {
+					lethal.append(' ');
+				}
+				lethal.append(label(rank)).append('=').append(fmt(average[rank], 1));
+			}
+		}
+		Dushiyineng.LOGGER.info("[balance] 敌人同阶击杀玩家（按等阶均值）: {}", lethal);
+		if (lethalCount[0] > 0 && average[0] < 10.0D) {
+			ok = false;
+			Dushiyineng.LOGGER.error("[balance] 等级序: E 级敌人同阶只要 {} 下就打死玩家，太致命",
+					fmt(average[0], 1));
+		}
+		if (lethalCount[GRADES - 1] > 0 && average[GRADES - 1] > 6.0D) {
+			ok = false;
+			Dushiyineng.LOGGER.error("[balance] 等级序: S 级敌人同阶要 {} 下才打死玩家，不够致命",
+					fmt(average[GRADES - 1], 1));
 		}
 		return ok;
 	}
