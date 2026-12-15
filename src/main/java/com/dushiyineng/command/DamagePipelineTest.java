@@ -96,6 +96,7 @@ public final class DamagePipelineTest {
 			Dushiyineng.LOGGER.info(
 					"[damagetest] 普通防御第一下={} 扣能={} 掉血={} | 无敌帧内第二下={} 扣能={} 掉血={} | {}",
 					first, spentFirst, damageFirst, second, spentSecond, damageSecond, pass ? "通过" : "失败");
+			SelfTestResults.record("damage", pass);
 			GuardController.stop(run.target);
 			run.target.discard();
 			run.attacker.discard();

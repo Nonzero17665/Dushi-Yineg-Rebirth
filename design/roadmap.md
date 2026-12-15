@@ -278,8 +278,8 @@
 #### W6.1 `/dsh selftest all`
 
 - 聚合现有 20+ 个子命令（含各系统的独立 `selftest`）：同步项直接跑；
-  异步项（guard/damage/ai 的实体部分）登记后等 tick
-- 输出固定格式的 PASS/FAIL 表 + 汇总行，命令返回值 = 失败数（可直接当退出码用）
+  异步项（guard/damage/heavy/combo/charge/cdind/fx/world/time）串行排队等 tick
+- 输出固定格式的 PASS/FAIL 表 + 汇总行
 
 #### W6.2 `tools/run_selftests.ps1`
 
@@ -294,6 +294,39 @@
 - 特效与音效（`/dsh sfx`、`/dsh fx` 提供舞台，但画面要人看）
 - 设置页两个开关的真实效果
 - 多人：队伍、跨维度、掉线
+
+### W6 已落地（2026-12-15）
+
+- `SelfTestResults`：异步自测的结论登记点；`guard` / `damage` / `launch` / `combo` /
+  `charge` / `cdind` / `fx` / `world.motion` / `world.hurt` / `time` 都会在出结论时记一笔。
+- `SelfTestAll`（`/dsh selftest all`，另有 `.quick` 只跑同步项）：
+  同步项用 Brigadier 重新派发并按返回值判通过；异步项**串行**执行（它们在同一片地面生成实体，
+  并发会互相干扰），每项带超时，超时判失败而不是挂死。
+- 清理了两个「永远返回 1」的假通过：`loadout`（改为校验 9 个 Result 组合）、
+  `content`（改为校验 12 个技能全起手 + 硬化效果）。
+- `tools/run_selftests.ps1`：一键起服务端 → 跑全量 → 打印 PASS/FAIL 表 → 退出码 = 失败数。
+  `-Quick` 只跑同步项，`-NoBuild` 跳过构建。
+
+实测（本机 JDK 25）：
+
+| 命令 | 结果 |
+|---|---|
+| `selftest all quick` | PASS=15 FAIL=0 SKIP=2（assess/wanted 需要玩家） |
+| `selftest all` | PASS=23 FAIL=0 SKIP=3（多 time 一项） |
+| 脚本 `-Quick` | 退出码 0 |
+| 脚本全量 | 退出码 0，连续两次稳定 |
+
+过程中发现并修掉的三个**测试环境问题**（不是功能回归）：
+
+1. **测试场地**：控制台原点是 (0,0,0)、常常在岩层里，实体生成后卡在方块中，射线判定直接失败。
+   现在 `findArena` 会在出生点附近找一块 13×13 内高度一致、头顶 4 格全空、可见天空的地面。
+2. **击飞的判定方式**：`hitstop` 会把目标速度清零，单点采样会把「已击飞」误判成「没击飞」。
+   改为逐 tick 取峰值（`峰值 delta.y = 0.65`，正好等于 `heavy_strike` 的 `launch`）。
+3. **FX 验收的间距**：施法者与靶子原为 3.2 格，`brute_jab` 射程 3.5，命中盒边缘容易打空；改 2.4 格。
+
+另外记一条编码坑：日志里中文字符的编码随 JVM 默认字符集变化，
+脚本里的正则**只用 ASCII 锚点**（`\[selftest-all\].*PASS=(\d+)`）才不会在别的机器上永远匹配不上；
+`run_selftests.ps1` 因此整份保持 ASCII。
 
 ---
 

@@ -35,6 +35,8 @@ public final class GuardSelfTest {
 		private final Mob attacker;
 		private final long startTick;
 		private final List<String> results = new ArrayList<>();
+		/** 标签 → 实际入账伤害，用来给汇总命令判通过。 */
+		private final java.util.Map<String, Double> values = new java.util.HashMap<>();
 		private int stage;
 
 		private Run(ServerLevel level, Mob target, Mob attacker, long startTick) {
@@ -101,7 +103,12 @@ public final class GuardSelfTest {
 			}
 			case 6 -> {
 				hit(run, "破防后", 10.0F);
-				Dushiyineng.LOGGER.info("[guardtest] 结果 {}", run.results);
+				boolean pass = near(run, "无防御", 10.0D) && near(run, "完美防御", 0.8D)
+						&& near(run, "普通防御①", 4.0D) && near(run, "普通防御②", 4.0D)
+						&& near(run, "破防", 10.0D) && near(run, "破防后", 10.0D);
+				SelfTestResults.record("guard", pass);
+				Dushiyineng.LOGGER.info("[guardtest] 结果 {} | {}", run.results,
+						pass ? "通过" : "失败");
 				target.discard();
 				attacker.discard();
 			}
@@ -126,6 +133,12 @@ public final class GuardSelfTest {
 		target.hurt(DshDamageTypes.skillImpact(run.level, run.attacker), amount);
 		float delta = before - target.getHealth();
 		run.results.add(label + "=" + String.format("%.2f", delta));
+		run.values.put(label, (double) delta);
+	}
+
+	private static boolean near(Run run, String label, double expected) {
+		Double value = run.values.get(label);
+		return value != null && Math.abs(value - expected) < 0.01D;
 	}
 
 	private static <T extends Mob> T spawn(ServerLevel level, EntityType<T> type, Vec3 at) {

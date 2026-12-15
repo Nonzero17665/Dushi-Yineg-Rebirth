@@ -199,6 +199,9 @@ public final class DshCommands {
 		private final List<Mob> targets;
 		private final List<Float> targetsBefore = new ArrayList<>();
 		private final float targetYBefore;
+		/** 击飞验收要跨若干 tick 采样：顿帧会临时清零速度，单点取样不可靠。 */
+		private double maxLift;
+		private double maxDeltaY;
 
 		private SpecialProbe(long dueTick, SpecialKind kind, Mob caster, List<Mob> targets) {
 			this.dueTick = dueTick;
@@ -218,6 +221,7 @@ public final class DshCommands {
 		ServerTickEvents.END_SERVER_TICK.register(DshCommands::tickSpecialProbes);
 		ServerTickEvents.END_SERVER_TICK.register(GuardSelfTest::tick);
 		ServerTickEvents.END_SERVER_TICK.register(DamagePipelineTest::tick);
+		ServerTickEvents.END_SERVER_TICK.register(SelfTestAll::tick);
 		ServerTickEvents.END_SERVER_TICK.register(DshCommands::tickFxProbes);
 		ServerTickEvents.END_SERVER_TICK.register(DshCommands::tickMotionProbes);
 		ServerTickEvents.END_SERVER_TICK.register(DshCommands::tickHurtProbes);
@@ -327,6 +331,8 @@ public final class DshCommands {
 						.then(Commands.literal("stages").executes(DshCommands::stageTest))
 						.then(Commands.literal("ai").executes(DshCommands::aiTest))
 						.then(Commands.literal("balance").executes(DshCommands::balanceTest))
+						.then(Commands.literal("all").executes(DshCommands::selfTestAll)
+								.then(Commands.literal("quick").executes(DshCommands::selfTestAllQuick)))
 						.then(Commands.literal("heavy").executes(DshCommands::heavyTest))
 						.then(Commands.literal("combo").executes(DshCommands::comboTest))
 					.then(Commands.literal("content").executes(DshCommands::contentTest))
@@ -580,8 +586,16 @@ public final class DshCommands {
 						+ "select0={} select3空槽可选={} 空槽3装填={} 放未拥有技能={} 放选中槽={}",
 				learn, learnAgain, equip, equipUnknown, equipBadSlot,
 				select, selectEmpty, equipIntoEmpty, castUnknown, castActive);
+		boolean pass = learn == LoadoutService.Result.OK
+				&& learnAgain == LoadoutService.Result.ALREADY_KNOWN
+				&& equip == LoadoutService.Result.OK
+				&& equipUnknown == LoadoutService.Result.NOT_KNOWN
+				&& equipBadSlot == LoadoutService.Result.BAD_SLOT
+				&& select == LoadoutService.Result.OK
+				&& equipIntoEmpty == LoadoutService.Result.OK
+				&& !castUnknown && castActive;
 		caster.discard();
-		return 1;
+		return pass ? 1 : 0;
 	}
 
 	/**
@@ -607,13 +621,16 @@ public final class DshCommands {
 		int hardenOk = castAll(level, caster, harden);
 		boolean resistance = caster.hasEffect(MobEffects.DAMAGE_RESISTANCE);
 		boolean absorption = caster.hasEffect(MobEffects.ABSORPTION);
+		boolean pass = bruteOk == 6 && hardenOk == 6 && resistance && absorption;
 
 		Dushiyineng.LOGGER.info(
-				"[contenttest] 蛮力={}/6 硬化={}/6 硬化抗性={} 伤害吸收={}",
-				bruteOk, hardenOk, resistance, absorption);
-		ctx.getSource().sendSuccess(() -> Component.literal("contenttest 完成"), false);
+				"[contenttest] 蛮力={}/6 硬化={}/6 硬化抗性={} 伤害吸收={} 结论={}",
+				bruteOk, hardenOk, resistance, absorption, pass ? "通过" : "失败");
+		ctx.getSource().sendSuccess(() -> Component.literal(pass
+				? "contenttest 完成"
+				: "contenttest 失败，看日志"), false);
 		caster.discard();
-		return 1;
+		return pass ? 1 : 0;
 	}
 
 	private static int castAll(ServerLevel level, Mob caster, String[] ids) {
@@ -727,6 +744,7 @@ public final class DshCommands {
 					"[timtest] 流速={} 半径={} 域内tick={} 域外tick={} 昼夜Δ={} 结论={}",
 					String.format("%.2f", probe.flow()), String.format("%.1f", probe.radius()),
 					inDelta, outDelta, dayDelta, ratioOk && clockOk ? "通过" : "失败");
+			SelfTestResults.record("time", ratioOk && clockOk);
 			probe.inside().discard();
 			probe.outside().discard();
 		}
@@ -746,6 +764,7 @@ public final class DshCommands {
 			boolean untouched = probe.victim().hurtTime == 0;
 			Dushiyineng.LOGGER.info("[worldtest] 闪避无伤 靶子受击状态={} 结论={}",
 					probe.victim().hurtTime, untouched ? "无伤" : "被打了");
+			SelfTestResults.record("world.hurt", untouched);
 			probe.victim().discard();
 			probe.caster().discard();
 		}
@@ -766,6 +785,7 @@ public final class DshCommands {
 			Dushiyineng.LOGGER.info("[worldtest] 冲刺实测 起点=({}, {}, {}) 位移={} 格",
 					(int) probe.start().x, (int) probe.start().y, (int) probe.start().z,
 					String.format("%.2f", moved));
+			SelfTestResults.record("world.motion", moved >= 1.0D);
 			probe.mob().discard();
 			MotionController.DEBUG = false;
 		}
@@ -844,6 +864,7 @@ public final class DshCommands {
 					+ "出手距起手 {} tick（蓄力段 {}）={} 命中与出手同帧={} 结论={}",
 					probe.skill(), cast, strike, burst, hit, hitOnTarget, gap, windup,
 					gap == windup || gap == windup + 1, firstHitTick == strikeTick, ok ? "通过" : "失败");
+			SelfTestResults.record("fx", ok);
 			probe.caster().discard();
 			probe.target().discard();
 		}
@@ -911,8 +932,9 @@ public final class DshCommands {
 		// 顺着视线看过去的右手边；施法者在左、靶子在右，拳路正好横穿视野
 		Vec3 right = ahead.cross(new Vec3(0.0, 1.0, 0.0)).normalize();
 		Vec3 center = player.position().add(ahead.scale(distance));
-		Vec3 casterAt = surfaceAt(level, center.x - right.x * 1.6, center.z - right.z * 1.6);
-		Vec3 targetAt = surfaceAt(level, center.x + right.x * 1.6, center.z + right.z * 1.6);
+		// 间距取 1.2 格：突刺类（brute_jab）射程 3.5，离得太远会因为命中盒边缘而打空。
+		Vec3 casterAt = surfaceAt(level, center.x - right.x * 1.2, center.z - right.z * 1.2);
+		Vec3 targetAt = surfaceAt(level, center.x + right.x * 1.2, center.z + right.z * 1.2);
 		// 用尸壳而不是僵尸：僵尸在太阳底下会着火，一团火苗会把特效盖住
 		Mob caster = spawnCaster(level, EntityType.HUSK, casterAt);
 		Mob target = spawn(level, EntityType.IRON_GOLEM, targetAt);
@@ -1135,6 +1157,31 @@ public final class DshCommands {
 			ctx.getSource().sendFailure(Component.literal("[ai-test] 执行异常：" + error));
 			return 0;
 		}
+	}
+
+	/** 全量回归：同步项当场跑完，异步项排队等结果，最后打一张 PASS/FAIL 表。 */
+	private static int selfTestAll(CommandContext<CommandSourceStack> ctx) {
+		return selfTestAllRun(ctx, false);
+	}
+
+	/** 只跑同步项的快速回归，提交前用。 */
+	private static int selfTestAllQuick(CommandContext<CommandSourceStack> ctx) {
+		return selfTestAllRun(ctx, true);
+	}
+
+	private static int selfTestAllRun(CommandContext<CommandSourceStack> ctx, boolean quick) {
+		if (SelfTestAll.isRunning()) {
+			ctx.getSource().sendFailure(Component.literal("[selftest-all] 已有一轮在跑，等它出汇总"));
+			return 0;
+		}
+		if (SelfTestAll.start(ctx.getSource(), quick) == 0) {
+			ctx.getSource().sendFailure(Component.literal("[selftest-all] 启动失败：主世界未加载"));
+			return 0;
+		}
+		ctx.getSource().sendSuccess(() -> Component.literal(
+				quick ? "[selftest-all] 快速回归：只跑同步项"
+						: "[selftest-all] 同步项已跑完，异步项排队中；出汇总前不要重复执行"), false);
+		return 1;
 	}
 
 	/**
@@ -1368,16 +1415,16 @@ public final class DshCommands {
 
 		boolean started = SkillCaster.cast(level, caster, SkillIds.HEAVY_STRIKE);
 		if (started) {
-			// 3 tick 前摇 + 命中后数 tick 的上升，取 8 tick 时的高度差。
+			// 3 tick 前摇 + 命中 + 顿帧 + 上升，窗口给到 16 tick；取样逐 tick 取峰值。
 			SPECIAL_PROBES.add(new SpecialProbe(
-					source.getServer().getTickCount() + 8,
+					source.getServer().getTickCount() + 16,
 					SpecialKind.LAUNCH, caster, List.of(target)));
 		}
 		Dushiyineng.LOGGER.info("[launchtest] 已布置 起手={} 距离=4", started);
 		return started ? 1 : 0;
 	}
 
-	/** 连击：单发命中窗口内按 [0,4,8] 打三下，铁傀儡应正好掉 9 点血。 */
+	/** 连击：单发命中窗口内按 [0,4,8] 打三下，铁傀儡应正好掉 18 点血（6×3）。 */
 	private static int comboTest(CommandContext<CommandSourceStack> ctx) {
 		CommandSourceStack source = ctx.getSource();
 		ServerLevel level = source.getLevel();
@@ -1400,6 +1447,7 @@ public final class DshCommands {
 		return started ? 1 : 0;
 	}
 
+	/** 交易表结构验收：货架引用、价格、库存。 */
 	private static int shopSelftest(CommandContext<CommandSourceStack> ctx) {
 		int errors = MerchantService.selftest();
 		ctx.getSource().sendSuccess(() -> Component.literal("交易自测："
@@ -1978,16 +2026,20 @@ public final class DshCommands {
 			}
 
 			float after = probe.target.getHealth();
-			if (probe.chain) {
-				Dushiyineng.LOGGER.info(
-						"[selftest] 连段 距离={} 接出段数={} 序列={} 目标血量 {} -> {} 总伤害={}",
-						probe.distance, probe.seen.size(), probe.seen,
-						probe.healthBefore, after, probe.healthBefore - after);
-			} else {
-				Dushiyineng.LOGGER.info(
-						"[selftest] 单段 距离={} 目标血量 {} -> {} 伤害={}",
-						probe.distance, probe.healthBefore, after, probe.healthBefore - after);
-			}
+		if (probe.chain) {
+			float total = probe.healthBefore - after;
+			SelfTestResults.record("chain", probe.seen.size() >= 3 && total > 0.0F);
+			Dushiyineng.LOGGER.info(
+					"[selftest] 连段 距离={} 接出段数={} 序列={} 目标血量 {} -> {} 总伤害={}",
+					probe.distance, probe.seen.size(), probe.seen,
+					probe.healthBefore, after, total);
+		} else {
+			float total = probe.healthBefore - after;
+			SelfTestResults.record("strike", Math.abs(total - 8.0F) < 0.5F);
+			Dushiyineng.LOGGER.info(
+					"[selftest] 单段 距离={} 目标血量 {} -> {} 伤害={}",
+					probe.distance, probe.healthBefore, after, total);
+		}
 			probe.caster.discard();
 			probe.target.discard();
 			it.remove();
@@ -2002,37 +2054,59 @@ public final class DshCommands {
 		Iterator<SpecialProbe> it = SPECIAL_PROBES.iterator();
 		while (it.hasNext()) {
 			SpecialProbe probe = it.next();
+			if (probe.kind == SpecialKind.LAUNCH && !probe.targets.isEmpty()) {
+				// 击飞是过程量：顿帧期间速度被清零，必须逐 tick 取最大值。
+				Mob watched = probe.targets.get(0);
+				probe.maxLift = Math.max(probe.maxLift, watched.getY() - probe.targetYBefore);
+				probe.maxDeltaY = Math.max(probe.maxDeltaY, watched.getDeltaMovement().y);
+			}
 			if (now < probe.dueTick) {
 				continue;
 			}
 
 			switch (probe.kind) {
-				case LAUNCH -> {
-					Mob target = probe.targets.get(0);
-					Dushiyineng.LOGGER.info("[launchtest] 目标高度 {} -> {} 高度差={} delta.y={}",
-							probe.targetYBefore, target.getY(), target.getY() - probe.targetYBefore,
-							target.getDeltaMovement().y);
-				}
-				case COMBO -> {
-					float after = probe.targets.get(0).getHealth();
-					Dushiyineng.LOGGER.info("[combotest] 目标血量 {} -> {} 总伤害={}（期望 6×3=18）",
-							probe.targetsBefore.get(0), after, probe.targetsBefore.get(0) - after);
-				}
-				case CD_INDEPENDENCE -> {
-					ServerLevel level = (ServerLevel) probe.caster.level();
-					boolean lightAgain = SkillCaster.cast(level, probe.caster, SkillIds.BASIC_STRIKE);
-					boolean heavyNow = SkillCaster.cast(level, probe.caster, SkillIds.HEAVY_STRIKE);
-					Dushiyineng.LOGGER.info(
-							"[cdindtest] 轻击再次起手={}（应 false） 重击立即起手={}（应 true）",
-							lightAgain, heavyNow);
-				}
-				case CHARGE -> {
-					float after = probe.targets.get(0).getHealth();
-					EnergyPool energy = probe.caster.getAttachedOrCreate(DshAttachments.ENERGY);
-					Dushiyineng.LOGGER.info(
-							"[chargetest] 目标血量 {} -> {} 伤害={}（期望 8×2.4=19.2） 剩余能量={}（期望 970）",
-							probe.targetsBefore.get(0), after, probe.targetsBefore.get(0) - after, energy.current());
-				}
+		case LAUNCH -> {
+			Mob target = probe.targets.get(0);
+			boolean launched = probe.maxLift > 0.2D || probe.maxDeltaY > 0.2D;
+			SelfTestResults.record("launch", launched);
+			Dushiyineng.LOGGER.info("[launchtest] 目标高度 {} -> {} 高度差={} delta.y={}",
+					probe.targetYBefore, target.getY(), target.getY() - probe.targetYBefore,
+					target.getDeltaMovement().y);
+			Dushiyineng.LOGGER.info("[launchtest] 峰值抬升={} 峰值delta.y={} 结论={}",
+					String.format("%.2f", probe.maxLift), String.format("%.2f", probe.maxDeltaY),
+					launched ? "通过" : "失败");
+		}
+		case COMBO -> {
+			float after = probe.targets.get(0).getHealth();
+			float total = probe.targetsBefore.get(0) - after;
+			boolean comboOk = Math.abs(total - 18.0F) < 0.5F;
+			SelfTestResults.record("combo", comboOk);
+			Dushiyineng.LOGGER.info("[combotest] 目标血量 {} -> {} 总伤害={}（期望 6×3=18）",
+					probe.targetsBefore.get(0), after, total);
+			Dushiyineng.LOGGER.info("[combotest] 结论={}", comboOk ? "通过" : "失败");
+		}
+		case CD_INDEPENDENCE -> {
+			ServerLevel level = (ServerLevel) probe.caster.level();
+			boolean lightAgain = SkillCaster.cast(level, probe.caster, SkillIds.BASIC_STRIKE);
+			boolean heavyNow = SkillCaster.cast(level, probe.caster, SkillIds.HEAVY_STRIKE);
+			boolean cdOk = !lightAgain && heavyNow;
+			SelfTestResults.record("cdind", cdOk);
+			Dushiyineng.LOGGER.info(
+					"[cdindtest] 轻击再次起手={}（应 false） 重击立即起手={}（应 true） 结论={}",
+					lightAgain, heavyNow, cdOk ? "通过" : "失败");
+		}
+		case CHARGE -> {
+			float after = probe.targets.get(0).getHealth();
+			EnergyPool energy = probe.caster.getAttachedOrCreate(DshAttachments.ENERGY);
+			float charged = probe.targetsBefore.get(0) - after;
+			boolean chargeOk = Math.abs(charged - 19.2F) < 0.6F
+					&& Math.abs(energy.current() - 970.0F) < 1.0F;
+			SelfTestResults.record("charge", chargeOk);
+			Dushiyineng.LOGGER.info(
+					"[chargetest] 目标血量 {} -> {} 伤害={}（期望 8×2.4=19.2） 剩余能量={}（期望 970） 结论={}",
+					probe.targetsBefore.get(0), after, charged, energy.current(),
+					chargeOk ? "通过" : "失败");
+		}
 			}
 
 			probe.caster.discard();
