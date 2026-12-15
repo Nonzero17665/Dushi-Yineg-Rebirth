@@ -16,6 +16,7 @@
 		"follow_range": 32
 	},
 	"energy": 360,
+	"energy_regen": 2.0,
 	"skills": [
 		"dushiyineng:gravity_hammer",
 		"dushiyineng:brute_slam",

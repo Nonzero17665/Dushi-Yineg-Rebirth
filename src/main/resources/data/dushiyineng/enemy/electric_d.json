@@ -16,6 +16,7 @@
 		"follow_range": 28
 	},
 	"energy": 160,
+	"energy_regen": 2.0,
 	"skills": [
 		"dushiyineng:electric_arc",
 		"dushiyineng:electric_lance"

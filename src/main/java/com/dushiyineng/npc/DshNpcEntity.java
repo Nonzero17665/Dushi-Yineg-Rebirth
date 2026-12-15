@@ -3,6 +3,7 @@ package com.dushiyineng.npc;
 import com.dushiyineng.npc.ai.NpcWanderGoal;
 import com.dushiyineng.npc.ai.NpcPatrolGoal;
 import com.dushiyineng.npc.ai.NpcHostileTargetGoal;
+import com.dushiyineng.npc.ai.NpcTargetWatcher;
 import com.dushiyineng.npc.dialogue.DialogueService;
 import com.dushiyineng.net.DshNetworking;
 import com.dushiyineng.npc.faction.FactionMember;
@@ -24,7 +25,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -73,6 +76,7 @@ public class DshNpcEntity extends PathfinderMob implements FactionMember {
 	private String skinFallback = "dushiyineng:textures/npc/default.png";
 	private final Map<String, Integer> shopStock = new HashMap<>();
 	private long shopRestockAt;
+	private final NpcTargetWatcher targetWatcher = new NpcTargetWatcher();
 
 	public DshNpcEntity(EntityType<? extends DshNpcEntity> type, Level level) {
 		super(type, level);
@@ -101,6 +105,22 @@ public class DshNpcEntity extends PathfinderMob implements FactionMember {
 		this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
 		this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
 		this.targetSelector.addGoal(2, new NpcHostileTargetGoal(this));
+	}
+
+	@Override
+	public void tick() {
+		super.tick();
+		if (!this.level().isClientSide && this.tickCount % 5 == 0) {
+			this.targetWatcher.tick(this);
+		}
+	}
+
+	@Override
+	public boolean doHurtTarget(Entity target) {
+		if (!(target instanceof LivingEntity living) || !FactionService.canHarm(this, living)) {
+			return false;
+		}
+		return super.doHurtTarget(target);
 	}
 
 	@Override

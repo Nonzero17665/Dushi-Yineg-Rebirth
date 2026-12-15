@@ -1,10 +1,8 @@
 package com.dushiyineng.npc.ai;
 
 import com.dushiyineng.npc.DshNpcEntity;
-import com.dushiyineng.npc.faction.FactionService;
-import com.dushiyineng.npc.faction.NpcAttitude;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.ai.goal.Goal;
 
 /**
@@ -32,20 +30,14 @@ public class NpcHostileTargetGoal extends Goal {
 			return false;
 		}
 		this.cooldown = 10;
-		for (Player candidate : this.npc.level().players()) {
-			if (!(candidate instanceof ServerPlayer player)) {
-				continue;
-			}
-			if (!player.isAlive() || player.isSpectator()) {
-				continue;
-			}
-			if (this.npc.distanceToSqr(player) > 24.0 * 24.0) {
-				continue;
-			}
-			if (FactionService.attitude(player, this.npc) == NpcAttitude.HOSTILE) {
-				this.npc.setTarget(player);
-				return true;
-			}
+		if (!(this.npc.level() instanceof ServerLevel level)) {
+			return false;
+		}
+		ServerPlayer target = NpcTargetRules.nearestHostilePlayer(level, this.npc,
+				this.npc.position(), 24.0D);
+		if (target != null) {
+			this.npc.setTarget(target);
+			return true;
 		}
 		return false;
 	}

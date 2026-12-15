@@ -16,6 +16,7 @@
 		"follow_range": 36
 	},
 	"energy": 520,
+	"energy_regen": 2.0,
 	"skills": [
 		"dushiyineng:shadow_blades",
 		"dushiyineng:shadow_step",

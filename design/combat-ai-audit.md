@@ -4,6 +4,8 @@
 > 只读拆解，反编译副本在 `E:\MC MOD Creat\_refs\jujutsucraft`；不复制代码、资产、名词。
 > 该 jar 是 MCreator 生成的 Forge 1.20.1 模组（`net.mcreator.jujutsucraft`，6558 个条目、约 1195 个 procedure 类）。
 > 本条只记录机制形状，不引入对方世界观/角色。
+>
+> **状态（2026-12-15）：§1–§2 是修复前的现状记录；P0 + P1 已落地，见 §8。**
 
 ## 0. 一句话结论
 
@@ -178,3 +180,52 @@
 - `CalculateAttackProcedure.java`（7 槽位、距离带、随机重试、冷却）
 - `LogicAttackTargetStartProcedure.java` / `LogicAttackTargetProcedure.java`（目标关系重评）
 - 若干 `AI*Procedure.java`（每个角色的特殊招、距离/血量条件、随机概率示例；文件名带角色名，这里不展开）
+
+## 8. 已落地（2026-12-15，P0 + P1）
+
+### 8.1 射程过滤 + 现场自测
+
+- 新增 `npc/enemy/EnemyCombatBrain`（纯计算）：`effectiveRange = SkillType.range() + StageStats.rangeBonus(rank)`；
+  伤害技能只在「眼睛到目标中心 <= 有效射程 + 目标半宽 + 0.25」时成为候选；
+  `damage <= 0` 的位移/增益技能不做目标距离过滤。
+- `EnemySkillGoal` 只尝试候选列表；无候选或没有付得起的技能时不 cast，交给近战继续接近。
+- `dsh selftest ai` 用真实实体做同步验收：`electric_d` 在 12 格 `canUse=false`、4 格 `canUse=true`，
+  起手 `electric_arc`、扣能 30.0、进入施法态、Goal 保持；实测通过。
+
+### 8.2 目标实时重评
+
+- 新增 `npc/ai/NpcTargetRules`：只认存活、非旁观/创造、同维度、40 格内且 `FactionService.canHarm` 为真的目标。
+- `EnemyTargetGoal` / `NpcHostileTargetGoal` 改为**选最近的**敌对玩家（不再按玩家列表顺序）。
+- 新增 `NpcTargetWatcher`，`DshHostileNpcEntity` 与 `DshNpcEntity` 每 5 tick 检查：
+  死亡/变友军/切创造/切旁观/跨维度/超 40 格立即清目标；失去视线 80 tick 后清目标。
+  `HurtByTargetGoal` 抓来的目标也走同一检查。
+- 近战 `doHurtTarget` 增加 `FactionService.canHarm` 校验（技能命中早已有），防止目标变友军后仍被平A。
+- 自测：目标 4 格内被保留、移到 40 格外后被清除，均通过。
+
+### 8.3 施法与近战协调
+
+- `EnemySkillGoal` 占用 `MOVE`/`LOOK` 两个 flag，并在施法期间保持自身运行
+  （`canContinueToUse = casting && SkillCaster.isCasting`）、`requiresUpdateEveryTick = true`、
+  起手时 `getNavigation().stop()`，每 tick 把朝向对准目标。
+- 新增 `EnemyMeleeGoal`（MeleeAttackGoal 子类）：`SkillCaster.isCasting` 期间不追、不平A。
+- 实测：施法时 Goal 仍在运行、Move/Look flags 已设置。
+
+### 8.4 敌人回能
+
+- `EnemyDefinition` 新增 `energy_regen`（最大能量百分比/秒，默认 2.0，数据包可改）；六个敌人 JSON 均显式写入 2.0。
+- `DshHostileNpcEntity.tick()` 每 tick 按 `maxEnergy * energy_regen / 100 / 20` 回能（不需要额外延迟）。
+- 当前值（含等阶能量倍率后）：E 2.0/s、D 3.8/s、C 6.7/s、B 12.2/s、A 20.8/s、S 40.0/s。
+- `dsh selftest ai` 逐敌人打印 `regen=/s`，可核对。
+
+### 8.5 回归结果
+
+- `dsh selftest ai`：错误 0；`dsh enemy selftest`：6 条 0 错误。
+- `dsh selftest stages / balance / energy / guard / damage` 全部通过；
+  另实跑生成一只 `electric_d` 让它 tick 4 秒，无异常。
+
+### 8.6 还没做（下一轮，P2）
+
+- 每敌人的 AI profile（角色/权重/偏好距离/血量条件）与条件招；目前仍按 JSON 顺序。
+- 危险扫描与防御/后跳/自动治疗；目前敌人仍然只有进攻逻辑。
+- 多目标/威胁评分；目标目前仍只主动扫玩家（HurtByTarget 仍可接其他攻击者）。
+- 更多远程技能与异能（数据内容，另开一批）；AI 已具备按射程使用它们的能力。

@@ -16,6 +16,7 @@
 		"follow_range": 40
 	},
 	"energy": 800,
+	"energy_regen": 2.0,
 	"skills": [
 		"dushiyineng:space_cut",
 		"dushiyineng:electric_storm",

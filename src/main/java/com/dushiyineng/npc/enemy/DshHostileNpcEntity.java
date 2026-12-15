@@ -5,6 +5,7 @@ import com.dushiyineng.combat.SkillGradeProvider;
 import com.dushiyineng.core.DshAttachments;
 import com.dushiyineng.npc.GeoVisual;
 import com.dushiyineng.npc.NpcModel;
+import com.dushiyineng.npc.ai.NpcTargetWatcher;
 import com.dushiyineng.npc.faction.FactionMember;
 import com.dushiyineng.npc.faction.FactionService;
 import com.dushiyineng.npc.faction.NpcAttitude;
@@ -19,12 +20,12 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
-import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
@@ -61,6 +62,7 @@ public class DshHostileNpcEntity extends Monster
 			SynchedEntityData.defineId(DshHostileNpcEntity.class, EntityDataSerializers.FLOAT);
 
 	private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
+	private final NpcTargetWatcher targetWatcher = new NpcTargetWatcher();
 	@Nullable
 	private EnemyDefinition definition;
 	@Nullable
@@ -86,11 +88,39 @@ public class DshHostileNpcEntity extends Monster
 	protected void registerGoals() {
 		this.goalSelector.addGoal(0, new FloatGoal(this));
 		this.goalSelector.addGoal(1, new EnemySkillGoal(this));
-		this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.0, true));
+		this.goalSelector.addGoal(2, new EnemyMeleeGoal(this, 1.0, true));
 		this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 16.0F));
 		this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
 		this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
 		this.targetSelector.addGoal(2, new EnemyTargetGoal(this));
+	}
+
+	@Override
+	public void tick() {
+		super.tick();
+		if (this.level().isClientSide) {
+			return;
+		}
+		if (this.tickCount % 5 == 0) {
+			this.targetWatcher.tick(this);
+		}
+		this.tickEnergyRegen();
+	}
+
+	/** 能量只按定义里的百分比恢复；回能规则是 data 层的 energy_regen。 */
+	private void tickEnergyRegen() {
+		EnemyDefinition definition = this.enemyDefinition();
+		if (definition == null || definition.energyRegenPercent() <= 0.0D) {
+			return;
+		}
+		EnergyPool energy = this.getAttachedOrCreate(DshAttachments.ENERGY);
+		if (energy.current() >= energy.max()) {
+			return;
+		}
+		float gain = EnemyCombatBrain.energyRegenPerTick(energy.max(), definition.energyRegenPercent());
+		if (gain > 0.0F) {
+			energy.setCurrent(Math.min(energy.max(), energy.current() + gain));
+		}
 	}
 
 	@Override
@@ -200,6 +230,9 @@ public class DshHostileNpcEntity extends Monster
 
 	@Override
 	public boolean doHurtTarget(Entity target) {
+		if (!(target instanceof LivingEntity living) || !FactionService.canHarm(this, living)) {
+			return false;
+		}
 		triggerAnim("action", "attack");
 		return super.doHurtTarget(target);
 	}

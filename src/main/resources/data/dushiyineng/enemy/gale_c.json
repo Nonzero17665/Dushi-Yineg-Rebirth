@@ -16,6 +16,7 @@
 		"follow_range": 30
 	},
 	"energy": 240,
+	"energy_regen": 2.0,
 	"skills": [
 		"dushiyineng:gale_slash",
 		"dushiyineng:gale_step",

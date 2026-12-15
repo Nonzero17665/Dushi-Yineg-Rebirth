@@ -325,6 +325,7 @@ public final class DshCommands {
 						.then(Commands.literal("cdind").executes(DshCommands::cdIndependenceTest))
 						.then(Commands.literal("charge").executes(DshCommands::chargeTest))
 						.then(Commands.literal("stages").executes(DshCommands::stageTest))
+						.then(Commands.literal("ai").executes(DshCommands::aiTest))
 						.then(Commands.literal("balance").executes(DshCommands::balanceTest))
 						.then(Commands.literal("heavy").executes(DshCommands::heavyTest))
 						.then(Commands.literal("combo").executes(DshCommands::comboTest))
@@ -1106,6 +1107,34 @@ public final class DshCommands {
 				? "[balance-test] 结构性检查通过，明细见日志"
 				: "[balance-test] 失败，看日志"), false);
 		return ok;
+	}
+
+	/** AI 自测：射程过滤、施法态、目标规则；不需要玩家。 */
+	private static int aiTest(CommandContext<CommandSourceStack> ctx) {
+		try {
+			CommandSourceStack source = ctx.getSource();
+			ServerLevel level = source.getLevel();
+			if (level == null) {
+				// 控制台命令在早期可能还没有 source level；AI 自测固定用主世界。
+				level = source.getServer().overworld();
+			}
+			if (level == null) {
+				ctx.getSource().sendFailure(Component.literal("[ai-test] 主世界尚未加载"));
+				return 0;
+			}
+			BlockPos base = BlockPos.containing(source.getPosition());
+			int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, base.getX(), base.getZ());
+			Vec3 origin = new Vec3(base.getX() + 0.5, surface, base.getZ() + 0.5);
+			int errors = EnemyAiSelfTest.selftest(level, origin);
+			ctx.getSource().sendSuccess(() -> Component.literal(errors == 0
+					? "[ai-test] 全部通过，明细见日志"
+					: "[ai-test] 失败 " + errors + " 项，看日志"), false);
+			return errors == 0 ? 1 : 0;
+		} catch (Throwable error) {
+			Dushiyineng.LOGGER.error("[ai-test] 执行异常", error);
+			ctx.getSource().sendFailure(Component.literal("[ai-test] 执行异常：" + error));
+			return 0;
+		}
 	}
 
 	/**

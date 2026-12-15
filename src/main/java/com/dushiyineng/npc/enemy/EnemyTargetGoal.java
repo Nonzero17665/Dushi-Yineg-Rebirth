@@ -1,11 +1,11 @@
 package com.dushiyineng.npc.enemy;
 
-import com.dushiyineng.npc.faction.FactionService;
+import com.dushiyineng.npc.ai.NpcTargetRules;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.goal.Goal;
-import net.minecraft.world.entity.player.Player;
 
-/** 敌对敌人的目标扫描：按阵营/声望实时判断玩家是否敌对。 */
+/** 敌对敌人的目标扫描：按阵营/声望实时判断玩家是否敌对，选最近的。 */
 public class EnemyTargetGoal extends Goal {
 	private final DshHostileNpcEntity enemy;
 	private int cooldown;
@@ -24,18 +24,14 @@ public class EnemyTargetGoal extends Goal {
 			return false;
 		}
 		this.cooldown = 10;
-		for (Player candidate : this.enemy.level().players()) {
-			if (!(candidate instanceof ServerPlayer player) || !player.isAlive()
-					|| player.isSpectator()) {
-				continue;
-			}
-			if (this.enemy.distanceToSqr(player) > 32.0 * 32.0) {
-				continue;
-			}
-			if (FactionService.isHostileTo(player, this.enemy)) {
-				this.enemy.setTarget(player);
-				return true;
-			}
+		if (!(this.enemy.level() instanceof ServerLevel level)) {
+			return false;
+		}
+		ServerPlayer target = NpcTargetRules.nearestHostilePlayer(level, this.enemy,
+				this.enemy.position(), 32.0D);
+		if (target != null) {
+			this.enemy.setTarget(target);
+			return true;
 		}
 		return false;
 	}

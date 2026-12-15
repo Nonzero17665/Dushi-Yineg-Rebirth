@@ -16,6 +16,7 @@
 		"follow_range": 24
 	},
 	"energy": 100,
+	"energy_regen": 2.0,
 	"skills": [
 		"dushiyineng:basic_strike"
 	],

@@ -11,6 +11,9 @@ import net.minecraft.resources.ResourceLocation;
 /**
  * E～S 人形敌人的完整定义。与城市 NPC 分开：
  * 敌人不需要对话/任务发布/商店，需要等阶、技能组、掉落和赏金。
+ *
+ * <p>{@code energyRegenPercent}（JSON {@code energy_regen}）是最大能量的百分比/秒，
+ * 默认 2.0；用于避免能量打空后永久沉默，数值可在每个敌人的 JSON 里单独调。
  */
 public record EnemyDefinition(
 		String name,
@@ -24,7 +27,8 @@ public record EnemyDefinition(
 		List<EnemyDrop> drops,
 		int xp,
 		String bountyFaction,
-		int bountyRep
+		int bountyRep,
+		double energyRegenPercent
 ) {
 	public static final Codec<EnemyDefinition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 			Codec.STRING.fieldOf("name").forGetter(EnemyDefinition::name),
@@ -41,7 +45,9 @@ public record EnemyDefinition(
 			EnemyDrop.CODEC.listOf().optionalFieldOf("drops", List.of()).forGetter(EnemyDefinition::drops),
 			Codec.intRange(0, 10_000).optionalFieldOf("xp", 10).forGetter(EnemyDefinition::xp),
 			Codec.STRING.optionalFieldOf("bounty_faction", "").forGetter(EnemyDefinition::bountyFaction),
-			Codec.intRange(-100, 100).optionalFieldOf("bounty_rep", 0).forGetter(EnemyDefinition::bountyRep)
+			Codec.intRange(-100, 100).optionalFieldOf("bounty_rep", 0).forGetter(EnemyDefinition::bountyRep),
+			Codec.doubleRange(0.0, 100.0).optionalFieldOf("energy_regen", 2.0)
+					.forGetter(EnemyDefinition::energyRegenPercent)
 	).apply(instance, EnemyDefinition::new));
 
 	public EnemyDefinition {
@@ -62,6 +68,7 @@ public record EnemyDefinition(
 		if (model.texture().isBlank()) {
 			throw new IllegalArgumentException("敌人 " + name + " 缺少 model.texture");
 		}
+		energyRegenPercent = Math.max(0.0D, energyRegenPercent);
 	}
 
 	public double scaledHealth() {
