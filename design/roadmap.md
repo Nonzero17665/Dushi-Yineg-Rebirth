@@ -1,0 +1,366 @@
+# 完成度补齐方案（2026-12-15）
+
+> 这份文档回答「从现在到可以公开发布，具体要做什么、按什么顺序、怎么验收」。
+> 不是许愿清单：每一条都写了落点文件、可量化的通过条件、以及不做的理由。
+>
+> 相关文档：
+> - `design/combat-ai-audit.md` —— 生物 AI 三阶段审计与两轮落地记录
+> - `design/intra-grade-power-gap.md` —— 档内差距（PR / 作用层级）设计稿
+> - `design/reference-dragonminez-balance-and-visuals.md` —— 数值体系参考拆解
+
+## 0. 基线：现在的项目到底是什么规模
+
+实测（`git log` 至 `6bf463f`，`src` 统计）：
+
+| 维度 | 数量 | 备注 |
+|---|---|---|
+| main Java | 178 文件 / 22 063 行 | |
+| client Java | 83 文件 / 10 925 行 | |
+| `src/test` | 0 文件 | 全部验收靠游戏内 `/dsh selftest` |
+| `/dsh selftest` 子命令 | 20+ 个 | 另有 shop/quest/enemy/faction/npc 各自的 `selftest` |
+| 技能 | 52 | 有伤 35，零伤 17 |
+| 可选本源 | 9 | 另有 6 个 `sample_*` 模板（`selectable=false`） |
+| 敌人 | 6 | 全部由事件/命令/秘境投放，无自然生成 |
+| NPC | 31 | |
+| 阵营 | 5 | |
+| 委托 | 10 | 7 种目标类型 |
+| 对话 | 11 | |
+| 秘境 | 3 | |
+| 配方 | 69 | |
+
+技能射程分布（按 `SkillType.range` 统计全部 52 个技能，含零伤的位移/增益，
+所以和「有伤 35」不是同一套分母；这是内容结构最关键的一张表）：
+
+| 射程带 | 数量 | 占比 |
+|---|---|---|
+| 0–3 | 11 | 21% |
+| 3–6 | 26 | 50% |
+| 6–9 | 11 | 21% |
+| 9–12 | 3 | 6% |
+| 12–18 | 1 | 2% |
+| > 18 | 0 | 0% |
+
+- **有伤且射程 > 9 格的技能只有 `space_cut` 一个**：整套战斗实际上是近身战。
+- 命中形状：`forward_box` 48、`vertical_plane` 3、`line` 1、**`horizontal_plane` 0**。
+- 每个可选本源能给到的技能数：6 / 6 / 6 / 5 / 6 / 4 / 4 / 6 / 5。装填槽是 6 格，
+  **gravity、resonance、spatial、umbra 四个本源填不满 6 格**。
+
+三个已知数值告警（`/dsh selftest balance`）：
+
+1. 12 伤 / 25 费，同阶击杀 E=6 下 → S=14 下（×2.33）
+2. 26 伤 / 50 费，同阶击杀 E=3 下 → S=7 下（×2.33）
+3. 50 费技能满条可放 E=6 次 → S=20 次（×3.33）
+
+结论：**骨架完整度远高于内容密度**。缺口集中在四处——空壳界面、AI 的反应层、远程内容、
+以及「等级只标距离、档内是平的」这条数值结构。
+
+---
+
+## 1. 排序原则
+
+1. **先闭环，再扩容**。宁可 9 个本源每个都能填满 6 格并打出远程-近程两种节奏，
+   也不要 20 个本源全是近战。
+2. **先修空壳，再堆新系统**。玩家打开面板发现「队伍」「试炼」是假界面，伤害比缺内容更大。
+3. **每阶段必须能一次命令回放**。没有 `/dsh selftest` 覆盖的功能不算完成；
+   无法自动化的（视觉、多人）单独列出，不假装已验。
+4. **数据优先于代码**。新技能、新敌人、新委托全部走 JSON；只有机制不够用时才加字段。
+5. **不推倒重来**。已经在跑的伤害管线、能量池、Goal 结构都只增量改。
+
+---
+
+## 2. 工作流总览
+
+| 编号 | 工作流 | 目标 | 阶段 | 依赖 |
+|---|---|---|---|---|
+| W1 | 空壳收口 | 去掉假界面，四个静态页变真数据 | S1 | — |
+| W2 | 战斗 AI 收口 | 条件招、多目标威胁、受击反应、战后自疗 | S1–S2 | W3.1（自疗要技能数据） |
+| W3 | 内容扩容 | 远程技能族、敌人 6→10、委托 18、秘境 5 | S2–S3 | — |
+| W4 | 平衡与档内分层 | 三条告警清零；PR / 作用层级落地 | S3 | W3 |
+| W5 | 世界与遭遇 | 荒野/工业区限定遭遇、旧城事件扩充 | S3 | W2 |
+| W6 | 自动化验收 | `selftest all` + 一键脚本 + 手工清单 | 贯穿 | — |
+
+---
+
+## 3. 详细任务
+
+### W1 空壳收口（S1）
+
+#### W1.1 队伍系统（实装，不再是骨架）
+
+现在：`src/client/java/com/dushiyineng/client/menu/page/PartyPage.java` 是纯静态绘制，
+服务端**没有任何队伍代码**（`Party|party` 在 `src/main` 零命中）。
+
+要做：
+
+- **数据层**：`npc` 之外新建 `party` 包
+  - `PartyState`：`leader`、`List<UUID> members`（上限 4）、创建时间
+  - `PartyData extends SavedData`（照 `realm/RealmCooldownData.java` 的写法）：
+    `Map<UUID, PartyState>` + `Map<UUID, UUID> memberToParty`，落盘，服务端唯一权威
+  - 掉线保留：`onDisconnect` 只打标记，`PARTY_MEMBER_GRACE = 5 分钟`，
+    期间回归直接回队，超时才移出；队长掉线时把队长顺延给最早的在线成员
+- **网络**（`net/DshNetworking.java` 追加，全部 S2C/C2S 成对）
+  - `PartySyncPayload`：成员列表（uuid、名字、在线、维度、血量比例、距离）
+  - `PartyInvitePayload`：邀请者名字 + 超时 tick
+  - `PartyActionPayload`：`invite / accept / decline / leave / kick / disband` 六种动作
+- **服务端**：`PartyService`
+  - `invite(inviter, target)`：距离 ≤ 24 格、目标无队、双方都无待处理邀请；30 秒超时
+  - `accept / decline / leave / kick / disband`，全部先校验状态再改
+  - `sync(player)`：加入、离开、跨维度、成员死亡、定时 5 秒心跳
+- **客户端**：`client/state/ClientParty.java` + 重写 `PartyPage`
+  - 左栏列成员（名字、在线、维度、血量条），中栏保持现有版式，右栏放「邀请附近玩家」
+- **硬性约束**：队伍**不产生任何数值加成**、不共享能量、不合并本源（这条现在写在
+  `PartyPage.hint()` 里，实装后要继续成立，并写进 selftest 断言）
+- **验收**：新增 `/dsh selftest party`
+  - 纯逻辑：`PartyState` 邀请/接受/拒绝/满员拒绝/队长顺延/掉线宽限/超时移出/跨维度保留
+  - 集成：用命令给两个 NPC 之外的实体做不了多玩家，所以**本轮只做纯逻辑 + 服务端同步日志**；
+    「无双客户端实测」这一条要写进 §5 验收缺口，不假装验过
+
+#### W1.2 试炼系统（数据驱动）
+
+现在：`TrialsPage` 里「八格靶 8/10、连段 3/3、格挡 2/5」是写死的字符串。
+
+要做：
+
+- **数据**：`data/dushiyineng/trial/*.json` 4 条（`eight_target` / `combo_chain` /
+  `perfect_guard` / `collision`），字段：`name`、`kind`、`requirement`、`unlock`、`score_unit`
+- **记录**：`TrialRecords extends SavedData`，按玩家存 `attempts / best / last_at`
+- **服务端** `TrialService`：`start / stop / onHit / onChain / onPerfectGuard`
+  - 八格靶：8 个固定靶位依次命中，记录命中数与用时
+  - 连段：取消窗口内接续次数
+  - 格挡：完美防御窗口内成功次数
+  - 对撞：保持「未解锁」，解锁条件写成数据，不写死
+- **网络**：`TrialSyncPayload`；客户端 `ClientTrials` + `TrialsPage` 改数据驱动
+- **约束**：试炼**不计入个人评定**（现有文案已写死这条，实装后保持不变，并断言）
+- **验收**：`/dsh selftest trial` —— 记录 round-trip、解锁条件、跨重登保留、不串号
+
+#### W1.3 设置页两项收口
+
+现状比表面上复杂一点：
+
+- `hitStop()` **已接线**（`client/vfx/SkillFxLibrary.java:1461`），但设置页画成「待接入」；
+- `guardSpark()` **完全没被用**（只有 getter/toggle），所以「格挡火花」开关是死代码。
+
+要做：
+
+- `SkillFxLibrary:215` 的 `GUARD_SPARK` 生成前判 `DshClientConfig.guardSpark()`
+- `ConfigPage` 把两行改成真开关（`Content.toggle` + `clicked` 第 5/6 行）
+- 验收：只能客户端手测（见 §5 缺口）；代码侧由 `gradlew build` + 人工核对开关读写一致
+
+---
+
+### W2 战斗 AI 收口（S1–S2）
+
+第二轮已经落地：射程过滤、目标重评、施法让位、回能、危险反应、权重、走位。
+`combat-ai-audit.md` §9.6 剩下的四件事，按这个顺序做。
+
+#### W2.1 条件招（S1）
+
+- `EnemyAiProfile` 增 `skill_conditions`：
+  ```json
+  "skill_conditions": {
+    "dushiyineng:brute_quake": { "max_hp_ratio": 0.5, "chance": 0.6 },
+    "dushiyineng:night_cloak":  { "min_hp_ratio": 0.3, "min_distance": 6.0 }
+  }
+  ```
+  字段：`min_hp_ratio / max_hp_ratio / min_distance / max_distance / chance`
+- `EnemyCombatBrain.filterByConditions(defender, target, hpRatio, distance, candidates, random)`
+  纯函数，与现有 `reachableSkills` / `weightedOrder` 同一层
+- `EnemySkillGoal` 在「射程 + 费用」过滤之后再过一层条件
+- **验收**：`/dsh selftest ai` 加条件矩阵断言——
+  血量 30% 时只出 `max_hp_ratio≥0.3` 的招、6 格外不出 `min_distance=6` 的招、`chance` 分布 ±5%
+
+#### W2.2 多目标威胁评分（S1）
+
+- `EnemyThreat.find` 改为扫描 24 格内**所有**正在起手且能伤到自己的实体（玩家 + NPC + 敌人），
+  评分 `score = damage × ticksToImpact⁻¹ × distance⁻¹`，取最高分而非最先命中
+- **验收**：构造两个施法者（一近一远），断言选中评分更高的那个
+
+#### W2.3 受击反应（S1）
+
+- `DshHostileNpcEntity.hurt` 后 5 tick 内置脏标记：强制重评目标、
+  允许 `EnemyDefenseGoal` 忽略一次冷却（被围时先格挡再反击）
+- **验收**：自测断言「挨打后目标立即被重评」「冷却被正确豁免一次」
+
+#### W2.4 战后自疗（S2，需要 W3.1 的技能数据）
+
+现在没有任何治疗类技能。做法**不加机制**，用现有零伤技能 + `effects.self`：
+
+- 新增 2 个数据技能：`recovery_a`（`instant_health` 1 级）、`recovery_b`（`regeneration`）
+- `EnemyAiProfile` 增 `heal_below`（默认 0，不启用）
+- 新 `EnemyRecoveryGoal`：血量 < `heal_below`、`EnemyThreat.find == null`、技能冷却好 → 施放
+- **验收**：自测断言「血量 20% 时施放后血量上升、能量下降、有威胁时不施放」
+
+---
+
+### W3 内容扩容（S2–S3）
+
+#### W3.1 远程技能族（本方案最重要的一条）
+
+现状：射程 > 9 的**有伤**技能只有 1 个，`horizontal_plane` 一个都没有。
+
+- **不做真弹道**。真弹道要新实体 + 网络同步 + 逐 tick 命中判定，代价远超收益。
+  用 `line` hitscan + 客户端视觉表现（`SkillFxLibrary` 已有光束类）达到「远程」手感。
+- **新增 12 个技能**（全部 JSON，不动代码）：
+
+| 族 | 数量 | 形态 | 射程 | 定位 |
+|---|---|---|---|---|
+| 贯穿线 | 4 | `line` | 12 / 15 / 18 / 20 | 低伤高频、可穿透单排目标 |
+| 中距冲击 | 4 | `forward_box` | 8 / 9 / 10 / 11 | 稳定输出、费用中等 |
+| 横扫 | 3 | `horizontal_plane` | 4 / 5 / 6 | 补 `horizontal_plane` 空缺，清群 |
+| 纵向劈落 | 1 | `vertical_plane` | 7 | 补 `vertical_plane` |
+
+- **这 12 个同时承担「补齐」职责**（装填槽 6 格，现在有四个本源填不满）：
+  `gravity` 5→7（+2）、`resonance` 4→6（+2）、`spatial` 4→6（+2）、`umbra` 5→6（+1），
+  共 7 个；剩下 5 个用来丰富 `line` / `horizontal_plane` 两族。
+  52 + 12 = 64，正好对齐 S2 的「64+」目标。
+- **验收**：`/dsh selftest content` 断言
+  1. 每个 `selectable` 本源技能数 ≥ 6
+  2. 每个本源至少 2 个 `damage>0 && range≥8` 的技
+  3. 四种 `SkillShape` 各至少 1 个被使用
+  4. 全表射程 > 9 的有伤技能 ≥ 8 个（现在 1 个）
+
+#### W3.2 敌人扩容 6 → 10
+
+新增 4 个，每个都要有 profile：
+
+| 定位 | 等阶 | 关键参数 | 用途 |
+|---|---|---|---|
+| 远程射手 | D | `preferred_distance=12`、权重偏 line 技能 | 补远程敌人空缺 |
+| 控场型 | C | `guard=true`、`skill_conditions` 低血放控制 | 验证条件招 |
+| 重甲型 | B | 高护甲、`guard` 长、近战 | 验证格挡与破防 |
+| 精英 | A | `evade=true` + 自疗 | 验证全套 AI |
+
+- **验收**：`enemy selftest` 0 错误；`selftest ai` 打印新敌人的距离带候选与 profile
+
+#### W3.3 委托 10 → 18、秘境 3 → 5
+
+- 委托：新增 8 条，覆盖现有 7 种目标类型中尚未被充分使用的（`SURVIVE`、`ITEM`、`TALK_TO`）
+- 秘境：新增 2 个模板（一个高阶、一个限时）
+- **验收**：`quest selftest` / `realm selftest` 0 错误
+
+---
+
+### W4 平衡与档内分层（S3）
+
+#### W4.1 三条告警清零（先做，代价小）
+
+现有 `StageStats` 是生命 60→210、能量 300→1000、伤害 ×1→×2.2，
+配合 `GradeDefense` 的减伤后，同阶 TTK 从 6 下拉到 14 下。
+
+- 手段：只动 `core/StageStats.java` 的生长曲线与 `combat/GradeDefense.java` 的减伤上限，
+  让「同阶 TTK」在 E→S 的比值 ≤ 1.6，「50 费满条次数」比值 ≤ 2.0
+- 反复用 `/dsh selftest balance` 跑矩阵，直到三条告警清零
+- **验收**：`balance` 输出 `告警=0`，且 TTK 矩阵仍然单调（高段位更耐打，不能反超）
+
+#### W4.2 PR + 作用层级（大改，单独阶段）
+
+按 `intra-grade-power-gap.md` §10 的顺序，分三步，**每步都能单独回退**：
+
+1. **Shadow 模式**：只计算 PR、只显示，不参与任何伤害；敌人 PR 由等阶 + 属性反算
+2. **接入伤害**：生命/能量改由 PR 出；`PIERCE_TAG` 作为 T2 穿透入口
+3. **档内目标**：S 档内最强/最弱 ≥ 6 倍；用 `balance` 断言
+
+- **验收**：`balance` 增「档内跨度」断言；兼容性按 `intra-grade-power-gap.md` §11 复查
+
+---
+
+### W5 世界与遭遇（S3）
+
+- **自然遭遇**（现在完全没有）：`SpawnPlacements` + `BiomeModifications`，
+  只在荒野/工业区刷 2–3 种低阶敌人，城市内不刷；用 `Zone` 数据判断
+- **旧城事件扩充**：现有 `OldTownEventService` 增加 2 种（护送、围剿）
+- **城市建筑**：保持骨架，**明确列为非目标**（美术资产不在本方案）
+
+---
+
+### W6 自动化验收（贯穿 S1–S4）
+
+#### W6.1 `/dsh selftest all`
+
+- 聚合现有 20+ 个子命令（含各系统的独立 `selftest`）：同步项直接跑；
+  异步项（guard/damage/ai 的实体部分）登记后等 tick
+- 输出固定格式的 PASS/FAIL 表 + 汇总行，命令返回值 = 失败数（可直接当退出码用）
+
+#### W6.2 `tools/run_selftests.ps1`
+
+- 启 `runServer`，轮询日志到 `Done (`，发 `dsh selftest all`，等汇总行，解析，输出 JSON
+- 失败时退出码非 0，可直接接 CI；`--quick` 只跑同步项（约 15 秒）
+
+#### W6.3 手工验收清单
+
+探针 jar 缺失，以下**无法自动验**，单独列清单，每轮发布前人工过一遍：
+
+- HUD / 技能轮盘 / 面板四页 / 对话 / 商店的实际观感
+- 特效与音效（`/dsh sfx`、`/dsh fx` 提供舞台，但画面要人看）
+- 设置页两个开关的真实效果
+- 多人：队伍、跨维度、掉线
+
+---
+
+## 4. 阶段与退出条件
+
+| 阶段 | 内容 | 退出条件（可量化） | 粗估 |
+|---|---|---|---|
+| **S1 可玩闭环** | W1.1、W1.2、W1.3、W2.1、W2.2、W2.3、W6.1 | 面板四页无假数据；`selftest all` 全绿；一次「觉醒→委托→遇敌→秘境」流程无阻塞 | 6–8 轮 |
+| **S2 内容 ×1.5** | W2.4、W3.1、W3.2 | 技能 52→64；射程 > 9 的有伤技能 ≥ 8；四 shape 全覆盖；敌人 6→10；每本源 ≥ 6 技 | 6–8 轮 |
+| **S3 平衡与分层** | W3.3、W4.1、W4.2、W5 | `balance` 告警 0；同阶 TTK 比值 ≤ 1.6；档内跨度 ≥ 6；委托 18；秘境 5 | 8–12 轮 |
+| **S4 发布硬化** | W6.2、W6.3、文档同步 | 一键脚本可复现全绿；人工清单逐项签字；文档与代码一致 | 3–4 轮 |
+
+（一轮 ≈ 一次完整「改—编译—runServer—自测—提交」循环。）
+
+---
+
+## 5. 量化目标对照
+
+| 指标 | 现在 | S2 | S4 |
+|---|---|---|---|
+| 技能总数 | 52 | 64 | 64（要到 70+ 需另开内容第二批） |
+| 有伤且射程 > 9 | 1 | ≥ 8 | ≥ 8 |
+| `horizontal_plane` | 0 | 3 | 3 |
+| 每本源可用技能 | 4–6 | ≥ 6 | ≥ 6 |
+| 敌人 | 6 | 10 | 10（再往上需开第三批内容） |
+| 委托 | 10 | 10 | 18 |
+| 秘境 | 3 | 3 | 5 |
+| `balance` 告警 | 3 | 3 | 0 |
+| 同阶 TTK E→S 比值 | 2.33 | ≤ 2.0 | ≤ 1.6 |
+| 满条可放次数比值 | 3.33 | ≤ 2.5 | ≤ 2.0 |
+| 空壳界面 | 2 页 + 2 开关 | 0 | 0 |
+| `src/test` | 0 | 0 | 可选 |
+| 可一键回归 | 否 | 部分 | 是 |
+
+---
+
+## 6. 风险与「明确不做」
+
+**风险**
+
+1. **队伍系统无法真验**：没有假玩家框架，也没有探针，多客户端行为只能纯逻辑测试 + 人工。
+   缓解：逻辑层写足断言，UI 走手工清单，文档标注「未做多人实测」。
+2. **W4.2 是大改**：PR 改生命/能量会打破现有敌人数据与 `balance` 基线。
+   缓解：shadow 模式先跑一段，确认 PR 分布合理再接伤害；每步单独提交、可回退。
+3. **远程技能是 hitscan 不是弹道**：观感上少了「飞行过程」。
+   缓解：用光束/残影表现补；真弹道留给以后单独评估。
+4. **自然遭遇会影响城市体验**：刷怪必须限定区域，否则会把「都市」变成「野外」。
+
+**明确不做（本轮）**
+
+- 城市建筑美术资产（`CityBuilder` 保持可玩骨架）
+- 真弹道技能、飞行物实体
+- 排序/排行/赛季
+- 咒术回战相关任何内容（世界观、名词、资产）
+- `src/test` 单测框架（收益低于 `selftest all`，等 W6 稳定后再评估）
+
+---
+
+## 7. 每阶段的验收命令清单
+
+```text
+S1: dsh selftest party / trial / ai / all
+     dsh enemy selftest / npc selftest / faction selftest / quest selftest
+     dsh selftest stages / energy / guard / damage / loadout
+S2: 上面全部 + dsh selftest content / balance
+S3: 上面全部 + dsh selftest realm / buffer / zone / wanted / world
+S4: tools/run_selftests.ps1（--quick 与全量各一次）+ 手工清单
+```
+
+每轮提交前至少跑：`compileJava` → `build` → `selftest all` → 相关专项。
