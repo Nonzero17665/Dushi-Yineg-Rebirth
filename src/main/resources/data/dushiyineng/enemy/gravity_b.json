@@ -29,7 +29,13 @@
 			"dushiyineng:gravity_hammer": 3,
 			"dushiyineng:brute_slam": 2,
 			"dushiyineng:brute_quake": 2
-		}
+		},
+		"skill_conditions": {
+			"dushiyineng:brute_quake": {
+				"max_hp_ratio": 0.6,
+				"chance": 0.7
+			}
+			}
 	},
 	"model": {
 		"type": "gecko",

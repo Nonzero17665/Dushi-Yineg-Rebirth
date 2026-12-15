@@ -5,5 +5,13 @@
 		"dushiyineng:echo_step",
 		"dushiyineng:resonance_mark",
 		"dushiyineng:resonance_burst"
-	]
+	],
+	"unlocks": {
+		"2": [
+			"dushiyineng:sonic_ray"
+		],
+		"4": [
+			"dushiyineng:sonic_sweep"
+		]
+	}
 }

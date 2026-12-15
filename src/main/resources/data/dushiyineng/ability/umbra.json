@@ -6,5 +6,13 @@
 		"dushiyineng:shadow_blades",
 		"dushiyineng:night_cloak",
 		"dushiyineng:shadow_domain"
-	]
+	],
+	"unlocks": {
+		"2": [
+			"dushiyineng:umbra_bolt"
+		],
+		"4": [
+			"dushiyineng:shadow_lash"
+		]
+	}
 }

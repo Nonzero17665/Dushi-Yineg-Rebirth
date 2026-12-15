@@ -1,0 +1,16 @@
+{
+	"windup": 3,
+	"impact_window": 2,
+	"recovery": 6,
+	"shape": "line",
+	"range": 12.0,
+	"angle": 20.0,
+	"damage": 15.0,
+	"hit_ticks": [0],
+	"cost": 36.0,
+	"cooldown": 20,
+	"knockback": 0.2,
+	"launch": 0.0,
+	"fx": "sonic",
+	"animations": ["dushiyineng:sonic_lance"]
+}

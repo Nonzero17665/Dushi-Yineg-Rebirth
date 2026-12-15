@@ -64,6 +64,8 @@ public class DshHostileNpcEntity extends Monster
 
 	private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
 	private final NpcTargetWatcher targetWatcher = new NpcTargetWatcher();
+	/** 最近一次真正受击的 gameTime；受击反应（格挡豁免/立刻架盾）读这个。 */
+	private long lastHurtTick = Long.MIN_VALUE;
 	@Nullable
 	private EnemyDefinition definition;
 	@Nullable
@@ -108,6 +110,12 @@ public class DshHostileNpcEntity extends Monster
 			this.targetWatcher.tick(this);
 		}
 		this.tickEnergyRegen();
+	}
+
+	/** 最近 {@code ticks} 内是否真的挨过打；防御反应读这个。 */
+	public boolean hurtWithin(int ticks) {
+		return this.lastHurtTick != Long.MIN_VALUE
+				&& this.level().getGameTime() - this.lastHurtTick <= ticks;
 	}
 
 	/** 能量只按定义里的百分比恢复；回能规则是 data 层的 energy_regen。 */
@@ -247,6 +255,7 @@ public class DshHostileNpcEntity extends Monster
 	@Override
 	public boolean hurt(DamageSource source, float amount) {
 		if (super.hurt(source, amount)) {
+			this.lastHurtTick = this.level().getGameTime();
 			triggerAnim("action", "hurt");
 			return true;
 		}

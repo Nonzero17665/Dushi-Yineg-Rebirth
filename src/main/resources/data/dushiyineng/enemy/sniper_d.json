@@ -1,0 +1,61 @@
+{
+	"name": "远程狙击手·D",
+	"rank": "D",
+	"factions": {
+		"primary": "wild",
+		"members": [
+			"wild"
+		],
+		"attitude_override": "hostile"
+	},
+	"stats": {
+		"health": 70,
+		"armor": 3,
+		"damage": 8,
+		"speed": 0.3,
+		"follow_range": 32
+	},
+	"energy": 220,
+	"energy_regen": 2.0,
+	"skills": [
+		"dushiyineng:arc_ray",
+		"dushiyineng:sonic_ray",
+		"dushiyineng:electric_arc"
+	],
+	"skill_interval": 40,
+	"ai": {
+		"preferred_distance": 12.0,
+		"skill_weights": {
+			"dushiyineng:arc_ray": 3,
+			"dushiyineng:sonic_ray": 2,
+			"dushiyineng:electric_arc": 1
+		},
+		"skill_conditions": {
+			"dushiyineng:electric_arc": {
+				"max_distance": 8.0
+			}
+		}
+	},
+	"model": {
+		"type": "gecko",
+		"texture": "dushiyineng:textures/npc/geo/rogue_d.png",
+		"scale": 0.92
+	},
+	"drops": [
+		{
+			"item": "minecraft:emerald",
+			"min": 2,
+			"max": 3,
+			"chance": 0.7
+		},
+		{
+			"item": "dushiyineng:piezo_ceramic",
+			"min": 1,
+			"max": 2,
+			"chance": 0.5
+		}
+	],
+	"xp": 14,
+	"bounty_faction": "bureau",
+	"bounty_rep": 2
+}

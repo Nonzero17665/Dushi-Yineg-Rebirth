@@ -19,6 +19,7 @@ import com.dushiyineng.npc.enemy.EnemyService;
 import com.dushiyineng.npc.enemy.EnemySkillGoal;
 import com.dushiyineng.npc.enemy.EnemySpacingGoal;
 import com.dushiyineng.npc.enemy.EnemyTable;
+import com.dushiyineng.npc.enemy.EnemyThreat;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -26,6 +27,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.RandomSource;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
@@ -84,6 +86,9 @@ public final class EnemyAiSelfTest {
 					fmt(definition.ai().preferredDistance()), definition.ai().guard(), definition.ai().evade(),
 					definition.ai().skillWeights().size(), bands);
 		}
+		errors += conditionTest();
+		errors += threatScoreTest();
+		errors += hurtReactionTest(level, origin);
 		errors += spacingTest();
 		errors += liveRangeTest(level, origin);
 		errors += defenseTest(level, origin);
@@ -299,6 +304,88 @@ public final class EnemyAiSelfTest {
 		return String.format(Locale.ROOT, "%.1f", value);
 	}
 
+	private static int conditionTest() {
+		int errors = 0;
+		// 影刃：night_cloak 只在血量 ≤45% 且 5 格以上放；shadow_bind 要 3 格以上。
+		EnemyDefinition shadow = EnemyTable.get().get(id("shadow_a"));
+		if (shadow == null) {
+			Dushiyineng.LOGGER.error("[ai-test] 条件测试找不到 shadow_a");
+			return 1;
+		}
+		RandomSource random = RandomSource.create(7L);
+		List<ResourceLocation> candidates = new java.util.ArrayList<>(shadow.skills());
+		List<ResourceLocation> healthy = EnemyCombatBrain.filterByConditions(
+				shadow, 1.0D, 4.0D, candidates, random);
+		boolean cloakBlocked = !healthy.contains(id("night_cloak"));
+		boolean bindAllowed = healthy.contains(id("shadow_bind"));
+		List<ResourceLocation> lowHpFar = EnemyCombatBrain.filterByConditions(
+				shadow, 0.3D, 6.0D, candidates, random);
+		boolean cloakAllowed = lowHpFar.contains(id("night_cloak"));
+		List<ResourceLocation> lowHpClose = EnemyCombatBrain.filterByConditions(
+				shadow, 0.3D, 3.5D, candidates, random);
+		boolean bindAllowedClose = lowHpClose.contains(id("shadow_bind"));
+
+		// 重力暴徒：brute_quake 血量 ≤60% 且 70% 概率；抽 400 次看命中率。
+		EnemyDefinition gravity = EnemyTable.get().get(id("gravity_b"));
+		int allowed = 0;
+		if (gravity != null) {
+			for (int i = 0; i < 400; i++) {
+				if (EnemyCombatBrain.filterByConditions(gravity, 0.5D, 5.0D,
+						List.of(id("brute_quake")), random).contains(id("brute_quake"))) {
+					allowed++;
+				}
+			}
+		}
+		double rate = allowed / 400.0D;
+		boolean chanceOk = Math.abs(rate - 0.7D) <= 0.08D;
+		boolean pass = cloakBlocked && bindAllowed && cloakAllowed && bindAllowedClose && chanceOk;
+		Dushiyineng.LOGGER.info(
+				"[ai-test] 条件 满血屏蔽隐身={} 3格上放束缚={} 低血6格放隐身={} 3.5格放束缚={} 概率={} | {}",
+				cloakBlocked, bindAllowed, cloakAllowed, bindAllowedClose,
+				String.format(java.util.Locale.ROOT, "%.3f", rate), pass ? "通过" : "失败");
+		return pass ? 0 : 1;
+	}
+
+	private static int threatScoreTest() {
+		double near = EnemyThreat.score(40.0D, 1, 3.0D);
+		double far = EnemyThreat.score(20.0D, 4, 6.0D);
+		double slowNear = EnemyThreat.score(40.0D, 4, 3.0D);
+		boolean zero = EnemyThreat.score(0.0D, 1, 3.0D) == 0.0D;
+		boolean ordered = near > slowNear && slowNear > far;
+		boolean pass = ordered && zero;
+		Dushiyineng.LOGGER.info("[ai-test] 威胁分 近/快={} 近/慢={} 远/快={} 零伤={} | {}",
+				String.format(java.util.Locale.ROOT, "%.3f", near),
+				String.format(java.util.Locale.ROOT, "%.3f", slowNear),
+				String.format(java.util.Locale.ROOT, "%.3f", far), zero,
+				pass ? "通过" : "失败");
+		return pass ? 0 : 1;
+	}
+
+	private static int hurtReactionTest(ServerLevel level, Vec3 origin) {
+		double y = Math.min(level.getMaxBuildHeight() - 16.0D, origin.y + 32.0D);
+		DshHostileNpcEntity enemy = EnemyService.spawn(level, id("gravity_b"), new Vec3(origin.x, y, origin.z), 0.0F);
+		Mob attacker = EntityType.ZOMBIE.create(level);
+		if (enemy == null || attacker == null) {
+			if (enemy != null) {
+				enemy.discard();
+			}
+			Dushiyineng.LOGGER.error("[ai-test] 受击测试实体生成失败");
+			return 1;
+		}
+		enemy.setNoAi(true);
+		attacker.setNoAi(true);
+		attacker.moveTo(origin.x + 1.0D, y, origin.z, 0.0F, 0.0F);
+		level.addFreshEntity(attacker);
+		boolean before = enemy.hurtWithin(10);
+		enemy.hurt(level.damageSources().mobAttack(attacker), 4.0F);
+		boolean after = enemy.hurtWithin(10);
+		boolean pass = !before && after;
+		Dushiyineng.LOGGER.info("[ai-test] 受击反应 受伤前={} 受伤后={} | {}",
+				before, after, pass ? "通过" : "失败");
+		enemy.discard();
+		attacker.discard();
+		return pass ? 0 : 1;
+	}
 	private static int spacingTest() {
 		int approach = EnemyCombatBrain.spacingDirection(10.0D, 6.0D);
 		int retreat = EnemyCombatBrain.spacingDirection(4.0D, 6.0D);

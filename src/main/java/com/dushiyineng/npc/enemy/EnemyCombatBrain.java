@@ -59,6 +59,38 @@ public final class EnemyCombatBrain {
 	}
 
 	/**
+	 * 按 profile 里的 {@code skill_conditions} 过滤候选。
+	 *
+	 * <p>纯函数：只吃「血量比例 + 距离 + 随机源」，不读实体也不改世界，自测可以直接喂数据。
+	 * 没有写条件的技能无条件保留；{@code chance} 只有一次判定机会，不重试。
+	 */
+	public static List<ResourceLocation> filterByConditions(EnemyDefinition definition,
+			double hpRatio, double distance, List<ResourceLocation> candidates,
+			RandomSource random) {
+		Map<ResourceLocation, EnemyAiProfile.SkillCondition> conditions =
+				definition.ai().skillConditions();
+		if (conditions.isEmpty() || candidates.isEmpty()) {
+			return candidates;
+		}
+		List<ResourceLocation> allowed = new ArrayList<>(candidates.size());
+		for (ResourceLocation id : candidates) {
+			EnemyAiProfile.SkillCondition condition = conditions.get(id);
+			if (condition == null) {
+				allowed.add(id);
+				continue;
+			}
+			if (!condition.allows(hpRatio, distance)) {
+				continue;
+			}
+			if (condition.chance() < 1.0D && random.nextDouble() >= condition.chance()) {
+				continue;
+			}
+			allowed.add(id);
+		}
+		return allowed;
+	}
+
+	/**
 	 * 只对候选列表做加权洗牌；没有写权重表时保持数据顺序，行为与第一版一致。
 	 * 权重表里没列出的技能按 1 计。
 	 */

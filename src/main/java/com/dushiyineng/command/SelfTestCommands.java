@@ -294,11 +294,80 @@ public final class SelfTestCommands {
 		int hardenOk = castAll(level, caster, harden);
 		boolean resistance = caster.hasEffect(MobEffects.DAMAGE_RESISTANCE);
 		boolean absorption = caster.hasEffect(MobEffects.ABSORPTION);
-		boolean pass = bruteOk == 6 && hardenOk == 6 && resistance && absorption;
+		boolean castOk = bruteOk == 6 && hardenOk == 6 && resistance && absorption;
+
+		// 内容结构验收：这些是把"远程不足"从设计稿变成可判定事实的部分。
+		int structureErrors = 0;
+		int rangedAbilities = 0;
+		int midAbilities = 0;
+		int damagingSkills = 0;
+		java.util.Map<com.dushiyineng.combat.SkillShape, Integer> shapes = new java.util.EnumMap<>(
+				com.dushiyineng.combat.SkillShape.class);
+		for (Map.Entry<ResourceLocation, com.dushiyineng.combat.SkillType> entry
+				: SkillTable.get().all().entrySet()) {
+			var type = entry.getValue();
+			shapes.merge(type.shape(), 1, Integer::sum);
+			if (type.damage() <= 0.0D) {
+				continue;
+			}
+			damagingSkills++;
+		}
+		for (Map.Entry<ResourceLocation, com.dushiyineng.core.AbilityType> entry
+				: com.dushiyineng.core.AbilityTable.get().snapshot().entrySet()) {
+			var ability = entry.getValue();
+			if (!ability.selectable()) {
+				continue;
+			}
+			var ids = ability.allSkillsThrough(com.dushiyineng.core.AbilityState.MAX_GRADE);
+			if (ids.size() < 6) {
+				Dushiyineng.LOGGER.error("[contenttest] {} 只有 {} 个技能（装填槽 6 格填不满）",
+						entry.getKey(), ids.size());
+				structureErrors++;
+			}
+			int damaging = 0;
+			int far = 0;
+			int mid = 0;
+			for (ResourceLocation id : ids) {
+				var type = SkillTable.get().get(id);
+				if (type == null || type.damage() <= 0.0D) {
+					continue;
+				}
+				damaging++;
+				if (type.range() >= 8.0D) {
+					far++;
+				}
+				if (type.range() >= 6.0D) {
+					mid++;
+				}
+			}
+			// 纯机动型本源（极速者）以贴身为主是设计选择，所以只统计、不逐本源强求远程。
+			if (mid >= 1) {
+				midAbilities++;
+			}
+			if (far >= 2) {
+				rangedAbilities++;
+			}
+		}
+		int rangedDamaging = 0;
+		for (var type : SkillTable.get().all().values()) {
+			if (type.damage() > 0.0D && type.range() > 9.0D) {
+				rangedDamaging++;
+			}
+		}
+		boolean shapesCovered = shapes.size() >= 4;
+		boolean rangedEnough = rangedDamaging >= 8;
+		boolean abilitiesEnough = rangedAbilities >= 5 && midAbilities >= 8;
+		boolean skillCountOk = damagingSkills >= 40;
+		int structure = structureErrors + (shapesCovered ? 0 : 1) + (rangedEnough ? 0 : 1)
+				+ (abilitiesEnough ? 0 : 1) + (skillCountOk ? 0 : 1);
+		boolean pass = castOk && structure == 0;
 
 		Dushiyineng.LOGGER.info(
-				"[contenttest] 蛮力={}/6 硬化={}/6 硬化抗性={} 伤害吸收={} 结论={}",
-				bruteOk, hardenOk, resistance, absorption, pass ? "通过" : "失败");
+				"[contenttest] 蛮力={}/6 硬化={}/6 硬化抗性={} 伤害吸收={} | 结构 技能={} 有伤={} "
+						+ "射程>9={} 覆盖形状={} 两招远程的本源={} 有中距的本源={} 结构错误={} 结论={}",
+				bruteOk, hardenOk, resistance, absorption, SkillTable.get().all().size(),
+				damagingSkills, rangedDamaging, shapes, rangedAbilities, midAbilities, structure,
+				pass ? "通过" : "失败");
 		ctx.getSource().sendSuccess(() -> Component.literal(pass
 				? "contenttest 完成"
 				: "contenttest 失败，看日志"), false);

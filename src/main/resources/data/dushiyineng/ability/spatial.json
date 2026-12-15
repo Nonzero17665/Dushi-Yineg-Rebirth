@@ -5,5 +5,13 @@
 		"dushiyineng:blink_swap",
 		"dushiyineng:space_lock",
 		"dushiyineng:spatial_domain"
-	]
+	],
+	"unlocks": {
+		"2": [
+			"dushiyineng:space_lance"
+		],
+		"4": [
+			"dushiyineng:spatial_line"
+		]
+	}
 }

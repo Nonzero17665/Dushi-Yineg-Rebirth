@@ -6,5 +6,13 @@
 		"dushiyineng:anti_gravity",
 		"dushiyineng:gravity_crush",
 		"dushiyineng:event_horizon"
-	]
+	],
+	"unlocks": {
+		"2": [
+			"dushiyineng:gravity_lance"
+		],
+		"4": [
+			"dushiyineng:gravity_drop"
+		]
+	}
 }

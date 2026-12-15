@@ -305,3 +305,40 @@ RecordCodecBuilder 的 16 字段上限内）。
 - 多目标威胁评分：防御会看到所有玩家的起手；但主动选目标仍是最近敌对玩家。
 - 弹道危险扫描：本模组技能是即时命中盒，没有独立弹道；当前危险扫描覆盖的是「施法者起手」。
 - 更多远程技能与异能内容（另开一批）；A/S 的走位参数是第一批数据点，仍需实际手感校准。
+
+## 10. P2 第二批（2026-12-15）：条件招、威胁评分、受击反应
+
+§9.6 里剩下的三件事已经落地，都没有新增扫描循环：
+
+### 10.1 条件招
+
+- `EnemyAiProfile.skillConditions`：`min_hp_ratio` / `max_hp_ratio` / `min_distance` /
+  `max_distance` / `chance`。
+- `EnemyCombatBrain.filterByConditions(definition, hpRatio, distance, candidates, random)`
+  是纯函数，自测直接喂数据；过滤位置在「射程可达」之后、「费用/冷却」之前。
+- 数据：`gravity_b` 的震地（血量 ≤60%、70% 概率）、`shadow_a` 的隐身（低血 + 5 格外）与束缚（3 格外）。
+
+### 10.2 多目标威胁评分
+
+- `EnemyThreat` 扫 24 格内所有正在起手、能伤到防守者、射程够、朝向对得上的实体
+  （玩家 / NPC / 其它敌人都算），评分 `damage / (1 + ticksToImpact) / (1 + distance)`，
+  取代原来的「按玩家列表顺序取最先命中」。
+- 扫描按 5 tick 节流：`EnemyDefenseGoal` 每 5 tick 才扫一次，中间 tick 只处理受击反应。
+
+### 10.3 受击反应
+
+- `DshHostileNpcEntity.hurt` 记录最近受击 tick，暴露 `hurtWithin(ticks)`。
+- 防御 Goal 在「刚挨打（≤10 tick）」时豁免一次格挡冷却；
+  没有可识别起手威胁时（近战没有前摇可扫），若 5 tick 内挨过打也会立刻架一次盾。
+- 风险控制：豁免只给一次并立刻把下次冷却推到 `now + 20`，不会变成「挨打即无限格挡」。
+
+### 10.4 验收
+
+`dsh selftest ai` 现在包含：
+
+- 条件矩阵：满血屏蔽隐身 / 3 格上放束缚 / 低血 6 格放隐身 / 3.5 格放束缚；
+- 概率抽样 400 次，命中率 0.668（期望 0.7±0.08）；
+- 威胁分排序：近·快 > 近·慢 > 远·快，零伤恒为 0；
+- 受击反应：受伤前 `hurtWithin=false`、受伤后 `true`。
+
+全部并入 `dsh selftest all`；实测 `PASS=25 FAIL=0 SKIP=3`。

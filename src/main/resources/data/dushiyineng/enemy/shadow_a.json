@@ -32,7 +32,16 @@
 			"dushiyineng:shadow_step": 1,
 			"dushiyineng:night_cloak": 1,
 			"dushiyineng:shadow_bind": 3
-		}
+		},
+		"skill_conditions": {
+			"dushiyineng:night_cloak": {
+				"max_hp_ratio": 0.45,
+				"min_distance": 5.0
+			},
+			"dushiyineng:shadow_bind": {
+				"min_distance": 3.0
+			}
+			}
 	},
 	"model": {
 		"type": "gecko",

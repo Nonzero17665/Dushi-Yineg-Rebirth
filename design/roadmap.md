@@ -161,6 +161,8 @@
 
 #### W2.1 条件招（S1）
 
+**状态：已落地（2026-12-15），实施记录见 §8.4。**
+
 - `EnemyAiProfile` 增 `skill_conditions`：
   ```json
   "skill_conditions": {
@@ -177,11 +179,15 @@
 
 #### W2.2 多目标威胁评分（S1）
 
+**状态：已落地（2026-12-15），实施记录见 §8.4。**
+
 - `EnemyThreat.find` 改为扫描 24 格内**所有**正在起手且能伤到自己的实体（玩家 + NPC + 敌人），
   评分 `score = damage × ticksToImpact⁻¹ × distance⁻¹`，取最高分而非最先命中
 - **验收**：构造两个施法者（一近一远），断言选中评分更高的那个
 
 #### W2.3 受击反应（S1）
+
+**状态：已落地（2026-12-15），实施记录见 §8.4。**
 
 - `DshHostileNpcEntity.hurt` 后 5 tick 内置脏标记：强制重评目标、
   允许 `EnemyDefenseGoal` 忽略一次冷却（被围时先格挡再反击）
@@ -201,6 +207,8 @@
 ### W3 内容扩容（S2–S3）
 
 #### W3.1 远程技能族（本方案最重要的一条）
+
+**状态：已落地第一批（2026-12-15），实施记录见 §8.5。**
 
 现状：射程 > 9 的**有伤**技能只有 1 个，`horizontal_plane` 一个都没有。
 
@@ -406,8 +414,52 @@
 **未做（诚实说明）**：多客户端实测。当前环境没有假玩家框架也没有探针，
 邀请/接受/掉线宽限只验了纯逻辑与服务端同步路径；面板观感只能人工看。
 
----
+### 8.4 战斗 AI 收口（W2.1–W2.3）
 
+三件事都落在既有 Goal 结构上，没有新增扫描循环：
+
+- **条件招**：`EnemyAiProfile.skillConditions`（`min/max_hp_ratio`、`min/max_distance`、`chance`），
+  由 `EnemyCombatBrain.filterByConditions` 纯函数过滤，在「射程可达」之后、「费用」之前执行。
+  数据已给 `gravity_b`（血量 ≤60% 才放震地，70% 概率）与 `shadow_a`（低血且 5 格外才隐身、
+  束缚要 3 格外）加上条件。
+- **多目标威胁评分**：`EnemyThreat` 改为扫 24 格内所有正在起手、能伤到自己、射程够、朝向大致对得上的实体，
+  `score = damage / (1 + 距命中帧 tick) / (1 + 距离)`，取代原来的「最先命中」。
+  扫描按 5 tick 节流，与参考项目的防御扫描节奏一致。
+- **受击反应**：`DshHostileNpcEntity` 记录最近受击 tick；防御 Goal 在「刚挨打」时豁免一次冷却，
+  没有可识别威胁时也会立刻架一次盾（近战没有起手可扫，`hurt` 是唯一信号）。
+
+验收（`dsh selftest ai`）：条件矩阵（满血屏蔽隐身 / 3 格上放束缚 / 低血 6 格放隐身 / 3.5 格放束缚）、
+概率抽样 400 次的命中率 0.7±0.08、威胁分排序（近快 > 近慢 > 远快）、受击前后标志位。
+
+### 8.5 远程技能第一批（W3.1）
+
+新增 12 个技能（纯 JSON），并用结构断言把「远程不足」变成可判定的事实：
+
+| 族 | 技能 | 射程 |
+|---|---|---|
+| `line` 贯穿 | arc_ray / wind_pierce / spatial_line / sonic_ray / shadow_lash | 14 / 16 / 20 / 12 / 13 |
+| `forward_box` 中距 | gravity_lance / space_lance / umbra_bolt | 10 / 12 / 9 |
+| `horizontal_plane` 横扫 | brute_sweep / sonic_sweep / gale_sweep | 5 / 5 / 6 |
+| `vertical_plane` | gravity_drop | 7 |
+
+同时把它们挂进对应本源的解锁档，并新增一只**远程敌人** `sniper_d`（保持 12 格、
+`electric_arc` 用 `max_distance: 8` 限制成贴身补充）。
+
+结构断言（`dsh selftest content`）实测：
+
+```
+技能=64 有伤=47 射程>9=8
+覆盖形状={FORWARD_BOX=51, HORIZONTAL_PLANE=3, VERTICAL_PLANE=4, LINE=6}
+两招远程的本源=5 有中距的本源=8 结构错误=0
+```
+
+也就是：射程 >9 的有伤技能从 1 个变成 8 个，`horizontal_plane` 从 0 个变成 3 个，
+九个可选本源全部填满 6 格装填槽。
+
+**未做**：W3.2 还差 3 只敌人（控场/重甲/精英），以及新技能的手感与动画复用检查
+（新技能暂时复用同族既有动作，观感要人工看）。
+
+---
 ## 4. 阶段与退出条件
 
 | 阶段 | 内容 | 退出条件（可量化） | 粗估 |

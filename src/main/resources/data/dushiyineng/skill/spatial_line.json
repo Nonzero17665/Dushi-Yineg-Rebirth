@@ -1,0 +1,16 @@
+{
+	"windup": 5,
+	"impact_window": 3,
+	"recovery": 9,
+	"shape": "line",
+	"range": 20.0,
+	"angle": 15.0,
+	"damage": 32.0,
+	"hit_ticks": [0],
+	"cost": 72.0,
+	"cooldown": 42,
+	"knockback": 0.25,
+	"launch": 0.0,
+	"fx": "spatial",
+	"animations": ["dushiyineng:space_cut"]
+}

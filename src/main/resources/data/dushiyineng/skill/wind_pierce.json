@@ -1,0 +1,16 @@
+{
+	"windup": 3,
+	"impact_window": 2,
+	"recovery": 6,
+	"shape": "line",
+	"range": 16.0,
+	"angle": 18.0,
+	"damage": 13.0,
+	"hit_ticks": [0],
+	"cost": 34.0,
+	"cooldown": 18,
+	"knockback": 0.3,
+	"launch": 0.0,
+	"fx": "gale",
+	"animations": ["dushiyineng:gale_slash"]
+}

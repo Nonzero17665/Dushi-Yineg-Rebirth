@@ -17,7 +17,9 @@
 			"dushiyineng:gale_bind"
 		],
 		"5": [
-			"dushiyineng:gale_vacuum"
+			"dushiyineng:gale_vacuum",
+			"dushiyineng:wind_pierce",
+			"dushiyineng:gale_sweep"
 		]
 	}
 }

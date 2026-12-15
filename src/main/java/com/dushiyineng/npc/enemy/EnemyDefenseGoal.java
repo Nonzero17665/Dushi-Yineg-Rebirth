@@ -34,6 +34,7 @@ public class EnemyDefenseGoal extends Goal {
 	private ResourceLocation pendingSkill;
 	private long guardUntil;
 	private long nextGuardAt;
+	private int scanCooldown;
 
 	public EnemyDefenseGoal(DshHostileNpcEntity enemy) {
 		this.enemy = enemy;
@@ -58,9 +59,18 @@ public class EnemyDefenseGoal extends Goal {
 		if (combat != null && !combat.isIdle()) {
 			return false;
 		}
+		// 24 格全实体扫描不便宜：每 5 tick 扫一次，与参考项目的防御扫描节奏一致。
+		if (this.scanCooldown > 0) {
+			this.scanCooldown--;
+			return this.reactToHurt(definition, profile, combat);
+		}
+		this.scanCooldown = 5;
 		EnemyThreat.Threat threat = EnemyThreat.find(this.enemy);
-		if (threat == null || !(this.enemy.level() instanceof ServerLevel level)) {
+		if (!(this.enemy.level() instanceof ServerLevel level)) {
 			return false;
+		}
+		if (threat == null) {
+			return this.reactToHurt(definition, profile, combat);
 		}
 		long now = level.getGameTime();
 		if (profile.evade()) {
@@ -72,17 +82,44 @@ public class EnemyDefenseGoal extends Goal {
 				return true;
 			}
 		}
-		if (profile.guard() && now >= this.nextGuardAt
+		// 刚挨打时豁免一次冷却：被围住的时候"还没冷却好"不该等于站着挨打。
+		boolean emergency = this.enemy.hurtWithin(10);
+		if (profile.guard() && (now >= this.nextGuardAt || emergency)
 				&& threat.ticksToImpact() < profile.guardTicks()) {
 			EnergyPool energy = this.enemy.getAttachedOrCreate(DshAttachments.ENERGY);
 			if (energy.current() > 0.0F && GuardController.canStart(level, this.enemy)) {
 				this.mode = Mode.GUARD;
 				this.pendingThreat = threat;
 				this.pendingSkill = null;
+				this.nextGuardAt = now + (emergency ? 20L : 0L);
 				return true;
 			}
 		}
 		return false;
+	}
+
+	/**
+	 * 没有可识别的威胁时，若刚挨过打且能防，就立刻架一次盾。
+	 *
+	 * <p>近战敌人打过来没有"起手"可扫，{@code hurt} 是唯一信号。这里只做一次短防，
+	 * 冷却按普通规则走，避免变成"挨打就无限格挡"。
+	 */
+	private boolean reactToHurt(EnemyDefinition definition, EnemyAiProfile profile,
+			@Nullable CombatState combat) {
+		if (!profile.guard() || !this.enemy.hurtWithin(5) || !(this.enemy.level() instanceof ServerLevel level)) {
+			return false;
+		}
+		if (level.getGameTime() < this.nextGuardAt) {
+			return false;
+		}
+		EnergyPool energy = this.enemy.getAttachedOrCreate(DshAttachments.ENERGY);
+		if (energy.current() <= 0.0F || !GuardController.canStart(level, this.enemy)) {
+			return false;
+		}
+		this.mode = Mode.GUARD;
+		this.pendingThreat = null;
+		this.pendingSkill = null;
+		return true;
 	}
 
 	@Nullable

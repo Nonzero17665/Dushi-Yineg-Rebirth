@@ -1,0 +1,16 @@
+{
+	"windup": 4,
+	"impact_window": 4,
+	"recovery": 8,
+	"shape": "horizontal_plane",
+	"range": 5.0,
+	"angle": 170.0,
+	"damage": 23.0,
+	"hit_ticks": [0],
+	"cost": 52.0,
+	"cooldown": 28,
+	"knockback": 0.5,
+	"launch": 0.2,
+	"fx": "brute",
+	"animations": ["dushiyineng:brute_slam"]
+}

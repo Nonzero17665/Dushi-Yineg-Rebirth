@@ -1,0 +1,16 @@
+{
+	"windup": 3,
+	"impact_window": 3,
+	"recovery": 6,
+	"shape": "forward_box",
+	"range": 9.0,
+	"angle": 50.0,
+	"damage": 20.0,
+	"hit_ticks": [0],
+	"cost": 42.0,
+	"cooldown": 22,
+	"knockback": 0.3,
+	"launch": 0.0,
+	"fx": "shadow",
+	"animations": ["dushiyineng:shadow_blades"]
+}

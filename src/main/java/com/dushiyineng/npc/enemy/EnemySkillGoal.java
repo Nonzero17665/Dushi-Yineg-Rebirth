@@ -67,8 +67,12 @@ public class EnemySkillGoal extends Goal {
 
 	private List<ResourceLocation> candidates(EnemyDefinition definition, LivingEntity target) {
 		double distance = EnemyCombatBrain.eyeDistance(this.enemy, target);
-		return EnemyCombatBrain.reachableSkills(definition, distance,
+		List<ResourceLocation> reachable = EnemyCombatBrain.reachableSkills(definition, distance,
 				EnemyCombatBrain.targetRadius(target));
+		double hpRatio = this.enemy.getHealth() / Math.max(1.0F, this.enemy.getMaxHealth());
+		// 条件在射程之后、费用之前：先排除「够得到但此刻不该放」的招。
+		return EnemyCombatBrain.filterByConditions(definition, hpRatio, distance, reachable,
+				this.enemy.getRandom());
 	}
 
 	private List<ResourceLocation> affordableCandidates(EnemyDefinition definition, LivingEntity target) {
