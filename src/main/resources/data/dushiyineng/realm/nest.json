@@ -1,0 +1,18 @@
+{
+	"name": "巢穴秘境",
+	"description": "巢穴型：三波密集异常体，数量多、血厚，清完收益最高。",
+	"min_assessed": 2,
+	"duration_seconds": 240,
+	"waves": [
+		["wild_thug_e", "wild_thug_e", "wild_thug_e"],
+		["gale_c", "wild_thug_e", "wild_thug_e"],
+		["gale_c", "gravity_b"]
+	],
+	"rewards": [
+		{ "item": "minecraft:emerald", "amount": 5 },
+		{ "item": "minecraft:iron_ingot", "amount": 4 }
+	],
+	"grade_progress": 80.0,
+	"attribute_points": 2,
+	"cooldown_seconds": 90
+}

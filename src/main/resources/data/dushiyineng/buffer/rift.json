@@ -1,0 +1,16 @@
+{
+	"interval_seconds": 90,
+	"rift_duration_seconds": 60,
+	"pressure_threshold": 40,
+	"pressure_per_enemy": 2,
+	"defense_seconds": 150,
+	"rift_enemies": ["wild_thug_e", "wild_thug_e"],
+	"defense_enemies": ["wild_thug_e", "wild_thug_e", "gale_c"],
+	"reward_reputation": 5,
+	"sites": [
+		{ "name": "北面缓冲区", "x": 0.0, "z": -216.0, "y": 65.0 },
+		{ "name": "南面缓冲区", "x": 0.0, "z": 216.0, "y": 65.0 },
+		{ "name": "东面缓冲区", "x": 216.0, "z": 0.0, "y": 65.0 },
+		{ "name": "西面缓冲区", "x": -216.0, "z": 0.0, "y": 65.0 }
+	]
+}

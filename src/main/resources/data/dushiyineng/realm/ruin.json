@@ -1,0 +1,16 @@
+{
+	"name": "遗迹秘境",
+	"description": "稳定遗迹：一波看守者，时间宽裕，适合第一次进秘境的人。",
+	"min_assessed": 3,
+	"duration_seconds": 300,
+	"waves": [
+		["gravity_b", "wild_thug_e", "wild_thug_e"]
+	],
+	"rewards": [
+		{ "item": "minecraft:emerald", "amount": 6 },
+		{ "item": "minecraft:gold_ingot", "amount": 2 }
+	],
+	"grade_progress": 90.0,
+	"attribute_points": 2,
+	"cooldown_seconds": 120
+}

@@ -1,0 +1,18 @@
+{
+	"name": "灵潮裂隙",
+	"description": "限时灵潮：三波异常体，时间到就关门。",
+	"min_assessed": 1,
+	"duration_seconds": 180,
+	"waves": [
+		["wild_thug_e", "wild_thug_e"],
+		["wild_thug_e", "electric_d"],
+		["gale_c"]
+	],
+	"rewards": [
+		{ "item": "minecraft:emerald", "amount": 4 },
+		{ "item": "minecraft:iron_ingot", "amount": 3 }
+	],
+	"grade_progress": 60.0,
+	"attribute_points": 1,
+	"cooldown_seconds": 60
+}

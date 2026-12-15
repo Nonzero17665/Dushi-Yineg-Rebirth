@@ -91,6 +91,8 @@ public final class Dushiyineng implements ModInitializer {
 		FactionService.init();
 		CityLayoutTable.register();
 		com.dushiyineng.city.CityZoneTable.register();
+		com.dushiyineng.realm.RealmTable.register();
+		com.dushiyineng.buffer.BufferTable.register();
 		TradeTable.register();
 		EnemyTable.register();
 		EnemyService.init();
@@ -100,6 +102,8 @@ public final class Dushiyineng implements ModInitializer {
 		Craters.init();
 		com.dushiyineng.combat.HitStop.init();
 		com.dushiyineng.core.WantedService.init();
+		com.dushiyineng.realm.RealmService.init();
+		com.dushiyineng.buffer.BufferService.init();
 		TimeDomain.init();
 		com.dushiyineng.combat.SpeedsterDodge.init();
 		com.dushiyineng.combat.GradeDefense.init();

@@ -135,6 +135,11 @@ public final class OldTownEventService {
 		if (city.dimension() != CityService.CITY_KEY) {
 			return false;
 		}
+		// 手动触发也走 B 区登记门槛；不让命令/旧对话绕过管制区准入。
+		if (ZoneAccessService.blocking(player) != null) {
+			player.displayClientMessage(Component.literal("你的登记等级不够，无法接触旧城区封锁线。"), false);
+			return false;
+		}
 		ActiveEvent existing = ACTIVE.remove(player.getUUID());
 		if (existing != null) {
 			cancel(city, existing);

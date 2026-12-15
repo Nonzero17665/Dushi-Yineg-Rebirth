@@ -332,6 +332,17 @@ public final class DialogueService {
 						return false;
 					}
 				}
+				case "enter_realm" -> {
+					ResourceLocation template = resolve(action.target());
+					if (template == null) {
+						notice(player, "秘境 id 非法：" + action.target(), false);
+						return false;
+					}
+					if (!com.dushiyineng.realm.RealmService.enter(player, template)) {
+						notice(player, "无法进入秘境。", false);
+						return false;
+					}
+				}
 				default -> {
 					notice(player, "未知对话动作：" + action.type(), false);
 					return false;

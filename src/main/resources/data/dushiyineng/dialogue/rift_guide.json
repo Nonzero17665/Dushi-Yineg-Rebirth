@@ -1,0 +1,54 @@
+{
+	"start": "root",
+	"nodes": {
+		"root": {
+			"text": "裂隙监测到三个稳定口子。要进去练手还是捞点东西，我这边登记放行。",
+			"options": [
+				{
+					"text": "进灵潮裂隙（D 级起，3 波，限时）。",
+					"conditions": [
+						{ "type": "assessed_min", "grade": 1 }
+					],
+					"actions": [
+						{ "type": "enter_realm", "target": "tide" }
+					],
+					"end": true
+				},
+				{
+					"text": "进巢穴秘境（C 级起，3 波）。",
+					"conditions": [
+						{ "type": "assessed_min", "grade": 2 }
+					],
+					"actions": [
+						{ "type": "enter_realm", "target": "nest" }
+					],
+					"end": true
+				},
+				{
+					"text": "进遗迹秘境（B 级起，1 波）。",
+					"conditions": [
+						{ "type": "assessed_min", "grade": 3 }
+					],
+					"actions": [
+						{ "type": "enter_realm", "target": "ruin" }
+					],
+					"end": true
+				},
+				{
+					"text": "进去之后有什么规矩？",
+					"next": "rules"
+				},
+				{
+					"text": "没事，走了。",
+					"end": true
+				}
+			]
+		},
+		"rules": {
+			"text": "进去以后清完所有波次就通关，奖励直接进包；超时或者被送出来，这趟就白跑。每个口子出来以后要等一会儿才能再进。登记等级不够的——先去测定员那里把等级测出来。",
+			"options": [
+				{ "text": "明白了。", "next": "root" }
+			]
+		}
+	}
+}

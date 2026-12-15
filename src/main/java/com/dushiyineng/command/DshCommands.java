@@ -25,6 +25,11 @@ import com.dushiyineng.core.AbilityType;
 import com.dushiyineng.core.AssessmentService;
 import com.dushiyineng.core.WantedService;
 import com.dushiyineng.core.WantedState;
+import com.dushiyineng.realm.RealmService;
+import com.dushiyineng.realm.RealmTable;
+import com.dushiyineng.realm.RealmTemplate;
+import com.dushiyineng.buffer.BufferService;
+import com.dushiyineng.buffer.BufferTable;
 import com.dushiyineng.core.AwakeningService;
 import com.dushiyineng.core.DshAttachments;
 import com.dushiyineng.core.DshSounds;
@@ -261,6 +266,21 @@ public final class DshCommands {
 											.executes(DshCommands::wantedSet)))
 							.then(Commands.literal("pardon").executes(DshCommands::wantedPardon)))
 					.then(Commands.literal("zone").executes(DshCommands::zoneQuery))
+					.then(Commands.literal("realm")
+							.executes(DshCommands::realmList)
+							.then(Commands.literal("list").executes(DshCommands::realmList))
+							.then(Commands.literal("leave").executes(DshCommands::realmLeave))
+							.then(Commands.literal("enter")
+									.then(Commands.argument("template", StringArgumentType.greedyString())
+											.executes(DshCommands::realmEnter))))
+					.then(Commands.literal("buffer")
+							.executes(DshCommands::bufferStatus)
+							.then(Commands.literal("status").executes(DshCommands::bufferStatus))
+							.then(Commands.literal("open").executes(DshCommands::bufferOpen))
+							.then(Commands.literal("pressure")
+									.then(Commands.argument("direction", StringArgumentType.greedyString())
+											.then(Commands.argument("amount", IntegerArgumentType.integer(-200, 200))
+													.executes(DshCommands::bufferPressure)))))
 					.then(npcCommand())
 					.then(enemyCommand())
 					.then(cityCommand())
@@ -311,6 +331,8 @@ public final class DshCommands {
 						.then(Commands.literal("assess").executes(DshCommands::assessTest))
 						.then(Commands.literal("wanted").executes(DshCommands::wantedTest))
 						.then(Commands.literal("zone").executes(DshCommands::zoneTest))
+						.then(Commands.literal("realm").executes(DshCommands::realmTest))
+						.then(Commands.literal("buffer").executes(DshCommands::bufferTest))
 						.then(Commands.argument("distance", DoubleArgumentType.doubleArg(1.0, 24.0))
 								.executes(ctx -> selftest(ctx, DoubleArgumentType.getDouble(ctx, "distance"), false))
 								.then(Commands.literal("chain")
@@ -2323,5 +2345,102 @@ public final class DshCommands {
 				"[zone-test] 区数=%d 旧城区被抓到=%s 出生点不被拦=%s",
 				zones.zones().size(), oldTownCovered, spawnFree)), false);
 		return hasZones && oldTownCovered && spawnFree ? 1 : 0;
+	}
+
+	// ------------------------------------------------------------------
+	// 秘境
+	// ------------------------------------------------------------------
+
+	private static int realmList(CommandContext<CommandSourceStack> ctx) {
+		StringBuilder builder = new StringBuilder();
+		int count = 0;
+		for (var entry : RealmTable.get().all().entrySet()) {
+			RealmTemplate template = entry.getValue();
+			count++;
+			builder.append("\n · ").append(entry.getKey()).append(" —— ").append(template.name())
+					.append("（需要 ").append(AssessmentService.label(template.minAssessed()))
+					.append("，").append(template.durationSeconds()).append("秒，")
+					.append(template.waveCount()).append(" 波）");
+		}
+		String text = "秘境模板 " + count + " 个：" + builder;
+		ctx.getSource().sendSuccess(() -> Component.literal(text), false);
+		return 1;
+	}
+
+	private static int realmEnter(CommandContext<CommandSourceStack> ctx) {
+		ServerPlayer player;
+		try {
+			player = ctx.getSource().getPlayerOrException();
+		} catch (Exception exception) {
+			ctx.getSource().sendFailure(Component.literal("该命令需要以玩家身份执行"));
+			return 0;
+		}
+		String raw = StringArgumentType.getString(ctx, "template").trim();
+		ResourceLocation id = raw.contains(":") ? ResourceLocation.tryParse(raw)
+				: ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, raw);
+		boolean ok = id != null && RealmService.enter(player, id);
+		ctx.getSource().sendSuccess(() -> Component.literal(ok ? "进入秘境：" + raw : "无法进入：" + raw), false);
+		return ok ? 1 : 0;
+	}
+
+	private static int realmLeave(CommandContext<CommandSourceStack> ctx) {
+		ServerPlayer player;
+		try {
+			player = ctx.getSource().getPlayerOrException();
+		} catch (Exception exception) {
+			ctx.getSource().sendFailure(Component.literal("该命令需要以玩家身份执行"));
+			return 0;
+		}
+		boolean left = RealmService.leave(player);
+		ctx.getSource().sendSuccess(() -> Component.literal(left ? "已离开秘境" : "你不在秘境里"), false);
+		return left ? 1 : 0;
+	}
+
+	/** 服务端自测：不要求玩家。模板、维度、场地搭/清。 */
+	private static int realmTest(CommandContext<CommandSourceStack> ctx) {
+		int ok = RealmService.selftest(ctx.getSource().getServer());
+		ctx.getSource().sendSuccess(() -> Component.literal(ok == 1
+				? "[realm-test] 模板/维度/场地 全部正常"
+				: "[realm-test] 失败，看日志"), false);
+		return ok;
+	}
+
+	// ------------------------------------------------------------------
+	// 缓冲区裂隙 / 安全区侵蚀
+	// ------------------------------------------------------------------
+
+	private static int bufferStatus(CommandContext<CommandSourceStack> ctx) {
+		List<String> lines = BufferService.status();
+		ctx.getSource().sendSuccess(() -> Component.literal(String.join("\n", lines)), false);
+		return BufferTable.get().config() != null ? 1 : 0;
+	}
+
+	private static int bufferOpen(CommandContext<CommandSourceStack> ctx) {
+		var city = ctx.getSource().getServer().getLevel(CityService.CITY_KEY);
+		if (city == null) {
+			ctx.getSource().sendFailure(Component.literal("城市维度没有加载"));
+			return 0;
+		}
+		boolean opened = BufferService.forceRift(city);
+		ctx.getSource().sendSuccess(() -> Component.literal(opened ? "已开启裂隙，看日志" : "缓冲区配置未加载"), false);
+		return opened ? 1 : 0;
+	}
+
+	private static int bufferPressure(CommandContext<CommandSourceStack> ctx) {
+		String direction = StringArgumentType.getString(ctx, "direction").trim();
+		int amount = IntegerArgumentType.getInteger(ctx, "amount");
+		boolean ok = BufferService.addPressure(direction, amount);
+		ctx.getSource().sendSuccess(() -> Component.literal(ok
+				? direction + " 压力 " + (amount >= 0 ? "+" : "") + amount
+				: "没有这个方向：" + direction), false);
+		return ok ? 1 : 0;
+	}
+
+	private static int bufferTest(CommandContext<CommandSourceStack> ctx) {
+		int ok = BufferService.selftest();
+		ctx.getSource().sendSuccess(() -> Component.literal(ok == 1
+				? "[buffer-test] 配置/方向/压力模型 全部正常"
+				: "[buffer-test] 失败，看日志"), false);
+		return ok;
 	}
 }

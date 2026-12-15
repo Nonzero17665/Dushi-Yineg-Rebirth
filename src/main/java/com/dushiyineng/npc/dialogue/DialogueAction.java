@@ -14,6 +14,7 @@ import java.util.Set;
  *   <li>{@code set_flag}：flag + value</li>
  *   <li>{@code rep_add}：faction + amount（可为负）</li>
  *   <li>{@code assess}：做一次能力测定（结果推到行动栏）</li>
+ *   <li>{@code enter_realm}：进入秘境，{@code target} 是秘境模板 id</li>
  *   <li>{@code heal}：无字段</li>
  *   <li>{@code message}：message，用行动栏提示</li>
  * </ul>
@@ -26,11 +27,12 @@ public record DialogueAction(
 		String item,
 		int amount,
 		boolean value,
-		String message
+		String message,
+		String target
 ) {
 	private static final Set<String> TYPES = Set.of(
 			"accept_quest", "claim_quest", "give_item", "set_flag", "rep_add", "join_faction",
-			"open_shop", "heal", "message", "assess");
+			"open_shop", "heal", "message", "assess", "enter_realm");
 
 	public static final Codec<DialogueAction> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 			Codec.STRING.fieldOf("type").forGetter(DialogueAction::type),
@@ -41,7 +43,8 @@ public record DialogueAction(
 			Codec.intRange(-1_000_000, 1_000_000).optionalFieldOf("amount", 1)
 					.forGetter(DialogueAction::amount),
 			Codec.BOOL.optionalFieldOf("value", true).forGetter(DialogueAction::value),
-			Codec.STRING.optionalFieldOf("message", "").forGetter(DialogueAction::message)
+			Codec.STRING.optionalFieldOf("message", "").forGetter(DialogueAction::message),
+			Codec.STRING.optionalFieldOf("target", "").forGetter(DialogueAction::target)
 	).apply(instance, DialogueAction::new));
 
 	public DialogueAction {
@@ -54,6 +57,7 @@ public record DialogueAction(
 		faction = normalize(faction);
 		item = normalize(item);
 		message = normalize(message);
+		target = normalize(target);
 		switch (type) {
 			case "accept_quest", "claim_quest" -> {
 				if (quest.isBlank()) {
@@ -80,6 +84,11 @@ public record DialogueAction(
 					throw new IllegalArgumentException("message 动作缺少 message");
 				}
 			}
+			case "enter_realm" -> {
+				if (target.isBlank()) {
+					throw new IllegalArgumentException("enter_realm 缺少 target");
+				}
+			}
 			default -> {
 			}
 		}
@@ -90,30 +99,34 @@ public record DialogueAction(
 	}
 
 	public static DialogueAction acceptQuest(String quest) {
-		return new DialogueAction("accept_quest", quest, "", "", "", 1, true, "");
+		return new DialogueAction("accept_quest", quest, "", "", "", 1, true, "", "");
 	}
 
 	public static DialogueAction claimQuest(String quest) {
-		return new DialogueAction("claim_quest", quest, "", "", "", 1, true, "");
+		return new DialogueAction("claim_quest", quest, "", "", "", 1, true, "", "");
 	}
 
 	public static DialogueAction giveItem(String item, int amount) {
-		return new DialogueAction("give_item", "", "", "", item, amount, true, "");
+		return new DialogueAction("give_item", "", "", "", item, amount, true, "", "");
 	}
 
 	public static DialogueAction setFlag(String flag, boolean value) {
-		return new DialogueAction("set_flag", "", flag, "", "", 1, value, "");
+		return new DialogueAction("set_flag", "", flag, "", "", 1, value, "", "");
 	}
 
 	public static DialogueAction repAdd(String faction, int amount) {
-		return new DialogueAction("rep_add", "", "", faction, "", amount, true, "");
+		return new DialogueAction("rep_add", "", "", faction, "", amount, true, "", "");
 	}
 
 	public static DialogueAction joinFaction(String faction) {
-		return new DialogueAction("join_faction", "", "", faction, "", 1, true, "");
+		return new DialogueAction("join_faction", "", "", faction, "", 1, true, "", "");
 	}
 
 	public static DialogueAction assess() {
-		return new DialogueAction("assess", "", "", "", "", 1, true, "");
+		return new DialogueAction("assess", "", "", "", "", 1, true, "", "");
+	}
+
+	public static DialogueAction enterRealm(String template) {
+		return new DialogueAction("enter_realm", "", "", "", "", 1, true, "", template);
 	}
 }
