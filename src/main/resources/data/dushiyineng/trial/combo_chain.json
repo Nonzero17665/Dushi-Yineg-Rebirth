@@ -1,0 +1,8 @@
+{
+	"name": "连段",
+	"kind": "combo_chain",
+	"duration": 900,
+	"target": 8,
+	"unit": "段",
+	"unlock_grade": 0
+}

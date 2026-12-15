@@ -117,6 +117,8 @@
 
 #### W1.2 试炼系统（数据驱动）
 
+**状态：已落地（2026-12-15），实施记录见 §8.2。**
+
 现在：`TrialsPage` 里「八格靶 8/10、连段 3/3、格挡 2/5」是写死的字符串。
 
 要做：
@@ -134,6 +136,8 @@
 - **验收**：`/dsh selftest trial` —— 记录 round-trip、解锁条件、跨重登保留、不串号
 
 #### W1.3 设置页两项收口
+
+**状态：已落地（2026-12-15），实施记录见 §8.1。**
 
 现状比表面上复杂一点：
 
@@ -327,6 +331,44 @@
 另外记一条编码坑：日志里中文字符的编码随 JVM 默认字符集变化，
 脚本里的正则**只用 ASCII 锚点**（`\[selftest-all\].*PASS=(\d+)`）才不会在别的机器上永远匹配不上；
 `run_selftests.ps1` 因此整份保持 ASCII。
+
+---
+
+## 8. S1 实施记录（2026-12-15）
+
+### 8.1 设置页收口（W1.3）
+
+- 查出来两个问题：`hitStop()` 其实早就接在客户端特效路径上，但页面画成「待接入」；
+  `guardSpark()` 有 getter/toggle，**没有任何渲染路径调用它** —— 是死开关。
+- `SkillFxLibrary` 的格挡火花分支现在先判 `DshClientConfig.guardSpark()`；
+  `ConfigPage` 的两行改成真开关（第 6/7 行），`clicked()` 行数上限 5 → 7。
+- 只能靠客户端手测确认观感，代码侧由 `build` 保证接线正确。
+
+### 8.2 试炼系统（W1.2）
+
+与原计划的两处偏差是有意的：
+
+1. **「对撞」改成 `duel_survive`（存活时长），不是「8 个靶位」**。本轮不做靶场实体，
+   分数全部取自现有战斗路径的回调，零额外扫描。
+2. **记分口径**：八格靶 = 一轮内命中过的不同目标数；连段 = 最长连续出手段数
+   （间隔 ≤ 10 tick）；格挡 = 完美防御次数；对撞 = 存活 tick，中途倒下记 0。
+
+落点：
+
+- `trial/TrialKind`、`TrialDefinition`、`TrialTable`（数据包 `data/dushiyineng/trial/*.json`，4 条）
+- `trial/TrialRecords`（`SavedData`，**固定写主世界**，否则跨维度成绩会分裂）
+- `trial/TrialService`：开局/收卷/到点/死亡判 0；三个回调挂到既有路径
+  （`SkillCaster` 起手与命中、`GuardController` 完美防御）
+- 网络：`TrialSyncPayload`（S2C 整板）+ `TrialActionPayload`（C2S 起/停）
+- 客户端：`ClientTrials` + `TrialsPage` 重写（列表、记录条、开始/停止按钮）
+- 命令：`dsh trial list|start <id>|stop`；试炼表随 `/reload` 热更新
+- 验收：`dsh selftest trial`（表结构、四种记分、记录增量断言），已并入 `selftest all`
+
+实测：`PASS=24 FAIL=0 SKIP=3`，连续两次稳定。
+验收写入存档时用零 UUID 且本轮新建才抹掉，不会污染玩家已有记录。
+
+**未做**：多客户端/真实战斗下的观感确认；解锁门槛只实现了「觉醒 + 评定等级」，
+没有「完成前置试炼」这类链式条件。
 
 ---
 

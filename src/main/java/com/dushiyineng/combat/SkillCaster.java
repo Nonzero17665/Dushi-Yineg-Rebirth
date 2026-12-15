@@ -276,6 +276,8 @@ public final class SkillCaster {
 		int cooldown = (int) Math.round(type.cooldown() * cooldownFactor
 								* GearService.cooldownMultiplier(caster));
 		state.start(id);
+		// 试炼记分：链式接续与独立起手都走这里，连段统计只需要一个入口。
+		com.dushiyineng.trial.TrialService.onSkillStart(caster);
 		state.setCooldown(id, level.getGameTime() + type.total() + cooldown);
 		CastContext context = contextFor(caster, tier);
 		ACTIVE.put(caster.getUUID(), caster);
@@ -461,7 +463,10 @@ public final class SkillCaster {
 			var source = SpatialSkills.CUT.equals(id)
 					? DshDamageTypes.spaceCut(level, caster)
 					: DshDamageTypes.skillImpact(level, caster);
-			boolean applied = victim.hurt(source, damage);
+		boolean applied = victim.hurt(source, damage);
+		if (applied) {
+			com.dushiyineng.trial.TrialService.onHit(caster, victim);
+		}
 			// 共振标记：打中才叠层，没打中（无敌帧/免伤）不叠
 			if (applied && type.sonicMark()) {
 				ResonanceMark.apply(level, caster, victim, type, id);

@@ -1173,6 +1173,69 @@ public final class SelfTestCommands {
 		return ok;
 	}
 
+	/** 试炼：表结构、四种记分、成绩记录的单调性。 */
+	private static int trialTest(CommandContext<CommandSourceStack> ctx) {
+		var table = com.dushiyineng.trial.TrialTable.get();
+		int errors = 0;
+		if (table.size() != 4) {
+			Dushiyineng.LOGGER.error("[trialtest] 试炼条数={}（期望 4）", table.size());
+			errors++;
+		}
+		java.util.Set<Integer> kinds = new java.util.HashSet<>();
+		for (var entry : table.snapshot().entrySet()) {
+			var definition = entry.getValue();
+			if (!kinds.add(definition.kind().ordinal())) {
+				Dushiyineng.LOGGER.error("[trialtest] 记分方式重复：{}", definition.kind());
+				errors++;
+			}
+			if (definition.duration() <= 0 || definition.target() <= 0) {
+				Dushiyineng.LOGGER.error("[trialtest] 时长/目标非法：{}", entry.getKey());
+				errors++;
+			}
+		}
+
+		int eight = com.dushiyineng.trial.TrialService.scoreFor(
+				com.dushiyineng.trial.TrialKind.EIGHT_TARGET, 5, 0, 0, 100, false);
+		int chain = com.dushiyineng.trial.TrialService.scoreFor(
+				com.dushiyineng.trial.TrialKind.COMBO_CHAIN, 0, 4, 0, 100, false);
+		int guard = com.dushiyineng.trial.TrialService.scoreFor(
+				com.dushiyineng.trial.TrialKind.PERFECT_GUARD, 0, 0, 3, 100, false);
+		int survive = com.dushiyineng.trial.TrialService.scoreFor(
+				com.dushiyineng.trial.TrialKind.DUEL_SURVIVE, 0, 0, 0, 100, false);
+		int died = com.dushiyineng.trial.TrialService.scoreFor(
+				com.dushiyineng.trial.TrialKind.DUEL_SURVIVE, 0, 0, 0, 100, true);
+		boolean scoreOk = eight == 5 && chain == 4 && guard == 3 && survive == 100 && died == 0;
+
+		ServerLevel level = ctx.getSource().getLevel();
+		if (level == null) {
+			level = ctx.getSource().getServer().overworld();
+		}
+		java.util.UUID probe = new java.util.UUID(0L, 0L);
+		var records = com.dushiyineng.trial.TrialRecords.of(level);
+		String id = ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "eight_target").toString();
+		// 用增量断言：存档里可能已有这轮之前留下的记录，绝对值会随运行次数漂移。
+		var before = records.entry(probe, id);
+		records.record(probe, id, 5, 0L);
+		records.record(probe, id, 8, 0L);
+		records.record(probe, id, 3, 0L);
+		var entry = records.entry(probe, id);
+		boolean recordsOk = entry.attempts() == before.attempts() + 3
+				&& entry.best() == Math.max(before.best(), 8);
+		if (before.attempts() == 0) {
+			// 验收用零 UUID 写的是真实存档；只有本轮新建时才抹掉，别删玩家已有数据。
+			records.forget(probe, id);
+		}
+
+		boolean pass = errors == 0 && scoreOk && recordsOk;
+		Dushiyineng.LOGGER.info("[trialtest] 表={} 记分 八格靶={} 连段={} 格挡={} 存活={} 倒下={} "
+				+ "记录 best={} attempts={} | {}",
+				table.size(), eight, chain, guard, survive, died,
+				entry.best(), entry.attempts(), pass ? "通过" : "失败");
+		ctx.getSource().sendSuccess(() -> Component.literal(pass
+				? "[trialtest] 试炼表/记分/记录全部正常"
+				: "[trialtest] 失败，看日志"), false);
+		return pass ? 1 : 0;
+	}
 	public static void registerTicks() {
 		ServerTickEvents.END_SERVER_TICK.register(SelfTestCommands::tickProbes);
 		ServerTickEvents.END_SERVER_TICK.register(SelfTestCommands::tickSpecialProbes);
@@ -1214,6 +1277,7 @@ public final class SelfTestCommands {
 				.then(Commands.literal("zone").executes(SelfTestCommands::zoneTest))
 				.then(Commands.literal("realm").executes(SelfTestCommands::realmTest))
 				.then(Commands.literal("buffer").executes(SelfTestCommands::bufferTest))
+				.then(Commands.literal("trial").executes(SelfTestCommands::trialTest))
 				.then(Commands.argument("distance", DoubleArgumentType.doubleArg(1.0, 24.0))
 						.executes(ctx -> selftest(ctx, DoubleArgumentType.getDouble(ctx, "distance"), false))
 						.then(Commands.literal("chain").executes(ctx -> selftest(ctx,

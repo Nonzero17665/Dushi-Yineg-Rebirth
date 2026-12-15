@@ -142,6 +142,9 @@ public final class GuardController {
 		if (!perfect) {
 			energy.spend(cost, now);
 		}
+		if (perfect) {
+			com.dushiyineng.trial.TrialService.onPerfectGuard(target);
+		}
 		feedback(level, target, false, perfect);
 		return perfect ? amount * PERFECT_FACTOR : amount * GUARD_FACTOR;
 	}

@@ -216,7 +216,7 @@ public final class DshCommands {
 					.then(Commands.literal("shop")
 							.then(Commands.literal("selftest").executes(DshCommands::shopSelftest)))
 					.then(factionCommand())
-					.then(Commands.literal("quest")
+				.then(Commands.literal("quest")
 							.then(Commands.literal("list").executes(DshCommands::questList))
 						.then(Commands.literal("progress").executes(DshCommands::questProgress))
 						.then(Commands.literal("reset").executes(DshCommands::questReset))
@@ -240,7 +240,64 @@ public final class DshCommands {
 				.then(Commands.literal("active")
 						.then(Commands.argument("slot", IntegerArgumentType.integer(0, LoadoutState.SLOTS - 1))
 								.executes(DshCommands::selectSlot)))
+				.then(trialCommand())
 				.then(SelfTestCommands.subtree()));
+	}
+
+	/** 试炼命令树：列表、开始、停止。面板按钮走同一套服务端接口。 */
+	private static LiteralArgumentBuilder<CommandSourceStack> trialCommand() {
+		var trial = Commands.literal("trial");
+		trial.then(Commands.literal("list").executes(DshCommands::trialList));
+		trial.then(Commands.literal("start")
+				.then(Commands.argument("id", StringArgumentType.string())
+						.executes(DshCommands::trialStart)));
+		trial.then(Commands.literal("stop").executes(DshCommands::trialStop));
+		return trial;
+	}
+
+	private static int trialList(CommandContext<CommandSourceStack> ctx) {
+		ServerPlayer player = CommandSupport.playerOrFail(ctx);
+		if (player == null) {
+			return 0;
+		}
+		var records = com.dushiyineng.trial.TrialRecords.of(player.serverLevel());
+		var run = com.dushiyineng.trial.TrialService.runOf(player.getUUID());
+		for (var entry : com.dushiyineng.trial.TrialTable.get().snapshot().entrySet()) {
+			var definition = entry.getValue();
+			var record = records.entry(player.getUUID(), entry.getKey().toString());
+			boolean active = run != null && run.id().equals(entry.getKey());
+			ctx.getSource().sendSuccess(() -> Component.literal("· " + definition.name()
+					+ "（" + entry.getKey().getPath() + "）最好 " + record.best()
+					+ definition.unit() + " / 尝试 " + record.attempts() + " 次"
+					+ (active ? " / 进行中" : "")), false);
+		}
+		return 1;
+	}
+
+	private static int trialStart(CommandContext<CommandSourceStack> ctx) {
+		ServerPlayer player = CommandSupport.playerOrFail(ctx);
+		if (player == null) {
+			return 0;
+		}
+		ResourceLocation id = NpcService.resolve(StringArgumentType.getString(ctx, "id"));
+		if (id == null) {
+			ctx.getSource().sendFailure(Component.literal("试炼 id 非法"));
+			return 0;
+		}
+		return com.dushiyineng.trial.TrialService.start(player, id) ? 1 : 0;
+	}
+
+	private static int trialStop(CommandContext<CommandSourceStack> ctx) {
+		ServerPlayer player = CommandSupport.playerOrFail(ctx);
+		if (player == null) {
+			return 0;
+		}
+		int score = com.dushiyineng.trial.TrialService.stop(player);
+		if (score < 0) {
+			ctx.getSource().sendFailure(Component.literal("没有进行中的试炼"));
+			return 0;
+		}
+		return 1;
 	}
 
 	private static int cast(CommandContext<CommandSourceStack> ctx) {

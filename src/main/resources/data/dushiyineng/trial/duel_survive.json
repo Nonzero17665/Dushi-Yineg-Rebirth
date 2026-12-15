@@ -1,0 +1,8 @@
+{
+	"name": "对撞",
+	"kind": "duel_survive",
+	"duration": 1200,
+	"target": 60,
+	"unit": "秒",
+	"unlock_grade": 1
+}

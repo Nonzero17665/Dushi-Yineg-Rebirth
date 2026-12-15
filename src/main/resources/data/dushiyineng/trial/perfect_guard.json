@@ -1,0 +1,8 @@
+{
+	"name": "格挡",
+	"kind": "perfect_guard",
+	"duration": 1200,
+	"target": 5,
+	"unit": "次",
+	"unlock_grade": 0
+}

@@ -72,6 +72,7 @@ public final class SelfTestAll {
 			Item.sync("faction", "dsh faction selftest"),
 			Item.sync("npc", "dsh npc selftest"),
 			Item.sync("ai", "dsh selftest ai"),
+			Item.sync("trial", "dsh selftest trial"),
 			Item.syncPlayer("assess", "dsh selftest assess"),
 			Item.syncPlayer("wanted", "dsh selftest wanted"));
 

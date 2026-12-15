@@ -85,6 +85,7 @@ public final class Dushiyineng implements ModInitializer {
 		SkillTable.register();
 		AbilityTable.register();
 		com.dushiyineng.quest.QuestTable.register();
+		com.dushiyineng.trial.TrialTable.register();
 		NpcTable.register();
 		DialogueTable.register();
 		FactionTable.register();
@@ -252,6 +253,26 @@ public final class Dushiyineng implements ModInitializer {
 			server.execute(() -> ChargeController.start(player.serverLevel(), player));
 		});
 
+		ServerPlayNetworking.registerGlobalReceiver(DshNetworking.TrialActionPayload.TYPE, (payload, context) -> {
+			ServerPlayer player = context.player();
+			MinecraftServer server = player.getServer();
+			if (server == null) {
+				return;
+			}
+			server.execute(() -> {
+				net.minecraft.resources.ResourceLocation id =
+						net.minecraft.resources.ResourceLocation.tryParse(payload.trialId());
+				if (id == null) {
+					return;
+				}
+				if (payload.action() == 0) {
+					com.dushiyineng.trial.TrialService.start(player, id);
+				} else {
+					com.dushiyineng.trial.TrialService.stop(player);
+				}
+			});
+		});
+
 		ServerPlayNetworking.registerGlobalReceiver(DshNetworking.ChargeReleasePayload.TYPE, (payload, context) -> {
 			ServerPlayer player = context.player();
 			MinecraftServer server = player.getServer();
@@ -314,6 +335,7 @@ public final class Dushiyineng implements ModInitializer {
 					ProfileService.onJoin(handler.getPlayer());
 					com.dushiyineng.quest.QuestService.sync(handler.getPlayer());
 					FactionService.sync(handler.getPlayer());
+					com.dushiyineng.trial.TrialService.onJoin(handler.getPlayer());
 				}));
 
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
@@ -323,6 +345,7 @@ public final class Dushiyineng implements ModInitializer {
 			com.dushiyineng.combat.GravityField.forget(handler.getPlayer());
 			com.dushiyineng.combat.ShadowField.forget(handler.getPlayer());
 			com.dushiyineng.combat.SpatialField.forget(handler.getPlayer());
+			com.dushiyineng.trial.TrialService.onDisconnect(handler.getPlayer());
 		});
 
 		ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
@@ -350,8 +373,9 @@ public final class Dushiyineng implements ModInitializer {
 				com.dushiyineng.combat.ResonanceMark.tickLevel(level);
 				com.dushiyineng.combat.ShadowField.tickLevel(level);
 				com.dushiyineng.combat.SpatialField.tickLevel(level);
-				com.dushiyineng.quest.QuestService.tickLevel(level);
-				DialogueService.tickLevel(level);
+			com.dushiyineng.quest.QuestService.tickLevel(level);
+			com.dushiyineng.trial.TrialService.tick(level);
+			DialogueService.tickLevel(level);
 				EnergyPool.tickLevel(level);
 			}
 			// 每 5 tick 推一份身体数据。能量连续变化，不做增量，省下的复杂度不值得。

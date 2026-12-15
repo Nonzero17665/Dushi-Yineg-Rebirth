@@ -14,6 +14,7 @@
 | `npc/enemy` | E～S 敌人：定义、生成、AI（射程/权重/防御/走位/威胁） | |
 | `city` | 城市生成、区域管制、通勤、旧城事件 | |
 | `quest` / `realm` / `buffer` | 委托、秘境实例、缓冲区裂隙 | 各自带 `SavedData` |
+| `trial` | 试炼：数据表、成绩存档、会话与记分 | 记分只挂既有战斗回调 |
 | `gear` / `item` / `block` | 装备、物品、方块与方块实体 | 数据驱动 |
 | `net` | 全部 C2S/S2C 包（`DshNetworking` 单文件 + payload record） | |
 | `mixin` | 入伤、等级、玩家伤害、视线 | 客户端 mixin 在 `src/client` |

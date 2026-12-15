@@ -210,7 +210,11 @@ final class SkillFxLibrary {
 		int style = payload.style();
 		boolean burst = kind == SkillFxPayload.BURST;
 
+		// 格挡火花是最容易在团战里糊屏的一层，给玩家一个关掉的开关。
 		if (GUARD.equals(payload.skill())) {
+			if (!com.dushiyineng.client.config.DshClientConfig.guardSpark()) {
+				return;
+			}
 			for (int i = 0; i < 10; i++) {
 				spawn(level, DshParticles.GUARD_SPARK, at, 0.30, ev.dir(), 0.30, 0.18, rng, burst);
 			}

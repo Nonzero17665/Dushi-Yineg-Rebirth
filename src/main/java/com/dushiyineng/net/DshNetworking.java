@@ -43,6 +43,7 @@ public final class DshNetworking {
 		PayloadTypeRegistry.playC2S().register(EquipPayload.TYPE, EquipPayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(SelectSlotPayload.TYPE, SelectSlotPayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(CastActivePayload.TYPE, CastActivePayload.CODEC);
+		PayloadTypeRegistry.playC2S().register(TrialActionPayload.TYPE, TrialActionPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(LoadoutSyncPayload.TYPE, LoadoutSyncPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(ProfileSyncPayload.TYPE, ProfileSyncPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(AbilitySyncPayload.TYPE, AbilitySyncPayload.CODEC);
@@ -62,6 +63,7 @@ public final class DshNetworking {
 		PayloadTypeRegistry.playC2S().register(TimeSettingsPayload.TYPE, TimeSettingsPayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(CombatFeedbackSettingsPayload.TYPE, CombatFeedbackSettingsPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(QuestSyncPayload.TYPE, QuestSyncPayload.CODEC);
+		PayloadTypeRegistry.playS2C().register(TrialSyncPayload.TYPE, TrialSyncPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(QuestToastPayload.TYPE, QuestToastPayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(QuestActionPayload.TYPE, QuestActionPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(DialogueOpenPayload.TYPE, DialogueOpenPayload.CODEC);
@@ -110,6 +112,30 @@ public final class DshNetworking {
 	/** 服务端 → 客户端：接取/放弃/交付的结果提示。 */
 	public static void sendQuestToast(ServerPlayer player, String message, boolean success) {
 		ServerPlayNetworking.send(player, new QuestToastPayload(message, success));
+	}
+
+	/** 服务端 → 客户端：整张试炼板。 */
+	public static void sendTrialSync(ServerPlayer player, java.util.List<TrialView> trials) {
+		ServerPlayNetworking.send(player, new TrialSyncPayload(trials));
+	}
+
+	/** 客户端 → 服务端：开始/停止一轮试炼。action 0=起、1=停。 */
+	public record TrialActionPayload(int action, String trialId) implements CustomPacketPayload {
+		public static final Type<TrialActionPayload> TYPE =
+				new Type<>(ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "trial_action"));
+
+		public static final StreamCodec<RegistryFriendlyByteBuf, TrialActionPayload> CODEC =
+				StreamCodec.of(
+						(buf, payload) -> {
+							buf.writeVarInt(payload.action());
+							buf.writeUtf(payload.trialId());
+						},
+						buf -> new TrialActionPayload(buf.readVarInt(), buf.readUtf()));
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
 	}
 
 	/** 服务端 → 客户端：打开一段对话。 */
@@ -769,6 +795,58 @@ public final class DshNetworking {
 	}
 
 	/** 服务端 → 客户端：整张委托板。 */
+	/**
+	 * 一条试炼的客户端视图。
+	 *
+	 * @param kind     {@code TrialKind} 序号
+	 * @param target   展示用目标分
+	 * @param best     历史最好
+	 * @param attempts 尝试次数
+	 * @param active   这一轮是否正在进行
+	 * @param score    进行中的即时分数
+	 */
+	public record TrialView(String id, String name, int kind, String unit, int target,
+			int best, int attempts, boolean unlocked, boolean active, int score) {
+	}
+
+	/** 服务端 → 客户端：整张试炼板。 */
+	public record TrialSyncPayload(java.util.List<TrialView> trials) implements CustomPacketPayload {
+		public static final Type<TrialSyncPayload> TYPE =
+				new Type<>(ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "trial_sync"));
+
+		public static final StreamCodec<RegistryFriendlyByteBuf, TrialSyncPayload> CODEC = StreamCodec.of(
+				(buf, payload) -> {
+					buf.writeVarInt(payload.trials().size());
+					for (TrialView view : payload.trials()) {
+						buf.writeUtf(view.id());
+						buf.writeUtf(view.name());
+						buf.writeVarInt(view.kind());
+						buf.writeUtf(view.unit());
+						buf.writeVarInt(view.target());
+						buf.writeVarInt(view.best());
+						buf.writeVarInt(view.attempts());
+						buf.writeBoolean(view.unlocked());
+						buf.writeBoolean(view.active());
+						buf.writeVarInt(view.score());
+					}
+				},
+				buf -> {
+					int count = buf.readVarInt();
+					java.util.List<TrialView> trials = new java.util.ArrayList<>(count);
+					for (int i = 0; i < count; i++) {
+						trials.add(new TrialView(buf.readUtf(), buf.readUtf(), buf.readVarInt(),
+								buf.readUtf(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
+								buf.readBoolean(), buf.readBoolean(), buf.readVarInt()));
+					}
+					return new TrialSyncPayload(trials);
+				});
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
 	public record QuestSyncPayload(java.util.List<QuestView> quests) implements CustomPacketPayload {
 		public static final Type<QuestSyncPayload> TYPE =
 				new Type<>(ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "quest_sync"));

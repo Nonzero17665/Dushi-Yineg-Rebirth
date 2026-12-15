@@ -65,16 +65,15 @@ public class ConfigPage implements Page {
 						DshClientConfig.timeSelfSlowed());
 				Content.row(graphics, x, y + ROW_HEIGHT * 4, width, "加速倍率",
 						DshClientConfig.timeHastePercent() + "%", Palette.PAPER);
-				int pending = y + ROW_HEIGHT * 5 + 6;
-				Txt.draw(graphics, "格挡火花", x, pending, 0xFF5A5A66);
-				Txt.draw(graphics, "待接入", x + width - Txt.width("待接入"), pending, 0xFF3F3F4A);
-				Txt.draw(graphics, "命中顿帧", x, pending + 18, 0xFF5A5A66);
-				Txt.draw(graphics, "待接入", x + width - Txt.width("待接入"), pending + 18, 0xFF3F3F4A);
+				Content.toggle(graphics, x, y + ROW_HEIGHT * 5, width, "格挡火花",
+						DshClientConfig.guardSpark());
+				Content.toggle(graphics, x, y + ROW_HEIGHT * 6, width, "命中顿帧",
+						DshClientConfig.hitStop());
 			}
 		}
 	}
 
-	/** 前两行是真开关（锁面板、屏幕晃动）；中间是极速者的流速/公平模式/加速倍率；最后两行待接入。 */
+	/** 七行都是真开关：锁面板、屏幕晃动、流速、公平模式、加速倍率、格挡火花、命中顿帧。 */
 	@Override
 	public boolean clicked(double mouseX, double mouseY, int button) {
 		if (button != 0 || this.colX < 0 || this.colY < 0) {
@@ -84,7 +83,7 @@ public class ConfigPage implements Page {
 			return false;
 		}
 		int row = (int) ((mouseY - this.colY) / ROW_HEIGHT);
-		if (mouseY < this.colY || row < 0 || row >= 5) {
+		if (mouseY < this.colY || row < 0 || row >= 7) {
 			return false;
 		}
 		switch (row) {
@@ -93,6 +92,8 @@ public class ConfigPage implements Page {
 			case 2 -> DshClientConfig.cycleTimeFlow();
 			case 3 -> DshClientConfig.toggleTimeSelfSlowed();
 			case 4 -> DshClientConfig.cycleTimeHaste();
+			case 5 -> DshClientConfig.toggleGuardSpark();
+			case 6 -> DshClientConfig.toggleHitStop();
 			default -> {
 			}
 		}

@@ -1,0 +1,8 @@
+{
+	"name": "八格靶",
+	"kind": "eight_target",
+	"duration": 1200,
+	"target": 8,
+	"unit": "个",
+	"unlock_grade": 0
+}
