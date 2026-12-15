@@ -5,7 +5,7 @@
 > 该 jar 是 MCreator 生成的 Forge 1.20.1 模组（`net.mcreator.jujutsucraft`，6558 个条目、约 1195 个 procedure 类）。
 > 本条只记录机制形状，不引入对方世界观/角色。
 >
-> **状态（2026-12-15）：§1–§2 是修复前的现状记录；P0 + P1 已落地，见 §8。**
+> **状态（2026-12-15）：§1–§2 是修复前的现状记录；P0 + P1 见 §8，P2 第一批见 §9。**
 
 ## 0. 一句话结论
 
@@ -229,3 +229,79 @@
 - 危险扫描与防御/后跳/自动治疗；目前敌人仍然只有进攻逻辑。
 - 多目标/威胁评分；目标目前仍只主动扫玩家（HurtByTarget 仍可接其他攻击者）。
 - 更多远程技能与异能（数据内容，另开一批）；AI 已具备按射程使用它们的能力。
+
+## 9. P2 第一批（2026-12-15）：危险反应 + AI profile + 权重 + 走位
+
+§8.6 里「权重」「危险扫描与防御/后跳」已在本节落地；偏好距离先给 A/S 两只，
+其余见 §9.6。没有引入新技能数据，只用现有技能和现有 Guard 系统。
+
+### 9.1 `EnemyDefinition.ai`（全部可选，旧数据行为不变）
+
+```json
+"ai": {
+  "guard": true,
+  "evade": true,
+  "guard_ticks": 20,
+  "guard_cooldown": 80,
+  "preferred_distance": 4.5,
+  "skill_weights": { "dushiyineng:skill_id": 3 }
+}
+```
+
+| 敌人 | guard | evade | preferred_distance | 权重 |
+|---|---|---|---|---|
+| wild_thug_e | - | - | 0（近战） | 无，保持顺序 |
+| electric_d | - | - | 0（近战） | 2 条 |
+| gale_c | - | 是（gale_step 后撤） | 0（近战） | 3 条 |
+| gravity_b | 是 | - | 0（近战） | 3 条 |
+| shadow_a | - | 是（shadow_step / night_cloak） | 4.5 | 4 条 |
+| spatial_s | 是（24 tick，冷却 60） | - | 9.0 | 4 条 |
+
+`EnemyAiProfile` 是独立 record，`EnemyDefinition` 只增加一个 `ai` 字段（14 个组件，仍在
+RecordCodecBuilder 的 16 字段上限内）。
+
+### 9.2 加权选招
+
+- `EnemyCombatBrain.weightedOrder` 只在写了 `skill_weights` 时启用；没有权重表就保持原顺序。
+  未列出的技能按权重 1 计；流程是加权无放回排列，`SkillCaster.cast` 失败的会继续试下一个。
+- `EnemySkillGoal` 先过滤「射程可达 + 能量够付」，再对这批候选洗牌，不会为了权重去放付不起的招。
+- 实测 electric_d 两次自测分别抽到 electric_arc 与 electric_lance，扣费分别为 30 / 50，均通过。
+
+### 9.3 危险扫描与防御/闪避
+
+- 新增 `EnemyThreat`：读取当前目标和同维度所有玩家的施法状态。威胁条件：
+  正在起手、伤害 > 0、还没过命中帧、`FactionService.canHarm`、视线、射程（含对方评定/等阶射程加成、
+  我方半宽和 0.25 余量）、非旋身技能要求水平朝向点积 ≥ 0.2。取最先命中者。
+- 新增 `EnemyDefenseGoal`（优先级 0，占 MOVE/LOOK）：
+  - `evade`：优先尝试无伤且带无敌帧或位移的技能。iframe 看剩余无敌帧；位移按距离/速度估算覆盖 tick；
+    位移型闪避起手前转成背对威胁（shadow_step/gale_step 的后撤效果）。测试自测选了 shadow_step 和 gale_step。
+  - 没有可用的闪避技能时才 `guard`：走 `GuardController.startNormal`，**不占完美防御窗口**，
+    普通 60% 减伤、按伤害扣能量；持续 `guard_ticks`，冷却 `guard_cooldown`。
+  - 施法中不防；防御/闪避/施法/近战通过优先级与 flags 互斥；能量回复在防御期间暂停（和玩家一致）。
+- `GuardController` 新增 `canStart` 与 `startNormal`，原有 `start` 行为不变。
+- 实测：对 10 点怪物攻击伤害，普通防御后为 **4.0**（不是完美窗口的 0.8），扣除能量 20，
+  防御期间 Goal 保持，松开后 `isGuarding=false`。
+
+### 9.4 保持距离（A/S 先启用）
+
+- 新增 `EnemyAiProfile.preferred_distance` 与 `EnemySpacingGoal`：
+  - 0 = 完全沿用原来的近战追击；
+  - > 0 时禁用该敌人的 `EnemyMeleeGoal`，由 SpacingGoal 用原版寻路保持「偏好距离 ±1」：
+    太远接近、太近背向目标的后退点、带内站定。每 10 tick 才重新下发寻路，避免目标移动时抖动。
+  - 有偏好距离的敌人不再受「3 格内不能施法」下限限制，避免被贴脸（或逼到角落）时无招可用。
+- 当前数据：shadow_a 4.5 格；spatial_s 9.0 格。它们各技能的射程在偏好距离都能覆盖。
+- 已验证：走位决策带（接近/退开/带内/无偏好）通过；`EnemySpacingGoal` 的 canUse→start→tick→保持
+  路径同步通过。没有宣称完成了真实寻路逐 tick 的位移测试。
+
+### 9.5 回归
+
+- `dsh selftest ai`：错误 0（射程、目标、权重随机、guard 4.0、闪避、位移闪避、走位路径）。
+- `dsh enemy selftest`、`stages`、`balance`、`energy`、`guard`、`damage`、`zone`、`realm`、`buffer`
+  全部通过。
+
+### 9.6 仍未做
+
+- 按血量/状态切换的条件招与战后自疗；当前没有治疗类技能数据，条件也只有权重 + 危险反应。
+- 多目标威胁评分：防御会看到所有玩家的起手；但主动选目标仍是最近敌对玩家。
+- 弹道危险扫描：本模组技能是即时命中盒，没有独立弹道；当前危险扫描覆盖的是「施法者起手」。
+- 更多远程技能与异能内容（另开一批）；A/S 的走位参数是第一批数据点，仍需实际手感校准。

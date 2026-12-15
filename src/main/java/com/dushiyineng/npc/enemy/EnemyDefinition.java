@@ -28,7 +28,8 @@ public record EnemyDefinition(
 		int xp,
 		String bountyFaction,
 		int bountyRep,
-		double energyRegenPercent
+		double energyRegenPercent,
+		EnemyAiProfile ai
 ) {
 	public static final Codec<EnemyDefinition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 			Codec.STRING.fieldOf("name").forGetter(EnemyDefinition::name),
@@ -47,7 +48,9 @@ public record EnemyDefinition(
 			Codec.STRING.optionalFieldOf("bounty_faction", "").forGetter(EnemyDefinition::bountyFaction),
 			Codec.intRange(-100, 100).optionalFieldOf("bounty_rep", 0).forGetter(EnemyDefinition::bountyRep),
 			Codec.doubleRange(0.0, 100.0).optionalFieldOf("energy_regen", 2.0)
-					.forGetter(EnemyDefinition::energyRegenPercent)
+					.forGetter(EnemyDefinition::energyRegenPercent),
+			EnemyAiProfile.CODEC.optionalFieldOf("ai", EnemyAiProfile.DEFAULT)
+					.forGetter(EnemyDefinition::ai)
 	).apply(instance, EnemyDefinition::new));
 
 	public EnemyDefinition {
@@ -69,6 +72,7 @@ public record EnemyDefinition(
 			throw new IllegalArgumentException("敌人 " + name + " 缺少 model.texture");
 		}
 		energyRegenPercent = Math.max(0.0D, energyRegenPercent);
+		ai = ai == null ? EnemyAiProfile.DEFAULT : ai;
 	}
 
 	public double scaledHealth() {

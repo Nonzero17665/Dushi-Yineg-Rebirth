@@ -24,6 +24,18 @@
 		"dushiyineng:brute_rift"
 	],
 	"skill_interval": 28,
+	"ai": {
+		"guard": true,
+		"guard_ticks": 24,
+		"guard_cooldown": 60,
+		"preferred_distance": 9.0,
+		"skill_weights": {
+			"dushiyineng:space_cut": 4,
+			"dushiyineng:electric_storm": 3,
+			"dushiyineng:gale_vacuum": 2,
+			"dushiyineng:brute_rift": 2
+		}
+	},
 	"model": {
 		"type": "gecko",
 		"texture": "dushiyineng:textures/npc/geo/rogue_s.png",

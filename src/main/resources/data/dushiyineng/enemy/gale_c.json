@@ -23,6 +23,14 @@
 		"dushiyineng:gale_flurry"
 	],
 	"skill_interval": 45,
+	"ai": {
+		"evade": true,
+		"skill_weights": {
+			"dushiyineng:gale_slash": 4,
+			"dushiyineng:gale_step": 2,
+			"dushiyineng:gale_flurry": 3
+		}
+	},
 	"model": {
 		"type": "gecko",
 		"texture": "dushiyineng:textures/npc/geo/rogue_c.png",

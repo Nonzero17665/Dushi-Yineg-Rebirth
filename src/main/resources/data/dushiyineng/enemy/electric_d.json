@@ -22,6 +22,12 @@
 		"dushiyineng:electric_lance"
 	],
 	"skill_interval": 55,
+	"ai": {
+		"skill_weights": {
+			"dushiyineng:electric_arc": 3,
+			"dushiyineng:electric_lance": 2
+		}
+	},
 	"model": {
 		"type": "gecko",
 		"texture": "dushiyineng:textures/npc/geo/rogue_d.png",

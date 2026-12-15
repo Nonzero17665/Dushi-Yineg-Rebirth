@@ -72,6 +72,11 @@ public final class SkillCaster {
 		return ability != null && ability.isAwakened() && caster instanceof ServerPlayer ? ability.grade() : -1;
 	}
 
+	/** 供 AI 预判对手射程：与 contextFor 共用同一个等阶来源。 */
+	public static int stageGradeOf(LivingEntity caster) {
+		return stageGrade(caster);
+	}
+
 	static float costFor(LivingEntity caster, SkillType type, ChargeTier tier) {
 		ProfileState profile = profileOf(caster);
 		double factor = profile == null ? 1.0 : StageStats.costFactor(profile);

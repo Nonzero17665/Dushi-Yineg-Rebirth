@@ -1,6 +1,7 @@
 package com.dushiyineng.npc.enemy;
 
 import com.dushiyineng.combat.EnergyPool;
+import com.dushiyineng.combat.GuardController;
 import com.dushiyineng.combat.SkillGradeProvider;
 import com.dushiyineng.core.DshAttachments;
 import com.dushiyineng.npc.GeoVisual;
@@ -86,9 +87,11 @@ public class DshHostileNpcEntity extends Monster
 
 	@Override
 	protected void registerGoals() {
-		this.goalSelector.addGoal(0, new FloatGoal(this));
-		this.goalSelector.addGoal(1, new EnemySkillGoal(this));
-		this.goalSelector.addGoal(2, new EnemyMeleeGoal(this, 1.0, true));
+		this.goalSelector.addGoal(0, new EnemyDefenseGoal(this));
+		this.goalSelector.addGoal(1, new FloatGoal(this));
+		this.goalSelector.addGoal(2, new EnemySkillGoal(this));
+		this.goalSelector.addGoal(3, new EnemyMeleeGoal(this, 1.0, true));
+		this.goalSelector.addGoal(4, new EnemySpacingGoal(this));
 		this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 16.0F));
 		this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
 		this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
@@ -111,6 +114,10 @@ public class DshHostileNpcEntity extends Monster
 	private void tickEnergyRegen() {
 		EnemyDefinition definition = this.enemyDefinition();
 		if (definition == null || definition.energyRegenPercent() <= 0.0D) {
+			return;
+		}
+		// 与玩家一致：防御期间不回能，举盾不能同时回气。
+		if (GuardController.isGuarding(this)) {
 			return;
 		}
 		EnergyPool energy = this.getAttachedOrCreate(DshAttachments.ENERGY);

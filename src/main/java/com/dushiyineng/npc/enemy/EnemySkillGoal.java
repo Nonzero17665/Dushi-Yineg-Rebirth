@@ -6,6 +6,7 @@ import com.dushiyineng.combat.SkillType;
 import com.dushiyineng.core.DshAttachments;
 import com.dushiyineng.core.SkillTable;
 import com.dushiyineng.npc.ai.NpcTargetRules;
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import net.minecraft.resources.ResourceLocation;
@@ -56,28 +57,34 @@ public class EnemySkillGoal extends Goal {
 			return false;
 		}
 		double distanceSqr = this.enemy.distanceToSqr(target);
-		if (distanceSqr <= 9.0 || distanceSqr > 24.0 * 24.0) {
-			return false;
-		}
-		List<ResourceLocation> candidates = candidates(definition, target);
-		if (candidates.isEmpty()) {
+		double keepOut = definition.ai().preferredDistance() > 0.0D ? 0.0D : 3.0D;
+		if (distanceSqr <= keepOut * keepOut || distanceSqr > 24.0 * 24.0) {
 			return false;
 		}
 		// 没有能付得起费用的技能就不占着攻击位，让近战继续接近
-		EnergyPool energy = this.enemy.getAttachedOrCreate(DshAttachments.ENERGY);
-		for (ResourceLocation id : candidates) {
-			SkillType type = SkillTable.get().get(id);
-			if (type != null && energy.has((float) type.cost())) {
-				return true;
-			}
-		}
-		return false;
+		return !affordableCandidates(definition, target).isEmpty();
 	}
 
 	private List<ResourceLocation> candidates(EnemyDefinition definition, LivingEntity target) {
 		double distance = EnemyCombatBrain.eyeDistance(this.enemy, target);
 		return EnemyCombatBrain.reachableSkills(definition, distance,
 				EnemyCombatBrain.targetRadius(target));
+	}
+
+	private List<ResourceLocation> affordableCandidates(EnemyDefinition definition, LivingEntity target) {
+		List<ResourceLocation> candidates = candidates(definition, target);
+		if (candidates.isEmpty()) {
+			return List.of();
+		}
+		EnergyPool energy = this.enemy.getAttachedOrCreate(DshAttachments.ENERGY);
+		List<ResourceLocation> affordable = new ArrayList<>(candidates.size());
+		for (ResourceLocation id : candidates) {
+			SkillType type = SkillTable.get().get(id);
+			if (type != null && energy.has((float) type.cost())) {
+				affordable.add(id);
+			}
+		}
+		return affordable;
 	}
 
 	@Override
@@ -92,7 +99,9 @@ public class EnemySkillGoal extends Goal {
 			return;
 		}
 		this.enemy.getLookControl().setLookAt(target, 180.0F, 180.0F);
-		for (ResourceLocation skill : candidates(definition, target)) {
+		List<ResourceLocation> ordered = EnemyCombatBrain.weightedOrder(definition,
+				affordableCandidates(definition, target), this.enemy.getRandom());
+		for (ResourceLocation skill : ordered) {
 			if (SkillCaster.cast(level, this.enemy, skill)) {
 				this.casting = true;
 				this.cooldown = definition.skillInterval();

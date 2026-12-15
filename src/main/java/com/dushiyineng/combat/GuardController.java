@@ -47,8 +47,8 @@ public final class GuardController {
 		return GUARDING.containsKey(entity.getUUID());
 	}
 
-	/** @return 是否成功进入防御；破防期间与施法期间都不接受 */
-	public static boolean start(ServerLevel level, LivingEntity entity) {
+	/** 当前状态是否允许起防（结果会被 start/startNormal 再次校验）。 */
+	public static boolean canStart(ServerLevel level, LivingEntity entity) {
 		if (isGuarding(entity)) {
 			return true;
 		}
@@ -57,10 +57,34 @@ public final class GuardController {
 			return false;
 		}
 		CombatState combat = entity.getAttached(DshAttachments.COMBAT);
-		if (combat != null && !combat.isIdle()) {
+		return combat == null || combat.isIdle();
+	}
+
+	/** @return 是否成功进入防御；破防期间与施法期间都不接受 */
+	public static boolean start(ServerLevel level, LivingEntity entity) {
+		return start(level, entity, true);
+	}
+
+	/**
+	 * AI 用的普通防御：不占 20 tick 完美窗口，起手即按 60% 减伤与耗能结算。
+	 * 仍然遵守破防与施法期间不可起手。
+	 */
+	public static boolean startNormal(ServerLevel level, LivingEntity entity) {
+		return start(level, entity, false);
+	}
+
+	private static boolean start(ServerLevel level, LivingEntity entity, boolean allowPerfect) {
+		if (isGuarding(entity)) {
+			return true;
+		}
+		if (!canStart(level, entity)) {
 			return false;
 		}
-		GUARDING.put(entity.getUUID(), level.getGameTime());
+		long startTick = level.getGameTime();
+		if (!allowPerfect) {
+			startTick -= PERFECT_WINDOW_TICKS + GearService.guardWindow(entity) + 1L;
+		}
+		GUARDING.put(entity.getUUID(), startTick);
 		// 防御是持续姿态，不能等 5 tick 的 profile 快照；起手和松手都即时广播。
 		DshNetworking.sendGuardState(level, entity, true);
 		return true;

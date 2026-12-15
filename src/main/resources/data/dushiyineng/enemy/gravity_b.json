@@ -23,6 +23,14 @@
 		"dushiyineng:brute_quake"
 	],
 	"skill_interval": 40,
+	"ai": {
+		"guard": true,
+		"skill_weights": {
+			"dushiyineng:gravity_hammer": 3,
+			"dushiyineng:brute_slam": 2,
+			"dushiyineng:brute_quake": 2
+		}
+	},
 	"model": {
 		"type": "gecko",
 		"texture": "dushiyineng:textures/npc/geo/rogue_b.png",

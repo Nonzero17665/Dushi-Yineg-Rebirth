@@ -5,7 +5,9 @@ import com.dushiyineng.core.SkillTable;
 import com.dushiyineng.core.StageStats;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
@@ -19,6 +21,7 @@ import net.minecraft.world.phys.Vec3;
 public final class EnemyCombatBrain {
 	/** 朝向与命中盒的余量。宁保守一点，减少「够不太到却起手」的浪费。 */
 	private static final double RANGE_MARGIN = 0.25D;
+	private static final double SPACING_BAND = 1.0D;
 
 	private EnemyCombatBrain() {
 	}
@@ -55,9 +58,78 @@ public final class EnemyCombatBrain {
 		return result;
 	}
 
+	/**
+	 * 只对候选列表做加权洗牌；没有写权重表时保持数据顺序，行为与第一版一致。
+	 * 权重表里没列出的技能按 1 计。
+	 */
+	public static List<ResourceLocation> weightedOrder(EnemyDefinition definition,
+			List<ResourceLocation> candidates, RandomSource random) {
+		Map<ResourceLocation, Integer> weights = definition.ai().skillWeights();
+		if (weights.isEmpty() || candidates.size() <= 1) {
+			return candidates;
+		}
+		List<ResourceLocation> pool = new ArrayList<>(candidates);
+		List<ResourceLocation> ordered = new ArrayList<>(candidates.size());
+		while (!pool.isEmpty()) {
+			int total = 0;
+			for (ResourceLocation id : pool) {
+				total += weightOf(weights, id);
+			}
+			int roll = random.nextInt(total);
+			int chosen = 0;
+			int consumed = 0;
+			for (; chosen < pool.size(); chosen++) {
+				consumed += weightOf(weights, pool.get(chosen));
+				if (roll < consumed) {
+					break;
+				}
+			}
+			ordered.add(pool.remove(chosen));
+		}
+		return ordered;
+	}
+
+	private static int weightOf(Map<ResourceLocation, Integer> weights, ResourceLocation id) {
+		return Math.max(1, weights.getOrDefault(id, 1));
+	}
+
 	public static double targetRadius(LivingEntity target) {
 		// 射程是沿瞄准方向的距离，只把目标半宽算进余量；半高由俯仰角解决。
 		return target.getBbWidth() * 0.5D;
+	}
+
+	/** 可作为防御反应的无伤位移/无敌帧技能。 */
+	public static boolean isEvadeSkill(SkillType type) {
+		return type.damage() <= 0.0D
+				&& (type.iframeTicks() > 0 || (type.motion().active() && type.motion().speed() > 0.0D));
+	}
+
+	/** 防御技能能覆盖多少 tick：无敌帧优先，否则按位移距离/速度估算。 */
+	public static int evadeCoverTicks(SkillType type) {
+		if (type.iframeTicks() > 0) {
+			return type.iframeTicks();
+		}
+		if (type.motion().active() && type.motion().speed() > 0.0D) {
+			return (int) Math.ceil(type.motion().distance() / type.motion().speed());
+		}
+		return 0;
+	}
+
+	/**
+	 * 走位方向：+1 = 需要接近，-1 = 需要退开，0 = 已在偏好距离带内。
+	 * 带内不重新下发寻路，避免每 tick 抖动。
+	 */
+	public static int spacingDirection(double distance, double preferredDistance) {
+		if (preferredDistance <= 0.0D) {
+			return 0;
+		}
+		if (distance > preferredDistance + SPACING_BAND) {
+			return 1;
+		}
+		if (distance < preferredDistance - SPACING_BAND) {
+			return -1;
+		}
+		return 0;
 	}
 
 	/** 施法者眼睛到目标身体中心的三维距离。 */

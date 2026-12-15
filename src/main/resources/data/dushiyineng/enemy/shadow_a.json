@@ -24,6 +24,16 @@
 		"dushiyineng:shadow_bind"
 	],
 	"skill_interval": 35,
+	"ai": {
+		"evade": true,
+		"preferred_distance": 4.5,
+		"skill_weights": {
+			"dushiyineng:shadow_blades": 5,
+			"dushiyineng:shadow_step": 1,
+			"dushiyineng:night_cloak": 1,
+			"dushiyineng:shadow_bind": 3
+		}
+	},
 	"model": {
 		"type": "gecko",
 		"texture": "dushiyineng:textures/npc/geo/rogue_a.png",

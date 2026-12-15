@@ -2,7 +2,9 @@ package com.dushiyineng.command;
 
 import com.dushiyineng.Dushiyineng;
 import com.dushiyineng.combat.CombatState;
+import com.dushiyineng.combat.DodgeState;
 import com.dushiyineng.combat.EnergyPool;
+import com.dushiyineng.combat.GuardController;
 import com.dushiyineng.combat.SkillCaster;
 import com.dushiyineng.combat.SkillType;
 import com.dushiyineng.core.DshAttachments;
@@ -11,15 +13,18 @@ import com.dushiyineng.npc.ai.NpcTargetRules;
 import com.dushiyineng.npc.ai.NpcTargetWatcher;
 import com.dushiyineng.npc.enemy.DshHostileNpcEntity;
 import com.dushiyineng.npc.enemy.EnemyCombatBrain;
+import com.dushiyineng.npc.enemy.EnemyDefenseGoal;
 import com.dushiyineng.npc.enemy.EnemyDefinition;
 import com.dushiyineng.npc.enemy.EnemyService;
 import com.dushiyineng.npc.enemy.EnemySkillGoal;
+import com.dushiyineng.npc.enemy.EnemySpacingGoal;
 import com.dushiyineng.npc.enemy.EnemyTable;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.ArrayList;
 import java.util.Comparator;
+import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
@@ -71,18 +76,23 @@ public final class EnemyAiSelfTest {
 					}
 				}
 			}
-			Dushiyineng.LOGGER.info("[ai-test] {} {} energy={} regen={}/s interval={} | {}",
+			Dushiyineng.LOGGER.info(
+					"[ai-test] {} {} energy={} regen={}/s interval={} pref={} guard={} evade={} weights={} | {}",
 					entry.getKey().getPath(), definition.rank().getSerializedName(),
 					fmt(definition.scaledEnergy()),
-					fmt(EnemyCombatBrain.energyRegenPerSecond(definition)), definition.skillInterval(), bands);
+					fmt(EnemyCombatBrain.energyRegenPerSecond(definition)), definition.skillInterval(),
+					fmt(definition.ai().preferredDistance()), definition.ai().guard(), definition.ai().evade(),
+					definition.ai().skillWeights().size(), bands);
 		}
+		errors += spacingTest();
 		errors += liveRangeTest(level, origin);
+		errors += defenseTest(level, origin);
 		Dushiyineng.LOGGER.info("[ai-test] 错误数={}", errors);
 		return errors;
 	}
 
 	private static int liveRangeTest(ServerLevel level, Vec3 origin) {
-		ResourceLocation id = ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "electric_d");
+		ResourceLocation id = id("electric_d");
 		EnemyDefinition definition = EnemyTable.get().get(id);
 		if (definition == null) {
 			Dushiyineng.LOGGER.error("[ai-test] 找不到测试敌人：{}", id);
@@ -160,7 +170,148 @@ public final class EnemyAiSelfTest {
 		return pass ? 0 : 1;
 	}
 
+	private static int defenseTest(ServerLevel level, Vec3 origin) {
+		double y = Math.min(level.getMaxBuildHeight() - 20.0D, origin.y + 28.0D);
+		Vec3 attackerPos = new Vec3(origin.x, y, origin.z);
+		Mob attacker = EntityType.ZOMBIE.create(level);
+		if (attacker == null) {
+			Dushiyineng.LOGGER.error("[ai-test] 防御测试攻击者生成失败");
+			return 1;
+		}
+		attacker.setNoAi(true);
+		attacker.setPersistenceRequired();
+		attacker.moveTo(attackerPos.x, attackerPos.y, attackerPos.z, 0.0F, 0.0F);
+		level.addFreshEntity(attacker);
+		boolean cast = SkillCaster.cast(level, attacker, id("electric_arc"));
+		if (!cast) {
+			attacker.discard();
+			Dushiyineng.LOGGER.error("[ai-test] 防御测试：僵尸起手失败");
+			return 1;
+		}
+		boolean guardOk = guardCase(level, attacker, attackerPos.add(0.0D, 4.0D, 0.0D));
+		boolean evadeOk = evadeCase(level, attacker, attackerPos.add(0.0D, 4.0D, 0.0D),
+				"shadow_a", "shadow_step", true, "闪避");
+		boolean motionOk = evadeCase(level, attacker, attackerPos.add(0.0D, 4.0D, 0.0D),
+				"gale_c", "gale_step", false, "位移闪避");
+		boolean spacingOk = spacingGoalCase(level, attacker, attackerPos.add(0.0D, 4.0D, 0.0D));
+		if (SkillCaster.isCasting(attacker)) {
+			SkillCaster.interrupt(level, attacker);
+		}
+		attacker.discard();
+		return guardOk && evadeOk && motionOk && spacingOk ? 0 : 1;
+	}
+
+	private static boolean spacingGoalCase(ServerLevel level, Mob target, Vec3 pos) {
+		DshHostileNpcEntity ranged = EnemyService.spawn(level, id("spatial_s"), pos, 0.0F);
+		if (ranged == null) {
+			Dushiyineng.LOGGER.error("[ai-test] 走位测试：目标生成失败");
+			return false;
+		}
+		ranged.setNoAi(true);
+		ranged.setTarget(target);
+		EnemySpacingGoal goal = new EnemySpacingGoal(ranged);
+		boolean canUse = goal.canUse();
+		goal.start();
+		goal.tick();
+		boolean holds = goal.canContinueToUse();
+		goal.stop();
+		boolean pass = canUse && holds && !SkillCaster.isCasting(ranged);
+		Dushiyineng.LOGGER.info("[ai-test] 走位Goal canUse={} tick=ok 保持={} | {}",
+				canUse, holds, pass ? "通过" : "失败");
+		ranged.discard();
+		return pass;
+	}
+
+	private static boolean guardCase(ServerLevel level, Mob attacker, Vec3 pos) {
+		DshHostileNpcEntity guard = EnemyService.spawn(level, id("gravity_b"), pos, 0.0F);
+		if (guard == null) {
+			Dushiyineng.LOGGER.error("[ai-test] 防御测试：guard 目标生成失败");
+			return false;
+		}
+		guard.setNoAi(true);
+		guard.setTarget(attacker);
+		attacker.lookAt(EntityAnchorArgument.Anchor.EYES, guard.getEyePosition());
+		EnemyDefenseGoal goal = new EnemyDefenseGoal(guard);
+		boolean canUse = goal.canUse();
+		if (canUse) {
+			goal.start();
+		}
+		EnergyPool energy = guard.getAttachedOrCreate(DshAttachments.ENERGY);
+		float before = energy.current();
+		boolean guarding = GuardController.isGuarding(guard);
+		float reduced = GuardController.modifyIncoming(guard,
+				level.damageSources().mobAttack(attacker), 10.0F);
+		float after = energy.current();
+		boolean normalGuard = Math.abs(reduced - 4.0F) < 0.01F;
+		boolean spent = after < before;
+		boolean holds = canUse && goal.canContinueToUse();
+		goal.stop();
+		boolean stopped = !GuardController.isGuarding(guard);
+		boolean pass = canUse && guarding && normalGuard && spent && holds && stopped;
+		Dushiyineng.LOGGER.info(
+				"[ai-test] 防御 canUse={} guarding={} 受伤10→{} 耗能={} 保持Goal={} 已松手={} | {}",
+				canUse, guarding, reduced, before - after, holds, stopped, pass ? "通过" : "失败");
+		guard.discard();
+		return pass;
+	}
+
+	private static boolean evadeCase(ServerLevel level, Mob attacker, Vec3 pos,
+			String enemyPath, String expectedSkillPath, boolean requireIframe, String label) {
+		DshHostileNpcEntity evade = EnemyService.spawn(level, id(enemyPath), pos, 0.0F);
+		if (evade == null) {
+			Dushiyineng.LOGGER.error("[ai-test] {}：目标 {} 生成失败", label, enemyPath);
+			return false;
+		}
+		evade.setNoAi(true);
+		evade.setTarget(attacker);
+		attacker.lookAt(EntityAnchorArgument.Anchor.EYES, evade.getEyePosition());
+		EnemyDefenseGoal goal = new EnemyDefenseGoal(evade);
+		boolean canUse = goal.canUse();
+		if (canUse) {
+			goal.start();
+		}
+		boolean casting = SkillCaster.isCasting(evade);
+		CombatState state = evade.getAttached(DshAttachments.COMBAT);
+		ResourceLocation cast = state == null ? null : state.skillId();
+		SkillType castType = cast == null ? null : SkillTable.get().get(cast);
+		boolean iframe = DodgeState.isDodging(evade);
+		boolean holds = canUse && goal.canContinueToUse();
+		boolean expectedSkill = cast != null && expectedSkillPath.equals(cast.getPath());
+		boolean defenseShape = castType != null && (requireIframe
+				? castType.iframeTicks() > 0
+				: castType.motion().active() && castType.damage() <= 0.0D);
+		boolean pass = canUse && casting && expectedSkill && defenseShape && holds
+				&& (!requireIframe || iframe);
+		Dushiyineng.LOGGER.info(
+				"[ai-test] {} canUse={} 施法={} 技能={} 预期={} iframe={} 保持Goal={} | {}",
+				label, canUse, casting, cast == null ? "无" : cast.getPath(), expectedSkillPath,
+				iframe, holds,
+				pass ? "通过" : "失败");
+		goal.stop();
+		if (casting) {
+			SkillCaster.interrupt(level, evade);
+		}
+		evade.discard();
+		return pass;
+	}
+
 	private static String fmt(double value) {
 		return String.format(Locale.ROOT, "%.1f", value);
+	}
+
+	private static int spacingTest() {
+		int approach = EnemyCombatBrain.spacingDirection(10.0D, 6.0D);
+		int retreat = EnemyCombatBrain.spacingDirection(4.0D, 6.0D);
+		int hold = EnemyCombatBrain.spacingDirection(6.0D, 6.0D);
+		int noPreference = EnemyCombatBrain.spacingDirection(10.0D, 0.0D);
+		boolean pass = approach == 1 && retreat == -1 && hold == 0 && noPreference == 0;
+		Dushiyineng.LOGGER.info(
+				"[ai-test] 走位带 10/6->{} 4/6->{} 6/6->{} 10/0->{} | {}",
+				approach, retreat, hold, noPreference, pass ? "通过" : "失败");
+		return pass ? 0 : 1;
+	}
+
+	private static ResourceLocation id(String path) {
+		return ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, path);
 	}
 }
