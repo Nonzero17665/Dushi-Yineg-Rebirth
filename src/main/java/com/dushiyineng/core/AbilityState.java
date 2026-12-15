@@ -19,6 +19,9 @@ public final class AbilityState {
 	/** 个人评定 0～5，对应 E、D、C、B、A、S。 */
 	public static final int MAX_GRADE = 5;
 
+	/** 单个异能的掌握度上限。 */
+	public static final double MASTERY_MAX = 100.0D;
+
 	/** 从未做过能力测定。 */
 	public static final int UNASSESSED = -2;
 	/** 做过测定，结论是"无能力者"（Level 0）。 */
@@ -31,14 +34,23 @@ public final class AbilityState {
 			Codec.DOUBLE.optionalFieldOf("progress", 0.0).forGetter(s -> s.progress),
 			// 登记等级：-2 未测定、-1 无能力者、0～5 对应 E～S
 			Codec.INT.optionalFieldOf("assessed", UNASSESSED).forGetter(s -> s.assessedGrade),
-			Codec.LONG.optionalFieldOf("next_assess_at", 0L).forGetter(s -> s.nextAssessAt)
-	).apply(instance, (ability, grade, progress, assessed, nextAssessAt) -> {
+			Codec.LONG.optionalFieldOf("next_assess_at", 0L).forGetter(s -> s.nextAssessAt),
+			// 异能掌握度：技能 id → 0～100。旧存档没有这一项，按空表处理。
+			Codec.unboundedMap(Codec.STRING, Codec.DOUBLE).optionalFieldOf("mastery", java.util.Map.of())
+					.forGetter(s -> java.util.Map.copyOf(s.mastery))
+	).apply(instance, (ability, grade, progress, assessed, nextAssessAt, mastery) -> {
 		AbilityState state = new AbilityState();
 		state.ability = ability.orElse(null);
 		state.grade = Math.max(0, Math.min(MAX_GRADE, grade));
 		state.progress = Math.max(0.0, progress);
 		state.assessedGrade = Math.max(UNASSESSED, Math.min(MAX_GRADE, assessed));
 		state.nextAssessAt = Math.max(0L, nextAssessAt);
+		mastery.forEach((key, value) -> {
+			ResourceLocation id = ResourceLocation.tryParse(key);
+			if (id != null && value != null) {
+				state.mastery.put(key, Math.max(0.0, Math.min(MASTERY_MAX, value)));
+			}
+		});
 		return state;
 	}));
 
@@ -48,6 +60,42 @@ public final class AbilityState {
 	private double progress;
 	private int assessedGrade = UNASSESSED;
 	private long nextAssessAt;
+	/** 技能 id 文本 → 掌握度 0～100。 */
+	private final java.util.Map<String, Double> mastery = new java.util.HashMap<>();
+
+	/**
+	 * 该评定等级能承载的掌握度上限：E 20 → S 100。
+	 *
+	 * <p>低评定撑不起满掌握度，是「档内差距」的第二个来源；它也让等级森严保持单调。
+	 */
+	public static double masteryCap(int grade) {
+		return 20.0D + 16.0D * Math.max(0, Math.min(MAX_GRADE, grade));
+	}
+
+	/** 某个技能的掌握度（0～100）。 */
+	public double masteryOf(ResourceLocation id) {
+		return mastery.getOrDefault(id.toString(), 0.0D);
+	}
+
+	/** 累计掌握度之和，供战力 PR 使用。 */
+	public double masterySum() {
+		double sum = 0.0D;
+		for (double value : mastery.values()) {
+			sum += value;
+		}
+		return sum;
+	}
+
+	/** 用一次技能加深掌握度；超出上限就夹住。 */
+	public void addMastery(ResourceLocation id, double amount) {
+		if (id == null || amount <= 0.0D) {
+			return;
+		}
+		String key = id.toString();
+		double cap = masteryCap(grade);
+		double next = Math.min(cap, mastery.getOrDefault(key, 0.0D) + amount);
+		mastery.put(key, next);
+	}
 
 	public boolean isAwakened() {
 		return ability != null;

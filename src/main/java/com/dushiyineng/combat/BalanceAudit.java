@@ -125,6 +125,10 @@ public final class BalanceAudit {
 		}
 		warnings = hierarchyErrors;
 
+		boolean prOk = auditPowerRating();
+		if (!prOk) {
+			ok = false;
+		}
 		boolean skillsOk = auditSkills();
 		boolean enemiesOk = auditEnemies(health, damage);
 		if (!skillsOk || !enemiesOk) {
@@ -227,6 +231,65 @@ public final class BalanceAudit {
 		return probe.damage() * damage[attacker]
 				* (1.0D - GradeDefense.mitigation(defender))
 				* (1.0D - GradeDefense.shieldRatio(defender));
+	}
+	/**
+	 * 战力 PR 的影子模式验收：每档「白板 → 该档满配」的 PR 跨度。
+	 *
+	 * <p>目标来自 `intra-grade-power-gap.md` §3.2：S 档 6～8 倍（「顺便打」的数值表达），
+	 * 低档不能是断层。这里只读公式、不改任何结算。
+	 */
+	private static boolean auditPowerRating() {
+		boolean ok = true;
+		double previous = 0.0D;
+		for (int grade = 0; grade < GRADES; grade++) {
+			double raw = com.dushiyineng.core.PowerRating.maxRawForGrade(grade);
+			double spread = com.dushiyineng.core.PowerRating.spreadForGrade(grade);
+			Dushiyineng.LOGGER.info("[balance] PR {} 满配 raw={} PR={} 档内跨度={}×",
+					label(grade), fmt(raw, 0), fmt(spread, 2), fmt(spread, 2));
+			if (grade > 0 && spread <= previous) {
+				ok = false;
+				Dushiyineng.LOGGER.error("[balance] PR: {} 的档内跨度 {} 不大于 {} 的 {}",
+						label(grade), fmt(spread, 2), label(grade - 1), fmt(previous, 2));
+			}
+			if (grade == 0 && (spread < 2.2D || spread > 2.8D)) {
+				ok = false;
+				Dushiyineng.LOGGER.error("[balance] PR: E 档内跨度 {} 不在 2.2～2.8", fmt(spread, 2));
+			}
+			if (grade == GRADES - 1 && (spread < 6.0D || spread > 8.0D)) {
+				ok = false;
+				Dushiyineng.LOGGER.error("[balance] PR: S 档内跨度 {} 不在 6～8", fmt(spread, 2));
+			}
+			previous = spread;
+		}
+		// 公式自身的不变量：白板 PR 必须正好 1.0，且对 raw 严格单调。
+		if (Math.abs(com.dushiyineng.core.PowerRating.ofRaw(0.0D) - 1.0D) > 1.0E-9D) {
+			ok = false;
+			Dushiyineng.LOGGER.error("[balance] PR: 白板 PR 不等于 1.0");
+		}
+		double last = 0.0D;
+		for (double sample : new double[]{0.0D, 60.0D, 120.0D, 200.0D, 300.0D, 340.0D}) {
+			double pr = com.dushiyineng.core.PowerRating.ofRaw(sample);
+			if (pr <= last) {
+				ok = false;
+				Dushiyineng.LOGGER.error("[balance] PR: raw={} 的 PR {} 不大于前一个 {}",
+						fmt(sample, 0), fmt(pr, 3), fmt(last, 3));
+			}
+			last = pr;
+		}
+		// 掌握度上限必须逐档递增、S 档封顶 100。
+		for (int grade = 0; grade < GRADES; grade++) {
+			double cap = com.dushiyineng.core.AbilityState.masteryCap(grade);
+			if (grade > 0 && cap <= com.dushiyineng.core.AbilityState.masteryCap(grade - 1)) {
+				ok = false;
+				Dushiyineng.LOGGER.error("[balance] PR: {} 档掌握度上限 {} 不大于上一档", label(grade), fmt(cap, 0));
+			}
+		}
+		if (Math.abs(com.dushiyineng.core.AbilityState.masteryCap(GRADES - 1)
+				- com.dushiyineng.core.AbilityState.MASTERY_MAX) > 1.0E-9D) {
+			ok = false;
+			Dushiyineng.LOGGER.error("[balance] PR: S 档掌握度上限不是 100");
+		}
+		return ok;
 	}
 	private static boolean auditSkills() {
 		Map<ResourceLocation, SkillType> skills = SkillTable.get().all();

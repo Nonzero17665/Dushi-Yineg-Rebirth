@@ -531,6 +531,10 @@ public final class DshCommands {
 				"体魄=%d 反应=%d 负荷=%d 威力=%d | 自由点=%d 单项上限=%d",
 				profile.physique(), profile.reaction(), profile.load(), profile.potency(),
 				profile.freePoints(), cap)), false);
+		// 战力 PR 影子模式：只显示，不参与任何结算。
+		ctx.getSource().sendSuccess(() -> Component.literal(
+				"战力 " + com.dushiyineng.core.PowerRating.describeOf(player)
+						+ "（白板=1.00，当前仅展示）"), false);
 		return profile.freePoints();
 	}
 

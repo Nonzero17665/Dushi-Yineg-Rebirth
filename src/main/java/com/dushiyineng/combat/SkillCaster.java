@@ -466,6 +466,13 @@ public final class SkillCaster {
 		boolean applied = victim.hurt(source, damage);
 		if (applied) {
 			com.dushiyineng.trial.TrialService.onHit(caster, victim);
+			// 异能掌握度：命中才涨，每下 0.025（0～100，见 intra-grade §3.4）。
+			if (caster instanceof ServerPlayer masteryPlayer) {
+				var masteryAbility = masteryPlayer.getAttached(DshAttachments.ABILITY);
+				if (masteryAbility != null) {
+					masteryAbility.addMastery(id, 0.025D);
+				}
+			}
 		}
 			// 共振标记：打中才叠层，没打中（无敌帧/免伤）不叠
 			if (applied && type.sonicMark()) {

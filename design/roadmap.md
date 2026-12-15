@@ -270,9 +270,12 @@
 
 #### W4.2 PR + 作用层级（大改，单独阶段）
 
+**状态：P1a（影子模式）已落地 2026-12-16；P1b/P1c 未做。** 见 intra-grade-power-gap.md §13。
+
 按 `intra-grade-power-gap.md` §10 的顺序，分三步，**每步都能单独回退**：
 
-1. **Shadow 模式**：只计算 PR、只显示，不参与任何伤害；敌人 PR 由等阶 + 属性反算
+1. ~~**Shadow 模式**：只计算 PR、只显示~~（已落地：core/PowerRating + AbilityState.mastery，
+   alance 报表实测 E 2.46× → S 6.86×；/dsh stats 可看）
 2. **接入伤害**：生命/能量改由 PR 出；`PIERCE_TAG` 作为 T2 穿透入口
 3. **档内目标**：S 档内最强/最弱 ≥ 6 倍；用 `balance` 断言
 
