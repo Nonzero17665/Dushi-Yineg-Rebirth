@@ -187,7 +187,77 @@ PR = PR_BASE × (raw / RAW_CAP)^EXP × 出力(0~1)
 
 P1a 就能回答「能不能做出 8 倍档内差」这个问题，而且是纯计算、不需要客户端。建议先做 P1a，用 audit 的数字决定 EXP 与阈值，再决定 P1b 动不动生命。
 
-## 11. 不要做的
+## 11. 兼容性与伤害管线（对其他模组）
+
+### 11.1 现在的统一入口覆盖什么
+
+`LivingEntityMixin` 挂在 `LivingEntity#hurt(DamageSource, float)` 的 HEAD 上改 amount，
+`GuardController` 与 `GradeDefense` 都在这一处。凡是经过 `hurt` 的伤害——原版近战/投射物/
+爆炸、其他模组的法术/枪械伤害、本模组技能——都会进入。
+
+**但「能减伤」有前提**（`GradeDefense.modify` 的现有判定）：
+
+- 受击者是 `ServerPlayer`，且已经觉醒（Level 0 不享受评定减伤/护盾，只有装备减伤）；
+- 伤害不是 `bypasses_invulnerability`（虚空、`generic_kill`、其他模组的「真伤」若打了这个标签）；
+- 伤害不是本模组的 `dushiyineng:pierces_grade_defense`（空间斩）；
+- 受击者不在 `isInvulnerableTo(source)`（含附魔免疫等）状态，且 gamerule `dushiyinengGradeDefense` 开着。
+
+**不会经过这条路的伤害**（永远不会被减伤）：
+
+- `setHealth()` / `kill()` / 直接改血（有些模组用这种方式做「真伤」或处决）；
+- 有些模组自己实现 `actuallyHurt` 或完全绕过 `LivingEntity.hurt` 的伤害管线；
+- 非 `ServerPlayer` 的实体——**本模组的敌人现在完全没有评定减伤/护盾**（这就是 §6 敌我口径不对称的根源）。
+
+### 11.2 已经确认的两个现有实现问题（与改 PR 无关，但现在就该修）
+
+1. **在 `hurt` HEAD 改 amount 早于原版的一整套早退判断。**
+   1.21.1 的 `LivingEntity.hurt` 在方法体里才检查 `isDeadOrDying`、
+   火焰抗性、以及 `invulnerableTime > 10 && !bypasses_cooldown && amount <= lastHurt`
+   的无敌帧分支（字节码偏移约 229 起）；HEAD 的 mixin 全都跑在它前面。
+   后果：
+   - 无敌帧内、被火焰抗性免疫、被原版盾牌挡下、已死亡的这些**本来会被忽略的伤害**，
+     仍然会走一遍评定减伤并**扣掉能量**；
+   - `lastHurt` 存的是被我们改小之后的 amount，连续命中时的「残余伤害」算法会与原版不同
+     （本模组技能带 `bypasses_cooldown`，不受影响；**原版近战和其他模组的非 bypass 伤害会受影响**）。
+   修补方向：把减免/扣盾挪到真正结算点（`Player.actuallyHurt` 与 `LivingEntity.actuallyHurt` 两处；
+   Player 覆写了 `actuallyHurt` 且不调 super，所以必须两处），或至少在 HEAD 复刻原版的早退条件。
+2. **环境伤害现在也吃评定减伤 + 能量护盾**（摔落、着火、溺水、中毒、饥饿、岩浆等），
+   而格挡 `GuardController` 明确只挡「有攻击者」的伤害。两套规则不一致：
+   觉醒玩家可以拿能量硬吃岩浆/摔落，却不能用格挡挡环境伤害。要定一个统一口径。
+
+### 11.3 PR 与层级新增的兼容面
+
+| 面 | 影响 | 处理 |
+|---|---|---|
+| 数据结构 | `AbilityState` / `ProfileState` 加 PR 字段、`AbilityType` 加 `tier` | 全部用 `optionalFieldOf` 给默认值，旧存档/旧数据包照常加载 |
+| 玩家输出 | PR 若只挂在 `SkillCaster`，其他模组的武器/法术伤害**不会**随 PR 成长 | 这是边界，不是 bug；要做「全来源成长」就得全局改玩家输出，会与别家数值打架（不建议） |
+| 玩家承伤 | `GradeDefense` 是全局入口，PR 化后连**其他模组的伤害**也会一起被减 | 建议加「参与范围」策略，默认只对战斗伤害；并提供数据包可豁免的 tag |
+| 层级 | 其他模组伤害没有层级 | 外来伤害默认 `T0`，即 `ΔT=0`，只吃普通减伤、不触发穿透 |
+| 标签 | 现在只认 `bypasses_invulnerability` 与本模组 `pierces_grade_defense`；别家的 `bypasses_armor` / `bypasses_enchantments` 不被识别 | 需要决定是否尊重（建议做成可配置，默认尊重「无视无敌」、谨慎对待「无视护甲」） |
+| 事件顺序 | 别家若在后续的 `ALLOW_DAMAGE`/结算阶段取消或改写伤害，我们已经改过数值/扣过能量 | 与 §11.2 一起解决（只在真正结算时扣能） |
+| 层叠上限 | 我们的减伤再叠原版护甲/附魔/别家减伤，可能接近 100% | 我们这一层自己设总封顶；不加跨模组总封顶（做不到可靠） |
+
+### 11.4 建议的兼容层接口
+
+一个 `DamagePolicy` 单入口，把「是否参与 / 按什么比例 / 什么时候扣能」拆开：
+
+- 数据包豁免表：`data/dushiyineng/tags/damage_type/grade_defense_exempt.json`
+  —— 整合包作者可以把别家的某个伤害类型排除在评定防御之外，不需要改代码；
+- 配置项 `gradeDefenseScope = all | combat | own`（默认建议 `combat`：
+  有攻击者的伤害才吃评定减伤 + 护盾；环境伤害走原版）；
+- 配置项 `respectForeignBypass`（默认 `true`：尊重别家的 `bypasses_armor` 等标签）；
+- 外来伤害无层级 → `T0`；本模组技能由技能表/异能表携带层级；
+- 只有确认伤害真的会结算时才扣能量与触发护盾。
+
+### 11.5 要加的验收
+
+- 10 tick 内连续打两下（无 `bypasses_cooldown`）：**第二下不扣能**；
+- 火焰抗性 / 已死亡 / 原版盾牌挡下的伤害：**不扣能**；
+- 环境伤害（`source.getEntity() == null`）按选定口径：`combat` 下不减；
+- 换一个自定义伤害类型（比如别家的 `bypasses_armor`）：按 `respectForeignBypass` 生效；
+- 敌我同 PR 对打：PvP 与 PvE 的 TTK 偏差 ≤20%（同 §6）。
+
+## 12. 不要做的
 
 - **不要把 grade 继续当数值阶梯**（6 档永远只能出 6 个数值；60 档只是把平的变成长条）。
 - **不要给 T2 无限穿透且无代价**（一方通行的强是「别人打不动他」，不是「他无敌」）。
