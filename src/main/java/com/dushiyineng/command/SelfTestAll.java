@@ -94,18 +94,22 @@ public final class SelfTestAll {
 			Item.async("time", "dsh selftest time", List.of("time"), 200, true));
 
 	private static final class Run {
-		private final CommandSourceStack source;
+		private CommandSourceStack source;
 		/** 只跑同步项：用于提交前快速回归，不生成实体、不等 tick。 */
 		private final boolean quick;
+		private final ServerLevel level;
+		private final BlockPos spawn;
 		private final Map<String, Boolean> results = new LinkedHashMap<>();
 		private final List<String> skipped = new ArrayList<>();
 		private int cursor;
 		private Item current;
 		private long deadline;
 
-		private Run(CommandSourceStack source, boolean quick) {
+		private Run(CommandSourceStack source, boolean quick, ServerLevel level, BlockPos spawn) {
 			this.source = source;
 			this.quick = quick;
+			this.level = level;
+			this.spawn = spawn;
 		}
 	}
 
@@ -144,7 +148,7 @@ public final class SelfTestAll {
 				.withPosition(new Vec3(base.getX() + 0.5D, surface, base.getZ() + 0.5D));
 
 		SelfTestResults.clear();
-		Run run = new Run(source, quick);
+		Run run = new Run(source, quick, level, level.getSharedSpawnPos());
 		RUN = run;
 		Dushiyineng.LOGGER.info("[selftest-all] 测试场地=({}, {}, {})", base.getX(), surface, base.getZ());
 
@@ -197,6 +201,9 @@ public final class SelfTestAll {
 				run.skipped.add(item.label());
 				continue;
 			}
+			// 每条自测单独选一次场地：破坏型技能（heavy/world）会在地上留坑，
+			// 下一个测试如果还用同一块地，靶子就会站到坑里，命中判定随之失败。
+			run.source = reposition(run.level, run.spawn, run.source);
 			int started = dispatch(run.source, item.command());
 			if (started <= 0) {
 				Dushiyineng.LOGGER.warn("[selftest-all] {} 启动失败（命令返回 {}）", item.label(), started);
@@ -219,6 +226,14 @@ public final class SelfTestAll {
 			Dushiyineng.LOGGER.warn("[selftest-all] 执行 {} 失败", command, error);
 			return 0;
 		}
+	}
+
+	/** 把命令位置挪到当前可用的平整空地。 */
+	private static CommandSourceStack reposition(ServerLevel level, BlockPos spawn, CommandSourceStack source) {
+		BlockPos arena = findArena(level, spawn);
+		int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+				arena.getX(), arena.getZ());
+		return source.withPosition(new Vec3(arena.getX() + 0.5D, surface, arena.getZ() + 0.5D));
 	}
 
 	/**

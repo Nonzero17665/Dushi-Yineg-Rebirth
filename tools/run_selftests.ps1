@@ -1,4 +1,4 @@
-# One-shot regression: boot runServer, run `/dsh selftest all`, parse the PASS/FAIL table, exit with the failure count.
+﻿# One-shot regression: boot runServer, run `/dsh selftest all`, parse the PASS/FAIL table, exit with the failure count.
 #
 # Why a script: `selftest all` has 20+ items and half of them wait on ticks. Doing that by hand
 # every commit is not reproducible. This collapses it into one command and one exit code.
@@ -63,6 +63,31 @@ $process = [System.Diagnostics.Process]::Start($psi)
 $stdout = $process.StandardOutput.ReadToEndAsync()
 $stderr = $process.StandardError.ReadToEndAsync()
 
+# The server keeps writing this file; reads can hit a half-written line. Retry a few times.
+function Read-LogTail {
+	param([string]$Path, [int]$Tail = 60)
+	for ($attempt = 0; $attempt -lt 8; $attempt++) {
+		try {
+			return Get-Content $Path -Tail $Tail -Encoding Default -ErrorAction Stop
+		} catch {
+			Start-Sleep -Milliseconds 120
+		}
+	}
+	return @()
+}
+
+function Find-Summary {
+	param([string]$Path)
+	for ($attempt = 0; $attempt -lt 8; $attempt++) {
+		try {
+			return Select-String -Path $Path -Pattern '\[selftest-all\].*PASS=(\d+) FAIL=(\d+) SKIP=(\d+)' -ErrorAction Stop |
+				Select-Object -Last 1
+		} catch {
+			Start-Sleep -Milliseconds 120
+		}
+	}
+	return $null
+}
 function Stop-RunServer {
 	param($proc)
 	try {
@@ -81,7 +106,7 @@ while ((Get-Date) -lt $deadline) {
 	if (Test-Path $log) {
 		$info = Get-Item $log
 		if ($info.LastWriteTime -ge $start.AddSeconds(-2)) {
-			$tail = Get-Content $log -Tail 60 -Encoding Default
+			$tail = Read-LogTail -Path $log
 			if (($tail -join "`n") -match 'Done \(\d') { $ready = $true; break }
 		}
 	}
@@ -105,8 +130,7 @@ $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
 while ((Get-Date) -lt $deadline) {
 	Start-Sleep -Milliseconds 500
 	if (Test-Path $log) {
-		$match = Select-String -Path $log -Pattern '\[selftest-all\].*PASS=(\d+) FAIL=(\d+) SKIP=(\d+)' |
-			Select-Object -Last 1
+		$match = Find-Summary -Path $log
 		if ($match) {
 			$summary = $match.Matches[0]
 			break

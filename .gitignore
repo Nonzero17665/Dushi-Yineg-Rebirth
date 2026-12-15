@@ -33,6 +33,18 @@ bin/
 
 run/
 
+# Python 工具产物（编译缓存不该进仓库）
+__pycache__/
+*.pyc
+
+# 工具留下的临时产物（tools/geargen.py 用 gear-art- 前缀建临时目录）
+gear-art-*/
+
+# 外部工具的工作区状态，不属于工程内容
+.workbuddy/
+.zcode/
+.screenshots/
+
 # java
 
 hs_err_*.log
