@@ -47,6 +47,8 @@ public final class CityService {
 			new Anchor("street_vendor", new Vec3(-189.5, 65.0, 438.5), false, 180.0F),
 			// 中央广场
 			new Anchor("bureau_guard", new Vec3(0.5, 65.0, 20.5), false, 180.0F),
+			// 中央广场东侧：能力测定员
+			new Anchor("assessment_officer", new Vec3(8.5, 65.0, 20.5), false, 180.0F),
 			// 医院
 			new Anchor("hospital_doctor", new Vec3(322.5, 65.0, -585.5), false, 180.0F),
 			// 图书馆
@@ -74,6 +76,7 @@ public final class CityService {
 
 	public static void init() {
 		ServerTickEvents.END_SERVER_TICK.register(CityService::tickServer);
+		ZoneAccessService.init();
 		OldTownEventService.init();
 	}
 

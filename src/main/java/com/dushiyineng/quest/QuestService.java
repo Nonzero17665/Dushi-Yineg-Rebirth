@@ -411,6 +411,15 @@ public final class QuestService {
 		if (prerequisites.levelZero() && !com.dushiyineng.core.AssessmentService.isLevelZero(player)) {
 			return false;
 		}
+		// 登记等级门槛：这是"社会准不准你接"，和上面 minGrade（你实际多强）是两条独立的线。
+		// 没测过（-2）的人在任何门槛面前都算不达标 —— 先去做测定。
+		if (prerequisites.hasAssessedFloor()) {
+			int assessed = ability == null
+					? com.dushiyineng.core.AbilityState.UNASSESSED : ability.assessedGrade();
+			if (assessed < prerequisites.minAssessed()) {
+				return false;
+			}
+		}
 		return true;
 	}
 

@@ -1,0 +1,19 @@
+{
+	"kind": "side",
+	"category": "investigation",
+	"title": "B 区侦察",
+	"description": "旧城区封锁线以内出现空间裂缝。只有 B 级登记的能被放行——进去看一眼，别打。",
+	"objectives": [
+		{ "type": "coords", "target": "576,64,832", "radius": 96, "amount": 1 }
+	],
+	"rewards": [
+		{ "type": "attribute_points", "amount": 2 },
+		{ "type": "grade_progress", "amount": 80 },
+		{ "type": "reputation", "value": "bureau", "amount": 5 }
+	],
+	"giver": "bureau",
+	"prerequisites": {
+		"min_assessed": 3
+	},
+	"version": 1
+}

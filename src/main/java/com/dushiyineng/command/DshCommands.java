@@ -260,6 +260,7 @@ public final class DshCommands {
 									.then(Commands.argument("value", IntegerArgumentType.integer(0, 100))
 											.executes(DshCommands::wantedSet)))
 							.then(Commands.literal("pardon").executes(DshCommands::wantedPardon)))
+					.then(Commands.literal("zone").executes(DshCommands::zoneQuery))
 					.then(npcCommand())
 					.then(enemyCommand())
 					.then(cityCommand())
@@ -309,6 +310,7 @@ public final class DshCommands {
 						.then(Commands.literal("time").executes(DshCommands::timeTest))
 						.then(Commands.literal("assess").executes(DshCommands::assessTest))
 						.then(Commands.literal("wanted").executes(DshCommands::wantedTest))
+						.then(Commands.literal("zone").executes(DshCommands::zoneTest))
 						.then(Commands.argument("distance", DoubleArgumentType.doubleArg(1.0, 24.0))
 								.executes(ctx -> selftest(ctx, DoubleArgumentType.getDouble(ctx, "distance"), false))
 								.then(Commands.literal("chain")
@@ -2271,5 +2273,55 @@ public final class DshCommands {
 
 		state.clear();
 		return thresholds && capped && decays ? 1 : 0;
+	}
+
+	// ------------------------------------------------------------------
+	// 管制区
+	// ------------------------------------------------------------------
+
+	private static int zoneQuery(CommandContext<CommandSourceStack> ctx) {
+		ServerPlayer player;
+		try {
+			player = ctx.getSource().getPlayerOrException();
+		} catch (Exception exception) {
+			ctx.getSource().sendFailure(Component.literal("该命令需要以玩家身份执行"));
+			return 0;
+		}
+		int assessed = player.getAttachedOrCreate(DshAttachments.ABILITY).assessedGrade();
+		String grade = assessed == AbilityState.UNASSESSED ? "未测定"
+				: assessed == AbilityState.LEVEL_ZERO ? "Level 0（无能力者）"
+				: AssessmentService.label(assessed);
+		var zone = com.dushiyineng.city.CityZoneTable.get().zoneAt(player.getX(), player.getY(), player.getZ());
+		var blocked = com.dushiyineng.city.ZoneAccessService.blocking(player);
+		StringBuilder builder = new StringBuilder();
+		builder.append("你的登记等级：").append(grade).append('\n');
+		builder.append("当前所在管制区：").append(zone == null ? "无" : zone.name()).append('\n');
+		if (blocked != null) {
+			builder.append("状态：被拦下 —— ").append(blocked.notice()).append('\n');
+		} else if (zone != null) {
+			builder.append("状态：可通行（或你是 OP）\n");
+		}
+		builder.append("全城管制区 ").append(com.dushiyineng.city.CityZoneTable.get().zones().size()).append(" 个");
+		for (var entry : com.dushiyineng.city.CityZoneTable.get().zones()) {
+			builder.append("\n · ").append(entry.name()).append("（需要 ")
+					.append(AssessmentService.label(entry.minAssessed())).append("）");
+		}
+		ctx.getSource().sendSuccess(() -> Component.literal(builder.toString()), false);
+		return 1;
+	}
+
+	/** 自测：区表非空、旧城区中心确实落在某个区里、城市原点不在任何区里。 */
+	private static int zoneTest(CommandContext<CommandSourceStack> ctx) {
+		var zones = com.dushiyineng.city.CityZoneTable.get();
+		boolean hasZones = !zones.zones().isEmpty();
+		var oldTown = zones.zoneAt(576.0, 64.0, 832.0);
+		boolean oldTownCovered = oldTown != null && oldTown.minAssessed() >= 3;
+		boolean spawnFree = zones.zoneAt(0.5, 64.0, 20.5) == null;
+		Dushiyineng.LOGGER.info("[zone-test] 区数={} 旧城区={} 原点无人管={}",
+				zones.zones().size(), oldTownCovered, spawnFree);
+		ctx.getSource().sendSuccess(() -> Component.literal(String.format(
+				"[zone-test] 区数=%d 旧城区被抓到=%s 出生点不被拦=%s",
+				zones.zones().size(), oldTownCovered, spawnFree)), false);
+		return hasZones && oldTownCovered && spawnFree ? 1 : 0;
 	}
 }

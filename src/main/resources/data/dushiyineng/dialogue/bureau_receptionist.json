@@ -19,6 +19,28 @@
 					"next": "assess_first"
 				},
 				{
+					"text": "B 区的活我接得住。",
+					"conditions": [
+						{ "type": "assessed_min", "grade": 3 }
+					],
+					"next": "b_work"
+				},
+				{
+					"text": "A 区那边还要人吗？",
+					"conditions": [
+						{ "type": "assessed_min", "grade": 4 }
+					],
+					"next": "a_work"
+				},
+				{
+					"text": "有什么我能做的？",
+					"conditions": [
+						{ "type": "assessed", "value": true },
+						{ "type": "assessed_max", "grade": 2 }
+					],
+					"next": "low_work"
+				},
+				{
 					"text": "我想重新测定一次。",
 					"conditions": [
 						{ "type": "assessed", "value": true }
@@ -97,6 +119,24 @@
 			"text": "档案是公开的。你自己报一遍等级，我核对一下——说谎没用，机器不认人情。",
 			"options": [
 				{ "text": "行。", "next": "root" }
+			]
+		},
+		"b_work": {
+			"text": "B 区封锁线那边……你有 B 级登记，放你过去。委托板上有「B 区侦察」，看一眼就够，别贪。",
+			"options": [
+				{ "text": "知道了。", "next": "root" }
+			]
+		},
+		"a_work": {
+			"text": "A 级？……旧城区深处那些东西，巡逻队已经清不动了。委托板上有「A 区清剿」，接下它的人得自己走出来。",
+			"options": [
+				{ "text": "我去。", "next": "root" }
+			]
+		},
+		"low_work": {
+			"text": "你现在的登记等级，能接的是街区和零点那边的活。深的地方别去——封锁线不放人，谁也帮不了你。先把手上能做的做完。",
+			"options": [
+				{ "text": "明白。", "next": "root" }
 			]
 		},
 		"level_zero_notice": {

@@ -1,0 +1,31 @@
+{
+	"name": "测定员",
+	"role": "quest_giver",
+	"faction": "bureau",
+	"skin": {
+		"texture": "dushiyineng:textures/npc/bureau_receptionist.png",
+		"slim": false
+	},
+	"protected": true,
+	"movement": "stationary",
+	"dialogue": "assessment_officer",
+	"quest_tags": [
+		"bureau"
+	],
+	"auto_quests": false,
+	"stats": {
+		"health": 40,
+		"armor": 2,
+		"damage": 2,
+		"speed": 0.25,
+		"follow_range": 12
+	},
+	"name_visible": true,
+	"factions": {
+		"primary": "bureau",
+		"members": [
+			"bureau",
+			"civilian"
+		]
+	}
+}

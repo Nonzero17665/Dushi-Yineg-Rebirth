@@ -11,5 +11,8 @@
 	],
 	"giver": "bureau",
 	"turn_in": "bureau",
+	"prerequisites": {
+		"min_assessed": 1
+	},
 	"version": 1
 }

@@ -10,5 +10,8 @@
 		{ "type": "grade_progress", "amount": 50 }
 	],
 	"giver": "bureau",
+	"prerequisites": {
+		"min_assessed": 0
+	},
 	"version": 1
 }

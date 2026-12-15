@@ -415,6 +415,15 @@ public final class DialogueService {
 			case "wanted_value" -> {
 				return player.getAttachedOrCreate(DshAttachments.WANTED).value() >= condition.amount();
 			}
+			case "assessed_min" -> {
+				int assessed = player.getAttachedOrCreate(DshAttachments.ABILITY).assessedGrade();
+				// 未测定（-2）与无能力者（-1）都低于任何 E～S 门槛，天然不通过。
+				return assessed >= condition.grade();
+			}
+			case "assessed_max" -> {
+				int assessed = player.getAttachedOrCreate(DshAttachments.ABILITY).assessedGrade();
+				return assessed <= condition.grade();
+			}
 			default -> {
 				return false;
 			}

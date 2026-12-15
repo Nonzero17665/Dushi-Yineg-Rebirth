@@ -90,6 +90,7 @@ public final class Dushiyineng implements ModInitializer {
 		FactionTable.register();
 		FactionService.init();
 		CityLayoutTable.register();
+		com.dushiyineng.city.CityZoneTable.register();
 		TradeTable.register();
 		EnemyTable.register();
 		EnemyService.init();

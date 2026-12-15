@@ -1,0 +1,19 @@
+{
+	"kind": "side",
+	"category": "combat",
+	"title": "A 区清剿",
+	"description": "旧城区深层的异常体已经不是巡逻能处理的级别。A 级登记才放行，进去清掉它们。",
+	"objectives": [
+		{ "type": "kill", "target": "dushiyineng:hostile_npc", "amount": 15 }
+	],
+	"rewards": [
+		{ "type": "attribute_points", "amount": 3 },
+		{ "type": "grade_progress", "amount": 120 },
+		{ "type": "reputation", "value": "bureau", "amount": 10 }
+	],
+	"giver": "bureau",
+	"prerequisites": {
+		"min_assessed": 4
+	},
+	"version": 1
+}

@@ -1,0 +1,77 @@
+{
+	"start": "root",
+	"nodes": {
+		"root": {
+			"text": "这里做能力测定。把手放上去，机器会把你登记在案——等级写在你的档案里，也写在别人的眼里。",
+			"options": [
+				{
+					"text": "开始测定。",
+					"conditions": [
+						{ "type": "assessed", "value": false }
+					],
+					"next": "assess_first"
+				},
+				{
+					"text": "重新测定一次。",
+					"conditions": [
+						{ "type": "assessed", "value": true }
+					],
+					"next": "assess_again"
+				},
+				{
+					"text": "各等级能接什么活？",
+					"next": "tiers"
+				},
+				{
+					"text": "无能力者能做什么？",
+					"conditions": [
+						{ "type": "level_zero", "value": true }
+					],
+					"next": "level_zero_info"
+				},
+				{
+					"text": "没事，走了。",
+					"end": true
+				}
+			]
+		},
+		"assess_first": {
+			"text": "……读数出来了。别急，结果已经记进档案，你在状态面板里能看到。",
+			"actions": [
+				{ "type": "assess" }
+			],
+			"options": [
+				{ "text": "这个等级有什么用？", "next": "meaning" },
+				{ "text": "知道了。", "next": "root" }
+			]
+		},
+		"assess_again": {
+			"text": "又要测。行——机器不吃人情，测出来几级就是几级。",
+			"actions": [
+				{ "type": "assess" }
+			],
+			"options": [
+				{ "text": "这个等级有什么用？", "next": "meaning" },
+				{ "text": "知道了。", "next": "root" }
+			]
+		},
+		"meaning": {
+			"text": "登记等级决定两件事：你能接哪一档的委托，以及那道封锁线放不放你过去。它不会跟着你打多少怪自己涨——想换一档，过一阵子再来测。",
+			"options": [
+				{ "text": "明白了。", "next": "root" }
+			]
+		},
+		"tiers": {
+			"text": "E 级：街区巡逻、零点调查。D 级：街区清剿。B 级：旧城区封锁线放行，能接 B 区侦察。A 级：A 区清剿。S 级：没有限制。没登记的，先测。",
+			"options": [
+				{ "text": "记下了。", "next": "root" }
+			]
+		},
+		"level_zero_info": {
+			"text": "没有异能，不等于没有用。城里的活你接不了太深的，但训练馆收人——去问教官，那条路他们不拦。",
+			"options": [
+				{ "text": "我去看看。", "next": "root" }
+			]
+		}
+	}
+}
