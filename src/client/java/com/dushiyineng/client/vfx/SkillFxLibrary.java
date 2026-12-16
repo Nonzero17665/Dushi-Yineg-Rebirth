@@ -187,6 +187,8 @@ final class SkillFxLibrary {
 			default -> {
 			}
 		}
+		signature(ev, payload.skill(), payload.kind());
+		signatureScreen(ev, payload.skill(), payload.kind());
 		addFamilySprite(ev, payload);
 		impactParticles(level, payload, ev);
 		screenFor(ev, payload);
@@ -340,6 +342,153 @@ final class SkillFxLibrary {
 			SpatialWarpFx.trigger(0.09F + 0.04F * ev.scale(), 4);
 		} else if (path.startsWith("gravity_") || G_EVENT.equals(skill)) {
 			ScreenGradeFx.trigger(0.14F + 0.04F * ev.scale(), 7, 0.36F, 0.12F, 0.68F, 0.78F);
+		}
+	}
+
+	/**
+	 * 每个技能都有的“签名印记”：由技能 id 的稳定 hash 决定符文纹理、辐条数、
+	 * 旋转相位与延迟回声。它不是替代原有的逐技能配方，而是在那之上补一层
+	 * 可复用的个人识别度，避免大量技能只靠同一套家族特效区分。
+	 */
+	private static void signature(Ev ev, ResourceLocation skill, int kind) {
+		if (kind != SkillFxPayload.CAST && kind != SkillFxPayload.STRIKE
+				&& kind != SkillFxPayload.BURST && kind != SkillFxPayload.HIT
+				&& kind != SkillFxPayload.FIELD) {
+			return;
+		}
+		int hash = skill.getPath().hashCode();
+		int variant = Math.floorMod(hash, 4);
+		int spokes = 4 + Math.floorMod(hash >>> 7, 8);
+		float phase = Math.floorMod(hash >>> 3, 6283) / 1000.0F;
+		float scale = ev.scale();
+		float power = Mth.clamp(0.45F + ev.power() * 0.045F, 0.50F, 1.70F);
+		boolean ground = kind == SkillFxPayload.CAST || kind == SkillFxPayload.BURST
+				|| kind == SkillFxPayload.FIELD;
+		Vec3 center;
+		float radius;
+		int life;
+		if (kind == SkillFxPayload.CAST) {
+			center = ev.at();
+			radius = (1.10F + spokes * 0.055F) * scale;
+			life = Math.max(7, ev.windup() + 3);
+		} else if (kind == SkillFxPayload.STRIKE) {
+			center = ev.chest().add(ev.dir().scale(1.35 * scale));
+			radius = (0.75F + spokes * 0.035F) * scale;
+			life = 5;
+		} else if (kind == SkillFxPayload.BURST) {
+			center = ev.at();
+			radius = (1.55F + spokes * 0.075F) * scale;
+			life = 9;
+		} else if (kind == SkillFxPayload.FIELD) {
+			center = ev.at();
+			radius = (2.0F + spokes * 0.075F) * scale;
+			life = 12;
+		} else {
+			center = ev.at().add(ev.dir().scale(0.08));
+			radius = (0.62F + spokes * 0.035F) * scale;
+			life = 6;
+		}
+		ResourceLocation sigil = switch (variant) {
+			case 0 -> VfxTextures.SIGIL_A;
+			case 1 -> VfxTextures.SIGIL_B;
+			case 2 -> VfxTextures.SIGIL_C;
+			default -> VfxTextures.SIGIL_D;
+		};
+		Vec3 seal = ground ? ev.ground(center).add(0.0, 0.035, 0.0) : center;
+		QuadFx mark = new QuadFx(sigil, true, seal.x, seal.y, seal.z, life)
+				.size(radius * 0.22F, radius, 4)
+				.roll(phase, phase + (variant % 2 == 0 ? 0.55F : -0.55F))
+				.color(ev.core(), ev.accent())
+				.alpha(0.0F, Mth.clamp(0.34F + 0.07F * power, 0.34F, 0.58F));
+		if (ground) {
+			mark.ground();
+		}
+		SkillFxEngine.add(mark);
+
+		// 完整同心光环：每个技能用不同的环数/半径/旋向区分。
+		// 不用分段扇扫——扇扫会在某一侧留下缺口，视觉上就像“左边的波比右边大”。
+		int halos = 1 + Math.floorMod(hash >>> 11, 2);
+		for (int i = 0; i < halos; i++) {
+			RingFx.Builder halo = ring(center, ground ? UP : ev.dir())
+					.life(life - i).radius(radius * (0.70F + i * 0.16F), radius * (1.04F + i * 0.10F))
+					.thickness((0.055F - i * 0.012F) * scale, 0.012F * scale)
+					.alpha(0.0F, 0.30F + 0.08F * power - i * 0.06F)
+					.color(i == 0 ? ev.core() : ev.accent())
+					.turbulence(0.0F).spin((i % 2 == 0 ? 0.55F : -0.45F));
+			if (!ground) {
+				halo.facingCamera();
+			}
+			SkillFxEngine.add(halo.build());
+		}
+
+		// 放射辐条：把签名从“圆环”变成每把武器/技能不同的星形。
+		for (int i = 0; i < spokes; i++) {
+			double angle = phase + Mth.TWO_PI * i / spokes;
+			Vec3 outward = ground
+					? new Vec3(Math.cos(angle), 0.0, Math.sin(angle))
+					: ev.right().scale(Math.cos(angle)).add(ev.up().scale(Math.sin(angle)));
+			Vec3 from = center.add(outward.scale(radius * 0.24));
+			Vec3 to = center.add(outward.scale(radius * (0.72 + 0.20 * Math.sin(phase + i))));
+			streak(VfxTextures.STREAK, from, to, 0.006F, 0.026F,
+					ev.accent(), ev.core(), 0.45F + 0.06F * power, 3, outward.scale(0.015));
+		}
+
+		// 两 tick 后的回声：主印记先立住，第二层晚到，时间轴不是“一帧全出”。
+		final Vec3 echoCenter = center;
+		final Vec3 echoSeal = seal;
+		final ResourceLocation echoSigil = sigil;
+		final float echoRadius = radius;
+		final int echoLife = Math.max(4, life - 2);
+		SkillFxEngine.add(new ScheduledFx(center.x, center.y, center.z, 2, () -> {
+			QuadFx echo = new QuadFx(echoSigil, true, echoSeal.x, echoSeal.y + 0.005, echoSeal.z, echoLife)
+					.size(echoRadius * 0.12F, echoRadius * 0.72F, 3)
+					.roll(phase + 0.5F, phase - 0.3F)
+					.color(ev.accent(), ev.core())
+					.alpha(0.0F, 0.22F);
+			if (ground) {
+				echo.ground();
+			}
+			return echo;
+		}));
+	}
+
+	private static void signatureScreen(Ev ev, ResourceLocation skill, int kind) {
+		if (!near(ev) || !DshClientConfig.screenShake()) {
+			return;
+		}
+		if (kind != SkillFxPayload.CAST && kind != SkillFxPayload.STRIKE
+				&& kind != SkillFxPayload.BURST && kind != SkillFxPayload.FIELD) {
+			return;
+		}
+		String path = skill.getPath();
+		float amount = 0.025F + 0.018F * ev.scale()
+				+ (kind == SkillFxPayload.BURST ? 0.02F : 0.0F);
+		if (ev.electric()) {
+			ScreenGlitchFx.trigger(amount, 3);
+		} else if (path.startsWith("space_") || "blink_swap".equals(path)
+				|| "spatial_domain".equals(path)) {
+			SpatialWarpFx.trigger(amount, 3);
+			ScreenGradeFx.trigger(amount * 0.45F, 4, 0.15F, 0.55F, 0.95F, 0.45F);
+		} else if (path.startsWith("gale_") || path.startsWith("speedster_")) {
+			SpatialWarpFx.trigger(amount * 0.85F, 3);
+		} else if (path.startsWith("gravity_") || "anti_gravity".equals(path)
+				|| "event_horizon".equals(path)) {
+			float[] a = ev.accent();
+			ScreenGradeFx.trigger(amount * 0.75F, 5, a[0], a[1], a[2], 0.42F);
+		} else if (path.startsWith("shadow_") || "night_cloak".equals(path)
+				|| "umbra_bolt".equals(path)) {
+			float[] a = ev.accent();
+			ScreenGradeFx.trigger(amount * 0.65F, 5, a[0], a[1], a[2], 0.46F);
+		} else if (path.startsWith("sonic_") || "resonance_burst".equals(path)
+				|| "resonance_mark".equals(path) || "echo_step".equals(path)) {
+			ScreenBloomFx.trigger(amount * 0.70F, 4);
+			ScreenGlitchFx.trigger(amount * 0.45F, 2);
+		} else if (kind == SkillFxPayload.BURST || kind == SkillFxPayload.FIELD) {
+			ScreenImpactFx.trigger(amount, 3);
+			CameraShake.add(ev.at(), 0.13F + 0.04F * ev.scale(), kind == SkillFxPayload.FIELD ? 8 : 6);
+		}
+		if (kind == SkillFxPayload.BURST || kind == SkillFxPayload.FIELD) {
+			ScreenBloomFx.trigger(amount * 0.55F, 4);
 		}
 	}
 
@@ -1475,13 +1624,13 @@ final class SkillFxLibrary {
 		flash(at, 0.6F * scale, (1.9F + 0.35F * heat) * scale, 2, ev.core(), 1.0F);
 		SkillFxEngine.add(ring(at, dir).life(6).radius(0.25F * scale, 1.9F * scale)
 				.thickness((0.24F + 0.06F * heat) * scale, 0.06F).alpha(0.95F, 0.0F).color(ev.accent())
-				.turbulence(0.5F).spin(0.3F)
+				.turbulence(0.16F).spin(0.3F)
 				.motion(dir.x * 0.12, dir.y * 0.12, dir.z * 0.12).build());
 		SkillFxEngine.add(ring(at, dir).life(10).radius(0.15F * scale, 1.25F * scale)
 				.thickness(0.5F * scale, 0.25F).alpha(0.30F, 0.0F).color(ev.dust()).turbulence(0.8F).build());
 		// 面向镜头的一圈：这是"打中了"最直白的那一笔，任何角度都得是正圆
 		SkillFxEngine.add(ring(at, dir).facingCamera().life(6).radius(0.20F * scale, 1.55F * scale)
-				.thickness(0.26F * scale, 0.07F).alpha(0.95F, 0.0F).color(ev.core()).turbulence(0.35F).build());
+				.thickness(0.26F * scale, 0.07F).alpha(0.95F, 0.0F).color(ev.core()).turbulence(0.10F).build());
 
 		// 放射状的速度线：贴着冲击面往外炸
 		int spokes = Math.max(1, Math.round(7 * density()));

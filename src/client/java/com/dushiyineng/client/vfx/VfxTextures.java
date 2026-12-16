@@ -38,6 +38,11 @@ final class VfxTextures {
 	static final ResourceLocation SPEED_SHEET = id("textures/vfx/speed_sheet.png");
 	/** 共振：被声压压扁的同心环。 */
 	static final ResourceLocation SONIC_SHEET = id("textures/vfx/sonic_sheet.png");
+	/** 每把技能的个人符文/印记；运行时按技能 hash 选一种并染色。 */
+	static final ResourceLocation SIGIL_A = id("textures/vfx/sigil_a.png");
+	static final ResourceLocation SIGIL_B = id("textures/vfx/sigil_b.png");
+	static final ResourceLocation SIGIL_C = id("textures/vfx/sigil_c.png");
+	static final ResourceLocation SIGIL_D = id("textures/vfx/sigil_d.png");
 
 	private VfxTextures() {
 	}
