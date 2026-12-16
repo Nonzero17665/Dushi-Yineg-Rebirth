@@ -56,6 +56,13 @@ public class DshScreen extends Screen {
 		super(Component.literal("档案"));
 	}
 
+	/** 开发/验收入口：直接落在某一页（0 状态，2 技能）。 */
+	public DshScreen(int initialPage) {
+		this();
+		this.index = Math.max(0, Math.min(5, initialPage));
+		this.switchedAt = Util.getMillis() - (long) SWITCH_MS;
+	}
+
 	@Override
 	protected void init() {
 		float base = Math.min(this.width / (float) UI_W, this.height / (float) UI_H);
@@ -80,7 +87,7 @@ public class DshScreen extends Screen {
 		int uiMouseX = toUiX(mouseX);
 		int uiMouseY = toUiY(mouseY);
 
-		graphics.fill(0, 0, UI_W, UI_H, Palette.INK);
+		Chrome.backdrop(graphics, UI_W, UI_H);
 		drawHeader(graphics, uiMouseX, uiMouseY);
 		drawColumns(graphics, uiMouseX, uiMouseY);
 		drawFooter(graphics);
@@ -90,9 +97,10 @@ public class DshScreen extends Screen {
 
 	private void drawHeader(GuiGraphics graphics, int mouseX, int mouseY) {
 		Txt.bold(graphics, "档案", 8, 7, Palette.PAPER);
-		Txt.draw(graphics, "ANOMALY", 8 + Txt.width("档案") + 5, 9, Palette.DIM);
+		Txt.draw(graphics, "// ANOMALY ARCHIVE", 8 + Txt.width("档案") + 6, 9, Palette.CYAN);
+		Txt.draw(graphics, "CITY SECURITY NETWORK · LIVE", UI_W - 180, 9, Palette.DIM);
 
-		Chrome.rule(graphics, 4, 21, UI_W - 8, 0xFF17171F);
+		Chrome.rule(graphics, 4, 21, UI_W - 8, Palette.LINE);
 		Chrome.rule(graphics, 4, 21, 58, Palette.BLOOD);
 
 		for (int i = 0; i < this.pages.size(); i++) {
@@ -123,7 +131,7 @@ public class DshScreen extends Screen {
 
 			int x = COLUMNS[i][0];
 			int w = COLUMNS[i][1];
-			Chrome.panel(graphics, x, PAGE_Y, w, PAGE_H, 0xFF2A2A36, Palette.PANEL);
+			Chrome.panel(graphics, x, PAGE_Y, w, PAGE_H, Palette.LINE, Palette.PANEL);
 			Chrome.corner(graphics, x, PAGE_Y, Palette.BLOOD);
 			Txt.draw(graphics, page.columnTitle(i), x + 9, PAGE_Y + 7, Palette.GRAY);
 
@@ -135,14 +143,17 @@ public class DshScreen extends Screen {
 	}
 
 	private void drawFooter(GuiGraphics graphics) {
-		Chrome.rule(graphics, 4, 250, UI_W - 8, 0xFF17171F);
+		Chrome.rule(graphics, 4, 250, UI_W - 8, Palette.LINE);
 		graphics.fill(5, 253, 8, 256, Palette.CYAN);
-		Txt.draw(graphics, this.pages.get(this.index).hint(), 12, 252, 0xFF98938A);
+		Txt.draw(graphics, this.pages.get(this.index).hint(), 12, 252, Palette.GRAY);
 		Txt.draw(graphics, "实时", UI_W - 24, 252, Palette.DIM);
 	}
 
 	@Override
 	public boolean mouseClicked(double mouseX, double mouseY, int button) {
+		// 页切换动画期间列在横向滑动；先把列落位，再做命中测试，
+		// 否则鼠标看到的是滑动后的位置，点击却按最终位置判定，表现为“点偏了”。
+		this.switchedAt = Util.getMillis() - (long) SWITCH_MS;
 		double uiX = (mouseX - this.originX) / this.uiScale;
 		double uiY = (mouseY - this.originY) / this.uiScale;
 

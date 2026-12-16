@@ -16,6 +16,7 @@ import com.dushiyineng.command.DshCommands;
 import com.dushiyineng.core.AbilityTable;
 import com.dushiyineng.core.AwakeningService;
 import com.dushiyineng.core.DshAttachments;
+import com.dushiyineng.core.DevelopmentService;
 import com.dushiyineng.core.DshParticles;
 import com.dushiyineng.core.DshSounds;
 import com.dushiyineng.gear.DshGear;
@@ -159,6 +160,27 @@ public final class Dushiyineng implements ModInitializer {
 			server.execute(() -> {
 				LoadoutService.select(player, payload.slot());
 				LoadoutService.sync(player);
+			});
+		});
+
+		ServerPlayNetworking.registerGlobalReceiver(DshNetworking.DevelopmentActionPayload.TYPE, (payload, context) -> {
+			ServerPlayer player = context.player();
+			MinecraftServer server = player.getServer();
+			if (server == null) {
+				return;
+			}
+			server.execute(() -> {
+				if (payload.action() == 0) {
+					DevelopmentService.learn(player, payload.nodeId());
+					LoadoutService.sync(player);
+					DevelopmentService.sync(player);
+				} else if (payload.action() == 1) {
+					DevelopmentService.respec(player);
+					LoadoutService.sync(player);
+					DevelopmentService.sync(player);
+				} else if (payload.action() == 2) {
+					DevelopmentService.sync(player);
+				}
 			});
 		});
 
@@ -350,6 +372,7 @@ public final class Dushiyineng implements ModInitializer {
 					SkillCaster.clearStaleState(handler.getPlayer());
 					LoadoutService.sync(handler.getPlayer());
 					AwakeningService.onJoin(handler.getPlayer());
+					DevelopmentService.onJoin(handler.getPlayer());
 					ProfileService.onJoin(handler.getPlayer());
 					com.dushiyineng.quest.QuestService.sync(handler.getPlayer());
 					FactionService.sync(handler.getPlayer());

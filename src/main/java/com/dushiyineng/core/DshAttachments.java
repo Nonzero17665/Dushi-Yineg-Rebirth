@@ -67,6 +67,14 @@ public final class DshAttachments {
 					.initializer(AbilityState::new)
 					.copyOnDeath());
 
+	/** 能力开发：开发点、已点亮的技能树节点。 */
+	public static final AttachmentType<DevelopmentState> DEVELOPMENT = AttachmentRegistry.create(
+			ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "development"),
+			builder -> builder
+					.persistent(DevelopmentState.CODEC)
+					.initializer(DevelopmentState::new)
+					.copyOnDeath());
+
 	/** 社会通缉值：在城区公开用异能的累积后果，会自然衰减。 */
 	public static final AttachmentType<WantedState> WANTED = AttachmentRegistry.create(
 			ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "wanted"),

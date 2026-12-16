@@ -102,9 +102,20 @@ public class SkillWheelScreen extends Screen {
 		// 外圈与内圈的细边
 		float edge = Math.max(1.0F, 1.2F * scale);
 		drawSector(graphics, centerX, centerY, outer - edge, outer, 0.0F,
-				(float) (Math.PI * 2.0D), 0x66F3EFE6);
+				(float) (Math.PI * 2.0D), 0x8845E6FF);
 		drawSector(graphics, centerX, centerY, inner, inner + edge, 0.0F,
-				(float) (Math.PI * 2.0D), 0x33F3EFE6);
+				(float) (Math.PI * 2.0D), 0x6645E6FF);
+
+		// 外圈刻度：每 15° 一针，90° 的定位针更长、用品红。
+		for (int i = 0; i < 24; i++) {
+			float angle = (float) Math.toRadians(-90.0F + i * 15.0F);
+			float length = i % 6 == 0 ? 7.0F : 3.0F;
+			drawRadialLine(graphics, centerX, centerY, outer + 2.0F * scale,
+					outer + (2.0F + length) * scale, angle, Math.max(0.5F, 0.7F * scale),
+					i % 6 == 0 ? 0xCCFF3D6E : 0x6645E6FF);
+		}
+		drawSector(graphics, centerX, centerY, inner - 3.0F * scale, inner - 1.5F * scale,
+				0.0F, (float) (Math.PI * 2.0D), 0x3355D7FF);
 
 		// 分隔线：放在每两个槽之间
 		float lineWidth = Math.max(0.7F, 0.9F * scale) * 0.5F;
@@ -117,16 +128,12 @@ public class SkillWheelScreen extends Screen {
 	}
 
 	private void drawIcons(GuiGraphics graphics, int centerX, int centerY, float scale) {
-		float inner = RING_INNER * scale;
-		float outer = RING_OUTER * scale;
-		float radius = (inner + outer) * 0.5F;
-		int boxSize = Math.max(14, Math.round(ICON_BOX * scale));
-		int inset = Math.max(1, Math.round(2.0F * scale));
-		float full = 360.0F / COUNT;
 		for (int i = 0; i < COUNT; i++) {
-			double angle = Math.toRadians(-90.0D + i * full);
-			int bx = Math.round(centerX + (float) Math.cos(angle) * radius - boxSize / 2.0F);
-			int by = Math.round(centerY + (float) Math.sin(angle) * radius - boxSize / 2.0F);
+			IconRect rect = iconRect(i, centerX, centerY, scale);
+			int bx = rect.x;
+			int by = rect.y;
+			int boxSize = rect.size;
+			int inset = rect.inset;
 
 			ResourceLocation id = ClientLoadout.slot(i);
 			boolean filled = id != null;
@@ -134,7 +141,7 @@ public class SkillWheelScreen extends Screen {
 			boolean active = i == ClientLoadout.active();
 
 			int border = selected ? Palette.PAPER
-					: (active ? Palette.BLOOD : (filled ? 0xB3F3EFE6 : 0x403F3F4A));
+					: (active ? Palette.BLOOD : (filled ? Palette.CYAN : Palette.DIM));
 			graphics.fill(bx, by, bx + boxSize, by + boxSize, border);
 			graphics.fill(bx + inset, by + inset, bx + boxSize - inset, by + boxSize - inset,
 					filled ? 0xFF15151C : 0xFF0C0C12);
@@ -159,6 +166,22 @@ public class SkillWheelScreen extends Screen {
 				graphics.fill(bx + boxSize - 4, by + 1, bx + boxSize - 1, by + 4, Palette.BLOOD);
 			}
 		}
+	}
+
+	private record IconRect(int x, int y, int size, int inset) {
+	}
+
+	/** 图标框的唯一几何来源：绘制与命中都用它，避免两套半径/缩放算错。 */
+	private IconRect iconRect(int index, int centerX, int centerY, float scale) {
+		float inner = RING_INNER * scale;
+		float outer = RING_OUTER * scale;
+		float radius = (inner + outer) * 0.5F;
+		int boxSize = Math.max(14, Math.round(ICON_BOX * scale));
+		int inset = Math.max(1, Math.round(2.0F * scale));
+		double angle = Math.toRadians(-90.0D + index * (360.0D / COUNT));
+		int bx = Math.round(centerX + (float) Math.cos(angle) * radius - boxSize / 2.0F);
+		int by = Math.round(centerY + (float) Math.sin(angle) * radius - boxSize / 2.0F);
+		return new IconRect(bx, by, boxSize, inset);
 	}
 
 	private void drawDetails(GuiGraphics graphics, int centerX, int centerY, float scale) {
@@ -319,6 +342,16 @@ public class SkillWheelScreen extends Screen {
 	}
 
 	private void updateHover(double mouseX, double mouseY, float scale) {
+		// 先按真实图标框命中；鼠标落在图标上时必须选中它，
+		// 不能只靠中心角度扇区反推，否则图标边缘会有一圈“点不中”的偏差。
+		for (int i = 0; i < COUNT; i++) {
+			IconRect rect = iconRect(i, this.width / 2, this.height / 2, scale);
+			if (mouseX >= rect.x && mouseX < rect.x + rect.size
+					&& mouseY >= rect.y && mouseY < rect.y + rect.size) {
+				this.hovered = i;
+				return;
+			}
+		}
 		double dx = mouseX - this.width / 2.0D;
 		double dy = mouseY - this.height / 2.0D;
 		double inner = RING_INNER * scale;

@@ -79,6 +79,8 @@ public final class DshNetworking {
 		PayloadTypeRegistry.playS2C().register(NpcSkinPayload.TYPE, NpcSkinPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(ShopOpenPayload.TYPE, ShopOpenPayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(ShopBuyPayload.TYPE, ShopBuyPayload.CODEC);
+		PayloadTypeRegistry.playS2C().register(DevelopmentSyncPayload.TYPE, DevelopmentSyncPayload.CODEC);
+		PayloadTypeRegistry.playC2S().register(DevelopmentActionPayload.TYPE, DevelopmentActionPayload.CODEC);
 	}
 
 	/**
@@ -111,6 +113,11 @@ public final class DshNetworking {
 	/** 服务端 → 客户端：整张委托板快照。 */
 	public static void sendQuestSync(ServerPlayer player, java.util.List<QuestView> quests) {
 		ServerPlayNetworking.send(player, new QuestSyncPayload(quests));
+	}
+
+	/** 服务端 → 客户端：能力开发树快照（JSON，节点少，整包同步）。 */
+	public static void sendDevelopment(ServerPlayer player, String json) {
+		ServerPlayNetworking.send(player, new DevelopmentSyncPayload(json));
 	}
 
 	/** 服务端 → 客户端：接取/放弃/交付的结果提示。 */
@@ -1385,6 +1392,39 @@ public final class DshNetworking {
 					buf.writeBoolean(payload.success());
 				},
 				buf -> new DialogueNoticePayload(buf.readUtf(256), buf.readBoolean()));
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** 服务端 → 客户端：能力开发快照（JSON，由 DevelopmentService 生成）。 */
+	public record DevelopmentSyncPayload(String json) implements CustomPacketPayload {
+		public static final Type<DevelopmentSyncPayload> TYPE =
+				new Type<>(ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "development_sync"));
+
+		public static final StreamCodec<RegistryFriendlyByteBuf, DevelopmentSyncPayload> CODEC = StreamCodec.of(
+				(buf, payload) -> buf.writeUtf(payload.json(), 262144),
+				buf -> new DevelopmentSyncPayload(buf.readUtf(262144)));
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** 客户端 → 服务端：action 0 = 学习节点，1 = 重置，2 = 请求快照。 */
+	public record DevelopmentActionPayload(int action, String nodeId) implements CustomPacketPayload {
+		public static final Type<DevelopmentActionPayload> TYPE =
+				new Type<>(ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "development_action"));
+
+		public static final StreamCodec<RegistryFriendlyByteBuf, DevelopmentActionPayload> CODEC = StreamCodec.of(
+				(buf, payload) -> {
+					buf.writeVarInt(payload.action());
+					buf.writeUtf(payload.nodeId(), 128);
+				},
+				buf -> new DevelopmentActionPayload(buf.readVarInt(), buf.readUtf(128)));
 
 		@Override
 		public Type<? extends CustomPacketPayload> type() {

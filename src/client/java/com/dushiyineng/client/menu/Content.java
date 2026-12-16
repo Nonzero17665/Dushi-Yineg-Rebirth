@@ -20,7 +20,7 @@ public final class Content {
 
 	/** 一行键值，下面带一条细线。 */
 	public static int row(GuiGraphics graphics, int x, int y, int width, String key, String value, int valueColor) {
-		Txt.draw(graphics, key, x, y, 0xFFA8A39A);
+		Txt.draw(graphics, key, x, y, Palette.GRAY);
 		Txt.draw(graphics, value, x + width - Txt.width(value), y, valueColor);
 		Chrome.rule(graphics, x, y + 11, width, Palette.LINE);
 		return y + 14;
@@ -29,7 +29,7 @@ public final class Content {
 	/** 一行键值 + 进度条。 */
 	public static int barRow(GuiGraphics graphics, int x, int y, int width, String key, String value,
 			float ratio, int color) {
-		Txt.draw(graphics, key, x, y, 0xFFA8A39A);
+		Txt.draw(graphics, key, x, y, Palette.GRAY);
 		Txt.draw(graphics, value, x + width - Txt.width(value), y, Palette.PAPER);
 		Chrome.bar(graphics, x, y + 11, width, 4, ratio, color);
 		return y + 19;
@@ -118,24 +118,25 @@ public final class Content {
 	/** 装填槽。空槽只画底；实槽反色并嵌技能图标。 */
 	public static void slot(GuiGraphics graphics, int x, int y, int width, int height,
 			int index, @Nullable ResourceLocation id, String name, String cost, boolean filled) {
-		Chrome.shape(graphics, x, y, width, height, filled ? Palette.PAPER : 0xFF13131A);
+		Chrome.shape(graphics, x, y, width, height, filled ? Palette.CYAN : Palette.LINE);
+		Chrome.shape(graphics, x + 1, y + 1, width - 2, height - 2, filled ? 0xE00B2531 : 0xC8081725);
 		Txt.draw(graphics, String.format("%02d", index + 1), x + 6, y + (height - 8) / 2,
-				filled ? 0x44FFFFFF : Palette.DIM);
+				filled ? Palette.CYAN : Palette.DIM);
 		if (filled && id != null) {
 			// 图标底垫一块暗色，骨白图标才在反色槽里读得出来
 			graphics.fill(x + 17, y + (height - 16) / 2, x + 33, y + (height + 16) / 2, 0xFF15151C);
 			SkillIcons.draw(graphics, id, x + 18, y + (height - 14) / 2, 14, 1.0F);
 		}
 		Txt.draw(graphics, Txt.clip(name, width - 60), x + 38, y + (height - 8) / 2,
-				filled ? Palette.INK : 0xFF4D4D59);
+				filled ? Palette.PAPER : Palette.DIM);
 		if (filled) {
-			Txt.draw(graphics, cost, x + width - 24, y + (height - 8) / 2, 0x66000000);
+			Txt.draw(graphics, cost, x + width - 24, y + (height - 8) / 2, Palette.CYAN);
 		}
 	}
 
 	/** 开关。状态只画，不点击。 */
 	public static void toggle(GuiGraphics graphics, int x, int y, int width, String label, boolean on) {
-		Txt.draw(graphics, label, x, y, 0xFFB8B3A9);
+		Txt.draw(graphics, label, x, y, Palette.GRAY);
 		int sw = 16;
 		int sx = x + width - sw;
 		graphics.fill(sx, y - 1, sx + sw, y + 7, on ? 0xFF2A1015 : 0xFF1C1C25);

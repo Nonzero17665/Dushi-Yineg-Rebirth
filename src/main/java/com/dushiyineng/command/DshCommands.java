@@ -33,6 +33,7 @@ import com.dushiyineng.buffer.BufferService;
 import com.dushiyineng.buffer.BufferTable;
 import com.dushiyineng.core.AwakeningService;
 import com.dushiyineng.core.DshAttachments;
+import com.dushiyineng.core.DevelopmentService;
 import com.dushiyineng.core.DshSounds;
 import com.dushiyineng.core.LoadoutService;
 import com.dushiyineng.core.LoadoutState;
@@ -177,6 +178,16 @@ public final class DshCommands {
 				.then(Commands.literal("grade")
 						.executes(DshCommands::gradeQuery)
 						.then(Commands.literal("up").executes(DshCommands::gradeUp)))
+				.then(Commands.literal("dev")
+						.executes(DshCommands::devInfo)
+						.then(Commands.literal("sync").executes(DshCommands::devSync))
+						.then(Commands.literal("reset").executes(DshCommands::devReset))
+						.then(Commands.literal("grant")
+								.then(Commands.argument("points", IntegerArgumentType.integer(1, 100))
+										.executes(DshCommands::devGrant)))
+						.then(Commands.literal("learn")
+								.then(Commands.argument("node", StringArgumentType.greedyString())
+										.executes(DshCommands::devLearn))))
 				.then(Commands.literal("stats").executes(DshCommands::statsQuery))
 				.then(Commands.literal("stat")
 						.then(Commands.argument("stat", StringArgumentType.word())
@@ -517,6 +528,70 @@ public final class DshCommands {
 		}
 		ctx.getSource().sendSuccess(() -> Component.literal("个人评定提升"), false);
 		return 1;
+	}
+
+	private static int devInfo(CommandContext<CommandSourceStack> ctx) {
+		ServerPlayer player = CommandSupport.playerOrFail(ctx);
+		if (player == null) {
+			return 0;
+		}
+		var state = DevelopmentService.ensureInitialized(player);
+		var source = ctx.getSource();
+		source.sendSuccess(() -> Component.literal(String.format(
+				"开发：DP=%d 已用=%d 已点节点=%d 重置次数=%d",
+				state.dp(), state.spent(), state.learned().size(), state.respecCount())), false);
+		DevelopmentService.sync(player);
+		return 1;
+	}
+
+	private static int devSync(CommandContext<CommandSourceStack> ctx) {
+		ServerPlayer player = CommandSupport.playerOrFail(ctx);
+		if (player != null) {
+			DevelopmentService.sync(player);
+		}
+		return 1;
+	}
+
+	private static int devGrant(CommandContext<CommandSourceStack> ctx) {
+		ServerPlayer player = CommandSupport.playerOrFail(ctx);
+		if (player == null) {
+			return 0;
+		}
+		int points = IntegerArgumentType.getInteger(ctx, "points");
+		DevelopmentService.debugGrantDp(player, points);
+		ctx.getSource().sendSuccess(() -> Component.literal("已发放开发点 " + points), false);
+		return 1;
+	}
+
+	private static int devLearn(CommandContext<CommandSourceStack> ctx) {
+		ServerPlayer player = CommandSupport.playerOrFail(ctx);
+		if (player == null) {
+			return 0;
+		}
+		String node = StringArgumentType.getString(ctx, "node");
+		DevelopmentService.Result result = DevelopmentService.learn(player, node);
+		if (result == DevelopmentService.Result.OK) {
+			ctx.getSource().sendSuccess(() -> Component.literal("已学习节点 " + node), false);
+			LoadoutService.sync(player);
+			return 1;
+		}
+		ctx.getSource().sendFailure(Component.literal("学习失败：" + result));
+		return 0;
+	}
+
+	private static int devReset(CommandContext<CommandSourceStack> ctx) {
+		ServerPlayer player = CommandSupport.playerOrFail(ctx);
+		if (player == null) {
+			return 0;
+		}
+		DevelopmentService.Result result = DevelopmentService.respec(player);
+		if (result == DevelopmentService.Result.OK) {
+			ctx.getSource().sendSuccess(() -> Component.literal("开发已重置，开发点已返还"), false);
+			LoadoutService.sync(player);
+			return 1;
+		}
+		ctx.getSource().sendFailure(Component.literal("重置失败：" + result));
+		return 0;
 	}
 
 	private static int statsQuery(CommandContext<CommandSourceStack> ctx) {

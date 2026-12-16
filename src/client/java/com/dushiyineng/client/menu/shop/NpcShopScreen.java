@@ -97,7 +97,7 @@ public class NpcShopScreen extends Screen {
 	}
 
 	private void drawScreen(GuiGraphics graphics, int mouseX, int mouseY) {
-		Chrome.panel(graphics, 0, 0, UI_W, UI_H, 0xFF31313F, 0xEE0B0B10);
+		Chrome.panel(graphics, 0, 0, UI_W, UI_H, Palette.LINE, 0xEE071522);
 		Chrome.corner(graphics, 0, 0, Palette.BLOOD);
 		Txt.bold(graphics, "交易", 12, 10, Palette.PAPER);
 		Txt.draw(graphics, data.title(), 12 + Txt.width("交易") + 10, 13, Palette.GRAY);

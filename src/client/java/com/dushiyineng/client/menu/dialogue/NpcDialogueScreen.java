@@ -131,7 +131,7 @@ public class NpcDialogueScreen extends Screen {
 	}
 
 	private void drawPanel(GuiGraphics graphics, int mouseX, int mouseY) {
-		Chrome.panel(graphics, 0, 0, UI_W, UI_H, 0xFF31313F, 0xEE0B0B10);
+		Chrome.panel(graphics, 0, 0, UI_W, UI_H, Palette.LINE, 0xEE071522);
 		Chrome.corner(graphics, 0, 0, Palette.BLOOD);
 		graphics.fill(PORTRAIT_W, 10, PORTRAIT_W + 1, UI_H - 10, 0xFF242430);
 

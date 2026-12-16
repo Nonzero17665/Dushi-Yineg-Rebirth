@@ -79,10 +79,10 @@ public class AwakeningScreen extends Screen {
 		int uiMouseY = toUiY(mouseY);
 		updateHover(uiMouseX, uiMouseY);
 
-		graphics.fill(0, 0, UI_W, UI_H, Palette.INK);
+		Chrome.backdrop(graphics, UI_W, UI_H);
 		Chrome.rule(graphics, 8, 6, UI_W - 16, Palette.LINE);
 		Txt.bold(graphics, "觉醒", 12, 12, Palette.PAPER);
-		Txt.draw(graphics, "选择你的异能，或交由命运决定", 12, 28, Palette.GRAY);
+		Txt.draw(graphics, "AWAKENING PROTOCOL // 选择你的异能，或交由命运决定", 12, 28, Palette.CYAN);
 		Txt.draw(graphics, "共 " + this.options.size() + " 项", LIST_X + LIST_W - 48, 28, Palette.DIM);
 		Chrome.rule(graphics, LIST_X, 40, LIST_W, Palette.LINE);
 
@@ -143,7 +143,7 @@ public class AwakeningScreen extends Screen {
 		AbilityRarity rarity = AbilityRarity.byOrdinal(option.rarity());
 		boolean hover = index == this.hovered;
 
-		int back = hover ? Palette.BLOOD : 0xFF15151C;
+		int back = hover ? Palette.BLOOD : 0xCC0A1825;
 		Chrome.shape(graphics, x, y, width, ROW_H, back);
 		graphics.fill(x, y, x + 34, y + ROW_H, rarityColor(rarity));
 		Txt.draw(graphics, rarity.getSerializedName().toUpperCase(), x + 8, y + 5,

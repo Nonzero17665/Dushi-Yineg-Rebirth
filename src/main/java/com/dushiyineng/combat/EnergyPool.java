@@ -114,7 +114,8 @@ public final class EnergyPool {
 						? com.dushiyineng.core.StageStats.regenPerTick(grade, profile)
 						: REGEN_PER_TICK;
 				pool.tickRegen(level.getGameTime(), GuardController.isGuarding(player),
-						perTick * GearService.energyRegenMultiplier(player));
+						perTick * GearService.energyRegenMultiplier(player)
+								* com.dushiyineng.core.DevelopmentService.regenMultiplier(player));
 			}
 		}
 	}

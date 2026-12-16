@@ -83,11 +83,11 @@ public final class HudRenderer {
 		int w = (int) box.width();
 		int h = Math.max(3, (int) box.height());
 
-		graphics.fill(x, y, x + w, y + h, 0xE60A0A10);
-		graphics.fill(x, y, x + w, y + 1, 0x66F3EFE6);
+		graphics.fill(x, y, x + w, y + h, 0xE6071522);
+		graphics.fill(x, y, x + w, y + 1, 0x8845E6FF);
 		int filled = Math.round((w - 4) * ratio);
 		if (filled > 0) {
-			int color = ratio >= 1.0F ? 0xFFFF7A3D : 0xFFD08A4A;
+			int color = ratio >= 1.0F ? Palette.CYAN : Palette.BLOOD;
 			graphics.fill(x + 2, y + 2, x + 2 + filled, y + h - 1, color);
 		}
 	}
@@ -112,11 +112,11 @@ public final class HudRenderer {
 		int h = (int) Math.max(6, (int) box.height());
 
 		// 外壳：1px 浅描边 + 两端装饰块，照铁魔法的条状件
-		graphics.fill(x, y, x + w, y + h, withAlpha(0xE60A0A10, alpha));
-		graphics.fill(x, y, x + w, y + 1, withAlpha(0x66F3EFE6, alpha));
-		graphics.fill(x, y + h - 1, x + w, y + h, withAlpha(0x40F3EFE6, alpha));
-		graphics.fill(x, y, x + 2, y + h, withAlpha(0x66F3EFE6, alpha));
-		graphics.fill(x + w - 2, y, x + w, y + h, withAlpha(0x66F3EFE6, alpha));
+		graphics.fill(x, y, x + w, y + h, withAlpha(0xE6071522, alpha));
+		graphics.fill(x, y, x + w, y + 1, withAlpha(0xAA45E6FF, alpha));
+		graphics.fill(x, y + h - 1, x + w, y + h, withAlpha(0x5531A8CC, alpha));
+		graphics.fill(x, y, x + 2, y + h, withAlpha(0xAA45E6FF, alpha));
+		graphics.fill(x + w - 2, y, x + w, y + h, withAlpha(0xAA45E6FF, alpha));
 
 		int filled = Math.round((w - 6) * ClientProfile.energyRatio());
 		if (filled > 0) {
@@ -124,8 +124,8 @@ public final class HudRenderer {
 			int fy = y + 2;
 			int fh = h - 4;
 			// 上亮下暗，做出一点斜面感 —— 不能真做渐变，两行就行
-			graphics.fill(fx, fy, fx + filled, fy + fh / 2, withAlpha(0xFFFF3B54, alpha));
-			graphics.fill(fx, fy + fh / 2, fx + filled, fy + fh, withAlpha(0xFFC0142A, alpha));
+			graphics.fill(fx, fy, fx + filled, fy + fh / 2, withAlpha(0xFF6EEBFF, alpha));
+			graphics.fill(fx, fy + fh / 2, fx + filled, fy + fh, withAlpha(0xFF1B8FC4, alpha));
 		}
 		graphics.fill(x + 3, y + 2, x + 3 + 1, y + h - 2, withAlpha(0x33FFFFFF, alpha));
 
@@ -138,7 +138,7 @@ public final class HudRenderer {
 		int textH = (int) Math.ceil(9 * textScale);
 		int textX = x + w - textW - (int) (3 * scale);
 		int textY = y + (h - textH) / 2;
-		int textColor = ClientProfile.energyRatio() < 0.3F ? 0xFFFFC2CC : 0xFFF3EFE6;
+		int textColor = ClientProfile.energyRatio() < 0.3F ? 0xFFFFB8C8 : 0xFFEAF8FF;
 		int shadow = Math.max(1, (int) scale);
 		Txt.scaled(graphics, value, textX + shadow, textY + shadow, textScale, withAlpha(0xD9000000, alpha));
 		Txt.scaled(graphics, value, textX, textY, textScale, withAlpha(textColor, alpha));
@@ -165,11 +165,11 @@ public final class HudRenderer {
 			int size = (int) (cell * scale);
 
 			// 方框描边：空槽暗边，实槽骨白边，当前槽猩红边
-			int border = selected ? Palette.BLOOD : (filled ? 0xB3F3EFE6 : 0x403F3F4A);
+			int border = selected ? Palette.BLOOD : (filled ? Palette.CYAN : Palette.LINE);
 			graphics.fill(px, py, px + size, py + size, withAlpha(border, alpha));
 			int inset = Math.max(1, (int) (2 * scale));
 			graphics.fill(px + inset, py + inset, px + size - inset, py + size - inset,
-					withAlpha(filled ? 0xFF15151C : 0xFF0C0C12, alpha));
+					withAlpha(filled ? 0xFF071522 : 0xFF040A12, alpha));
 
 			int inner = size - inset * 2;
 			if (filled) {

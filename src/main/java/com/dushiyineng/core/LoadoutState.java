@@ -65,6 +65,18 @@ public final class LoadoutState {
 		return known.add(id);
 	}
 
+	/** 开发重置用：从一个技能的所有装填槽与已拥有列表里移除。 */
+	public boolean forget(ResourceLocation id) {
+		boolean changed = known.remove(id);
+		for (int i = 0; i < SLOTS; i++) {
+			if (id.equals(slots[i])) {
+				slots[i] = null;
+				changed = true;
+			}
+		}
+		return changed;
+	}
+
 	@Nullable
 	public ResourceLocation slot(int index) {
 		return index >= 0 && index < SLOTS ? slots[index] : null;

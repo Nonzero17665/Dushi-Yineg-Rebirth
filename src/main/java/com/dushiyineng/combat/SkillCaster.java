@@ -3,6 +3,7 @@ package com.dushiyineng.combat;
 import com.dushiyineng.core.AbilityState;
 import com.dushiyineng.core.AwakeningService;
 import com.dushiyineng.core.DshAttachments;
+import com.dushiyineng.core.DevelopmentService;
 import com.dushiyineng.core.LoadoutState;
 import com.dushiyineng.core.ProfileState;
 import com.dushiyineng.core.StageStats;
@@ -81,7 +82,7 @@ public final class SkillCaster {
 		ProfileState profile = profileOf(caster);
 		double factor = profile == null ? 1.0 : StageStats.costFactor(profile);
 		return (float) (type.cost() * tier.costMultiplier() * factor
-				* GearService.costMultiplier(caster));
+				* GearService.costMultiplier(caster) * DevelopmentService.costMultiplier(caster));
 	}
 
 	private static CastContext contextFor(LivingEntity caster, ChargeTier tier) {
@@ -92,7 +93,7 @@ public final class SkillCaster {
 		double potencyKnockback = profile == null ? 1.0 : StageStats.knockbackFactor(profile);
 		return new CastContext(
 				stageDamage * potencyDamage * tier.damageMultiplier()
-						* GearService.skillMultiplier(caster),
+						* GearService.skillMultiplier(caster) * DevelopmentService.damageMultiplier(caster),
 				potencyKnockback * tier.knockbackMultiplier(),
 				potencyKnockback * tier.launchMultiplier(),
 				grade >= 0 ? StageStats.rangeBonus(grade) : 0);
@@ -274,7 +275,8 @@ public final class SkillCaster {
 		ProfileState profile = profileOf(caster);
 		double cooldownFactor = profile == null ? 1.0 : StageStats.cooldownFactor(profile);
 		int cooldown = (int) Math.round(type.cooldown() * cooldownFactor
-								* GearService.cooldownMultiplier(caster));
+								* GearService.cooldownMultiplier(caster)
+								* DevelopmentService.cooldownMultiplier(caster, id));
 		state.start(id);
 		// 试炼记分：链式接续与独立起手都走这里，连段统计只需要一个入口。
 		com.dushiyineng.trial.TrialService.onSkillStart(caster);
@@ -466,11 +468,13 @@ public final class SkillCaster {
 		boolean applied = victim.hurt(source, damage);
 		if (applied) {
 			com.dushiyineng.trial.TrialService.onHit(caster, victim);
-			// 异能掌握度：命中才涨，每下 0.025（0～100，见 intra-grade §3.4）。
+			// 异能掌握度：命中才涨；基础每下 0.08，受开发被动“掌握度获取”加成。
 			if (caster instanceof ServerPlayer masteryPlayer) {
 				var masteryAbility = masteryPlayer.getAttached(DshAttachments.ABILITY);
 				if (masteryAbility != null) {
-					masteryAbility.addMastery(id, 0.025D);
+					masteryAbility.addMastery(id,
+							0.08D * DevelopmentService.masteryGainMultiplier(masteryPlayer));
+					DevelopmentService.onMasteryGain(masteryPlayer, id);
 				}
 			}
 		}

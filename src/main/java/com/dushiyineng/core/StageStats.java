@@ -129,7 +129,8 @@ public final class StageStats {
 		if (healthAttribute != null) {
 			healthAttribute.removeModifier(HEALTH_MODIFIER);
 			if (ability.isAwakened()) {
-				double target = Math.round(maxHealth(ability.grade()) * healthFactor(profile));
+				double target = Math.round(maxHealth(ability.grade()) * healthFactor(profile)
+						* DevelopmentService.maxHealthMultiplier(player));
 				double base = healthAttribute.getBaseValue();
 				healthAttribute.addOrReplacePermanentModifier(new AttributeModifier(
 						HEALTH_MODIFIER, target - base, AttributeModifier.Operation.ADD_VALUE));
@@ -138,6 +139,7 @@ public final class StageStats {
 
 		if (ability.isAwakened()) {
 			energy.setMax((float) (energyMax(ability.grade()) * energyFactor(profile)
+					* DevelopmentService.maxEnergyMultiplier(player)
 					* GearService.energyMaxMultiplier(player)));
 		} else {
 			energy.setMax((float) (EnergyPool.BASE_MAX * GearService.energyMaxMultiplier(player)));
@@ -183,7 +185,8 @@ public final class StageStats {
 			healthAttribute.removeModifier(HEALTH_MODIFIER);
 			return;
 		}
-		double target = Math.round(maxHealth(ability.grade()) * healthFactor(profile));
+		double target = Math.round(maxHealth(ability.grade()) * healthFactor(profile)
+				* DevelopmentService.maxHealthMultiplier(player));
 		double expected = target - healthAttribute.getBaseValue();
 		AttributeModifier current = healthAttribute.getModifier(HEALTH_MODIFIER);
 		if (current == null || Math.abs(current.amount() - expected) > 0.01D) {
@@ -193,6 +196,7 @@ public final class StageStats {
 		}
 		EnergyPool energy = player.getAttachedOrCreate(DshAttachments.ENERGY);
 		float expectedEnergy = (float) (energyMax(ability.grade()) * energyFactor(profile)
+				* DevelopmentService.maxEnergyMultiplier(player)
 				* GearService.energyMaxMultiplier(player));
 		if (Math.abs(energy.max() - expectedEnergy) > 0.01F) {
 			energy.setMax(expectedEnergy);

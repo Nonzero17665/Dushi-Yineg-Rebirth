@@ -14,6 +14,7 @@ import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.resources.ResourceLocation;
 import com.dushiyineng.client.menu.DshScreen;
+import com.dushiyineng.client.menu.AbilityTreeScreen;
 import com.dushiyineng.client.particle.DshParticlesClient;
 import com.dushiyineng.client.state.ClientAbility;
 import com.dushiyineng.client.state.ClientCastState;
@@ -21,6 +22,7 @@ import com.dushiyineng.client.state.ClientTimeState;
 import com.dushiyineng.client.state.ClientChargeState;
 import com.dushiyineng.client.state.ClientCooldowns;
 import com.dushiyineng.client.state.ClientLoadout;
+import com.dushiyineng.client.state.ClientDevelopment;
 import com.dushiyineng.client.state.ClientProfile;
 import com.dushiyineng.client.state.ClientSkillAnim;
 import com.dushiyineng.client.menu.dialogue.NpcDialogueScreen;
@@ -96,11 +98,19 @@ public final class DushiyinengClient implements ClientModInitializer {
 			GLFW.GLFW_KEY_G,
 			"key.categories.dushiyineng"));
 
+	/** 能力开发：J 打开技能树（K 已经是档案面板）。 */
+	private static final KeyMapping DEVELOPMENT = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+			"key.dushiyineng.development",
+			InputConstants.Type.KEYSYM,
+			GLFW.GLFW_KEY_J,
+			"key.categories.dushiyineng"));
+
 	private boolean guardHeld;
 	private boolean castHeld;
 
 	/** 候选列表到达时如果正开着别的界面，等当前界面关掉再弹觉醒。 */
 	private java.util.List<DshNetworking.AbilityOption> pendingAwakening;
+	private boolean pendingDevelopmentOpen;
 
 	@Override
 	public void onInitializeClient() {
@@ -141,6 +151,15 @@ public final class DushiyinengClient implements ClientModInitializer {
 					ClientAbility.apply(payload);
 					if (ClientAbility.awakened() && context.client().screen instanceof AwakeningScreen screen) {
 						screen.onClose();
+					}
+				}));
+		ClientPlayNetworking.registerGlobalReceiver(DshNetworking.DevelopmentSyncPayload.TYPE, (payload, context) ->
+				context.client().execute(() -> {
+					ClientDevelopment.apply(payload.json());
+					if (this.pendingDevelopmentOpen && ClientDevelopment.available()
+							&& context.client().screen == null) {
+						this.pendingDevelopmentOpen = false;
+						context.client().setScreen(new AbilityTreeScreen());
 					}
 				}));
 		ClientPlayNetworking.registerGlobalReceiver(DshNetworking.AwakeningOptionsPayload.TYPE, (payload, context) ->
@@ -211,6 +230,7 @@ public final class DushiyinengClient implements ClientModInitializer {
 		HudRenderer.register();
 		// 表现验收命令：/dshvfx（客户端专用，不需要 OP）
 		com.dushiyineng.client.command.VfxLabCommand.register();
+		com.dushiyineng.client.command.DevelopmentClientCommand.register();
 
 		// 进世界把「时感」设置同步给服务端（服务端以它为准，掉线也保留）
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
@@ -332,6 +352,17 @@ public final class DushiyinengClient implements ClientModInitializer {
 				}
 				if (client.player != null) {
 					client.setScreen(new DshScreen());
+				}
+			}
+
+			while (DEVELOPMENT.consumeClick()) {
+				if (client.player != null && client.screen == null) {
+					if (ClientDevelopment.available()) {
+						client.setScreen(new AbilityTreeScreen());
+					} else {
+						this.pendingDevelopmentOpen = true;
+						ClientPlayNetworking.send(new DshNetworking.DevelopmentActionPayload(2, ""));
+					}
 				}
 			}
 

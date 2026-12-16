@@ -70,6 +70,7 @@ public final class AwakeningService {
 		LoadoutState loadout = LoadoutService.of(player);
 		grantBasics(loadout);
 		grantSkills(player, type.allSkillsThrough(0));
+		DevelopmentService.onAwaken(player);
 		ProfileService.of(player).grantPoints(3);
 		StageStats.apply(player, true);
 
@@ -95,12 +96,8 @@ public final class AwakeningService {
 		if (gained <= 0) {
 			return;
 		}
-		AbilityType type = AbilityTable.get().get(state.abilityId());
-		if (type != null) {
-			for (int grade = before + 1; grade <= state.grade(); grade++) {
-				grantSkills(player, type.unlockedAt(grade));
-			}
-		}
+		// 新规则：升级不再自动发技能，改为发开发点；主动技能由玩家在技能树里点亮。
+		DevelopmentService.grantGradeRewards(player, before, state.grade());
 		LoadoutService.sync(player);
 		DshNetworking.sendAbility(player, state);
 		// 每升一档发 5 点自由点，并重算生命/能量上限。
@@ -121,10 +118,7 @@ public final class AwakeningService {
 		if (!state.isAwakened() || !state.promote()) {
 			return false;
 		}
-		AbilityType type = AbilityTable.get().get(state.abilityId());
-		if (type != null) {
-			grantSkills(player, type.unlockedAt(state.grade()));
-		}
+		DevelopmentService.grantGradeRewards(player, state.grade() - 1, state.grade());
 		ProfileService.of(player).grantPoints(5);
 		StageStats.apply(player, true);
 		LoadoutService.sync(player);
@@ -139,6 +133,7 @@ public final class AwakeningService {
 		// 换异能要重新登记：旧测定的等级不再代表现在的你。
 		AssessmentService.forget(player);
 		StageStats.apply(player, false);
+		DevelopmentService.clearClient(player);
 		DshNetworking.sendProfile(player);
 		DshNetworking.sendAbility(player, of(player));
 		DshNetworking.sendAwakeningOptions(player);
