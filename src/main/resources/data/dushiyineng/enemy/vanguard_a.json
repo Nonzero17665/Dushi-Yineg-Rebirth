@@ -1,0 +1,74 @@
+{
+	"name": "先遣精锐·A",
+	"rank": "A",
+	"factions": {
+		"primary": "wild",
+		"members": [
+			"wild"
+		],
+		"attitude_override": "hostile"
+	},
+	"stats": {
+		"health": 360,
+		"armor": 16,
+		"damage": 26,
+		"speed": 0.35,
+		"follow_range": 34
+	},
+	"energy": 780,
+	"energy_regen": 2.0,
+	"skills": [
+		"dushiyineng:space_lance",
+		"dushiyineng:brute_rift",
+		"dushiyineng:shadow_blades",
+		"dushiyineng:shadow_step"
+	],
+	"skill_interval": 32,
+	"ai": {
+		"evade": true,
+		"preferred_distance": 7.0,
+		"skill_weights": {
+			"dushiyineng:space_lance": 4,
+			"dushiyineng:brute_rift": 3,
+			"dushiyineng:shadow_blades": 2,
+			"dushiyineng:shadow_step": 1
+		},
+		"skill_conditions": {
+			"dushiyineng:brute_rift": {
+				"max_hp_ratio": 0.85,
+				"chance": 0.6
+			},
+			"dushiyineng:shadow_blades": {
+				"max_distance": 5.0
+			}
+		}
+	},
+	"model": {
+		"type": "gecko",
+		"texture": "dushiyineng:textures/npc/geo/rogue_a.png",
+		"scale": 1.06
+	},
+	"drops": [
+		{
+			"item": "minecraft:emerald",
+			"min": 6,
+			"max": 10,
+			"chance": 0.95
+		},
+		{
+			"item": "minecraft:diamond",
+			"min": 1,
+			"max": 2,
+			"chance": 0.35
+		},
+		{
+			"item": "dushiyineng:esper_crystal",
+			"min": 2,
+			"max": 3,
+			"chance": 0.6
+		}
+	],
+	"xp": 70,
+	"bounty_faction": "bureau",
+	"bounty_rep": 10
+}

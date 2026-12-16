@@ -1,0 +1,74 @@
+{
+	"name": "重装镇暴者·B",
+	"rank": "B",
+	"factions": {
+		"primary": "wild",
+		"members": [
+			"wild"
+		],
+		"attitude_override": "hostile"
+	},
+	"stats": {
+		"health": 260,
+		"armor": 16,
+		"damage": 20,
+		"speed": 0.27,
+		"follow_range": 26
+	},
+	"energy": 520,
+	"energy_regen": 2.0,
+	"skills": [
+		"dushiyineng:brute_slam",
+		"dushiyineng:brute_sweep",
+		"dushiyineng:gravity_hammer",
+		"dushiyineng:gravity_crush"
+	],
+	"skill_interval": 45,
+	"ai": {
+		"guard": true,
+		"guard_ticks": 30,
+		"guard_cooldown": 50,
+		"skill_weights": {
+			"dushiyineng:brute_slam": 3,
+			"dushiyineng:brute_sweep": 3,
+			"dushiyineng:gravity_hammer": 2,
+			"dushiyineng:gravity_crush": 2
+		},
+		"skill_conditions": {
+			"dushiyineng:brute_sweep": {
+				"max_distance": 6.0
+			},
+			"dushiyineng:gravity_crush": {
+				"max_hp_ratio": 0.8
+			}
+		}
+	},
+	"model": {
+		"type": "gecko",
+		"texture": "dushiyineng:textures/npc/geo/rogue_b.png",
+		"scale": 1.12
+	},
+	"drops": [
+		{
+			"item": "minecraft:emerald",
+			"min": 4,
+			"max": 7,
+			"chance": 0.9
+		},
+		{
+			"item": "minecraft:iron_ingot",
+			"min": 2,
+			"max": 6,
+			"chance": 0.7
+		},
+		{
+			"item": "dushiyineng:piezo_ceramic",
+			"min": 2,
+			"max": 3,
+			"chance": 0.5
+		}
+	],
+	"xp": 48,
+	"bounty_faction": "bureau",
+	"bounty_rep": 7
+}

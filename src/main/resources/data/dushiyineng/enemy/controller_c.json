@@ -1,0 +1,78 @@
+{
+	"name": "控场执行官·C",
+	"rank": "C",
+	"factions": {
+		"primary": "wild",
+		"members": [
+			"wild"
+		],
+		"attitude_override": "hostile"
+	},
+	"stats": {
+		"health": 150,
+		"armor": 5,
+		"damage": 11,
+		"speed": 0.31,
+		"follow_range": 30
+	},
+	"energy": 380,
+	"energy_regen": 2.5,
+	"skills": [
+		"dushiyineng:shadow_bind",
+		"dushiyineng:electric_cage",
+		"dushiyineng:sonic_sweep",
+		"dushiyineng:gale_bind"
+	],
+	"skill_interval": 50,
+	"ai": {
+		"guard": true,
+		"guard_ticks": 24,
+		"guard_cooldown": 70,
+		"preferred_distance": 9.0,
+		"skill_weights": {
+			"dushiyineng:shadow_bind": 3,
+			"dushiyineng:electric_cage": 2,
+			"dushiyineng:sonic_sweep": 2,
+			"dushiyineng:gale_bind": 2
+		},
+		"skill_conditions": {
+			"dushiyineng:shadow_bind": {
+				"min_distance": 4.0
+			},
+			"dushiyineng:electric_cage": {
+				"max_hp_ratio": 0.7
+			},
+			"dushiyineng:gale_bind": {
+				"max_distance": 5.0
+			}
+		}
+	},
+	"model": {
+		"type": "gecko",
+		"texture": "dushiyineng:textures/npc/geo/rogue_c.png",
+		"scale": 0.96
+	},
+	"drops": [
+		{
+			"item": "minecraft:emerald",
+			"min": 3,
+			"max": 5,
+			"chance": 0.85
+		},
+		{
+			"item": "minecraft:lapis_lazuli",
+			"min": 2,
+			"max": 5,
+			"chance": 0.6
+		},
+		{
+			"item": "dushiyineng:esper_crystal",
+			"min": 1,
+			"max": 2,
+			"chance": 0.25
+		}
+	],
+	"xp": 26,
+	"bounty_faction": "bureau",
+	"bounty_rep": 4
+}
