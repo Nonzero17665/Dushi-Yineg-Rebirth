@@ -1,5 +1,6 @@
 package com.dushiyineng.client;
 
+import com.dushiyineng.client.audio.CityAmbience;
 import com.dushiyineng.client.config.DshClientConfig;
 import com.dushiyineng.client.hud.HudRenderer;
 import com.dushiyineng.client.hud.SkillWheelScreen;
@@ -249,6 +250,7 @@ public final class DushiyinengClient implements ClientModInitializer {
 				}));
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+			CityAmbience.tick(client);
 			// 候选到达时可能正开着别的界面，等回到世界里再弹。
 			if (this.pendingAwakening != null && client.screen == null && client.player != null) {
 				var options = this.pendingAwakening;

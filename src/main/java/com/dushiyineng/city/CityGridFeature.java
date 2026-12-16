@@ -5,9 +5,12 @@ import com.dushiyineng.block.DshBlocks;
 import com.mojang.serialization.Codec;
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -49,7 +52,8 @@ public final class CityGridFeature extends Feature<NoneFeatureConfiguration> {
 	private record BlockEntry(BlockPos pos, BlockState state, CompoundTag nbt) {
 	}
 
-	private record BuildingModel(int width, int height, int depth, List<BlockEntry> blocks) {
+	private record BuildingModel(int width, int height, int depth, List<BlockEntry> blocks,
+			Set<BlockPos> exposedGlass) {
 	}
 
 	public CityGridFeature(Codec<NoneFeatureConfiguration> codec) {
@@ -301,6 +305,12 @@ public final class CityGridFeature extends Feature<NoneFeatureConfiguration> {
 				continue;
 			}
 			BlockState state = rotation == 0 ? entry.state() : entry.state().rotate(turns);
+			// 朝外的玻璃里抽一部分换成自发光亮窗：夜里看起来是"整栋楼有灯亮着"，
+			// 不依赖光影/资源包；白天则是一块浅色窗格，不影响立面辨识。
+			if (state.is(Blocks.GLASS) && model.exposedGlass().contains(entry.pos())
+					&& isLitWindow(level.getSeed(), world)) {
+				state = DshBlocks.CITY_LIT_WINDOW.defaultBlockState();
+			}
 			level.setBlock(world, state, Block.UPDATE_CLIENTS);
 			if (entry.nbt() != null) {
 				loadBlockEntity(level, world, entry.nbt());
@@ -318,6 +328,50 @@ public final class CityGridFeature extends Feature<NoneFeatureConfiguration> {
 				}
 			}
 		}
+	}
+
+	/**
+	 * 楼体里朝外的玻璃。只看四个水平方向：空气或缺失的邻居 = 朝外；
+	 * 这样塔楼内缩后的立面玻璃也能识别出来。
+	 */
+	private static Set<BlockPos> exposedGlass(List<BlockEntry> entries) {
+		Map<BlockPos, BlockState> states = new HashMap<>(entries.size());
+		for (BlockEntry entry : entries) {
+			states.put(entry.pos(), entry.state());
+		}
+		Set<BlockPos> result = new HashSet<>();
+		for (BlockEntry entry : entries) {
+			if (!entry.state().is(Blocks.GLASS)) {
+				continue;
+			}
+			BlockPos pos = entry.pos();
+			if (isOpen(states, pos.offset(1, 0, 0)) || isOpen(states, pos.offset(-1, 0, 0))
+					|| isOpen(states, pos.offset(0, 0, 1)) || isOpen(states, pos.offset(0, 0, -1))) {
+				result.add(pos);
+			}
+		}
+		return Set.copyOf(result);
+	}
+
+	private static boolean isOpen(Map<BlockPos, BlockState> states, BlockPos pos) {
+		BlockState state = states.get(pos);
+		return state == null || state.isAir();
+	}
+
+	/** 按世界坐标稳定抽亮窗；同一个种子每次生成结果一致。 */
+	private static boolean isLitWindow(long seed, BlockPos world) {
+		long value = mix(seed ^ ((long) world.getY() * 0x9E3779B97F4A7C15L),
+				world.getX(), world.getZ());
+		return Math.floorMod(value, 100L) < 38L;
+	}
+
+	/**
+	 * 自测探针：读一个模板并返回朝外玻璃数量（读不到返回 -1）。
+	 * 亮窗替换依赖这张表；表空了会悄悄退化成"一栋不亮灯的楼"。
+	 */
+	public static int exposedWindowCount(ServerLevel level, ResourceLocation id) {
+		BuildingModel model = template(level, id);
+		return model == null ? -1 : model.exposedGlass().size();
 	}
 
 	private static BlockPos rotate(BlockPos pos, int width, int depth, int rotation) {
@@ -529,7 +583,9 @@ public final class CityGridFeature extends Feature<NoneFeatureConfiguration> {
 							states.get(state), blockNbt));
 				}
 			}
-			BuildingModel model = new BuildingModel(width, height, depth, List.copyOf(entries));
+			Set<BlockPos> exposedGlass = exposedGlass(entries);
+			BuildingModel model = new BuildingModel(width, height, depth, List.copyOf(entries),
+					exposedGlass);
 			CACHE.put(id, model);
 			Dushiyineng.LOGGER.debug("[city] 模板 {} 读取成功：{} 方块", id, entries.size());
 			return model;
@@ -699,22 +755,44 @@ public final class CityGridFeature extends Feature<NoneFeatureConfiguration> {
 	}
 
 	private static boolean isNeonCorner(int x, int z) {
-		return isSidewalk(x, z) && Math.floorMod(x, 64) == 5 && Math.floorMod(z, 64) == 5;
+		// 每个路口的四个角都竖霓虹：原来只命中一个象限，夜里路口几乎不亮。
+		return isSidewalk(x, z) && isNeonCoordinate(x) && isNeonCoordinate(z);
+	}
+
+	private static boolean isNeonCoordinate(int coordinate) {
+		int mod = Math.floorMod(coordinate, 64);
+		return mod == 5 || mod == 59;
 	}
 
 	private static boolean isStreetProp(int x, int z, long seed) {
 		if (!isSidewalk(x, z) || isLampPost(x, z) || isNeonCorner(x, z)) {
 			return false;
 		}
-		return Math.floorMod(mix(seed, x, z), 173L) == 0L;
+		return Math.floorMod(mix(seed, x, z), 127L) == 0L;
 	}
 
 	private static void placeStreetProp(WorldGenLevel level, int x, int z, long seed) {
-		int kind = (int) Math.floorMod(mix(seed, x, z) >>> 16, 4);
+		int kind = (int) Math.floorMod(mix(seed, x, z) >>> 16, 6);
 		switch (kind) {
-			case 0 -> set(level, x, BASE_Y + 1, z, Blocks.OAK_STAIRS);
-			case 1 -> set(level, x, BASE_Y + 1, z, Blocks.POTTED_FERN);
-			case 2 -> set(level, x, BASE_Y + 1, z, Blocks.BARREL);
+			// 长椅
+			case 0 -> set(level, x, BASE_Y + 1, z, Blocks.SPRUCE_STAIRS);
+			// 花箱 / 盆栽
+			case 1 -> set(level, x, BASE_Y + 1, z, Blocks.POTTED_BAMBOO);
+			// 垃圾桶
+			case 2 -> {
+				set(level, x, BASE_Y + 1, z, Blocks.CAULDRON);
+			}
+			// 行道树
+			case 3 -> {
+				set(level, x, BASE_Y + 1, z, Blocks.OAK_LOG);
+				set(level, x, BASE_Y + 2, z, Blocks.OAK_LEAVES);
+				set(level, x, BASE_Y + 3, z, Blocks.OAK_LEAVES);
+			}
+			// 自动售货机
+			case 4 -> {
+				set(level, x, BASE_Y + 1, z, Blocks.WHITE_CONCRETE);
+				set(level, x, BASE_Y + 2, z, Blocks.CYAN_STAINED_GLASS);
+			}
 			default -> {
 				set(level, x, BASE_Y + 1, z, Blocks.DISPENSER);
 				set(level, x, BASE_Y + 2, z, Blocks.GLASS);

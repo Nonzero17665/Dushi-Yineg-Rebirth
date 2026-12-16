@@ -30,6 +30,7 @@ public final class DshItems {
 	public static final Item CITY_NEON_MAGENTA = blockItem("city_neon_magenta", DshBlocks.CITY_NEON_MAGENTA);
 	public static final Item CITY_NEON_YELLOW = blockItem("city_neon_yellow", DshBlocks.CITY_NEON_YELLOW);
 	public static final Item CITY_NEON_RED = blockItem("city_neon_red", DshBlocks.CITY_NEON_RED);
+	public static final Item CITY_LIT_WINDOW = blockItem("city_lit_window", DshBlocks.CITY_LIT_WINDOW);
 
 	public static final CreativeModeTab CITY_TAB = FabricItemGroup.builder()
 			.title(Component.literal("都市异能 · 城市方块"))
@@ -42,7 +43,8 @@ public final class DshItems {
 				output.accept(CITY_NEON_CYAN);
 				output.accept(CITY_NEON_MAGENTA);
 				output.accept(CITY_NEON_YELLOW);
-				output.accept(CITY_NEON_RED);
+			output.accept(CITY_NEON_RED);
+			output.accept(CITY_LIT_WINDOW);
 				output.accept(CITY_BILLBOARD);
 				output.accept(CITY_ELEVATOR);
 				output.accept(CITY_TRANSIT);

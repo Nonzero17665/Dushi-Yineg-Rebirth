@@ -43,6 +43,8 @@ public final class DshSounds {
 	public static final SoundEvent CHARGE_3 = register("charge_3");
 	public static final SoundEvent DODGE = register("dodge");
 	public static final SoundEvent DOMAIN_OPEN = register("domain_open");
+	/** 城市维度环境循环：车流底噪、远处车声、极轻的鸣笛，由客户端循环播放。 */
+	public static final SoundEvent CITY_AMBIENCE = register("city_ambience");
 
 	private DshSounds() {
 	}

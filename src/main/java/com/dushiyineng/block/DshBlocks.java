@@ -75,6 +75,19 @@ public final class DshBlocks {
 	public static final Block CITY_NEON_YELLOW = neon("city_neon_yellow");
 	public static final Block CITY_NEON_RED = neon("city_neon_red");
 
+	/**
+	 * 夜间亮着的窗格。城市生成时把部分朝外的玻璃换成它：
+	 * 既不引入光影依赖，又能在夜里形成「整栋楼有灯亮着」的观感。
+	 */
+	public static final Block CITY_LIT_WINDOW = Registry.register(
+			BuiltInRegistries.BLOCK,
+			ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "city_lit_window"),
+			new Block(BlockBehaviour.Properties.of()
+					.noOcclusion()
+					.lightLevel(state -> 11)
+					.strength(1.5F, 6.0F)
+					.noLootTable()));
+
 	private static Block road(String path) {
 		return Registry.register(BuiltInRegistries.BLOCK,
 				ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, path),

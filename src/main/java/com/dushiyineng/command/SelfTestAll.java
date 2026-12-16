@@ -63,6 +63,7 @@ public final class SelfTestAll {
 			Item.sync("animation", "dsh selftest animation"),
 			Item.sync("cooldown", "dsh selftest cooldown"),
 			Item.sync("balance", "dsh selftest balance"),
+			Item.sync("city", "dsh selftest city"),
 			Item.sync("zone", "dsh selftest zone"),
 			Item.sync("realm", "dsh selftest realm"),
 			Item.sync("buffer", "dsh selftest buffer"),

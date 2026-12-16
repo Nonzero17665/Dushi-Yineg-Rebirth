@@ -2,6 +2,9 @@ package com.dushiyineng.command;
 
 import com.dushiyineng.Dushiyineng;
 import com.dushiyineng.city.CityService;
+import com.dushiyineng.city.CityGridFeature;
+import com.dushiyineng.city.CityLayoutTable;
+import com.dushiyineng.city.CityPedestrianManager;
 import com.dushiyineng.city.CityTransitService;
 import com.dushiyineng.city.OldTownEventService;
 import com.dushiyineng.combat.BalanceAudit;
@@ -72,6 +75,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -716,6 +720,62 @@ public final class SelfTestCommands {
 				? "[balance-test] 结构性检查通过，明细见日志"
 				: "[balance-test] 失败，看日志"), false);
 		return ok;
+	}
+
+	/**
+	 * 城市不变量：路网几何、主建筑数量、行人上限、亮窗方块与环境音注册。
+	 * 这些是城市现代化的"地基数据"，改生成参数时最容易被悄悄改坏。
+	 */
+	private static int cityTest(CommandContext<CommandSourceStack> ctx) {
+		int errors = 0;
+		int avenueWidth = CityGridFeature.roadWidth(0, 0);
+		if (avenueWidth != 24) {
+			errors++;
+			Dushiyineng.LOGGER.error("[city-test] 中央大道宽度应为 24，实际 {}", avenueWidth);
+		}
+		if (!CityGridFeature.isRoad(0, 0)) {
+			errors++;
+			Dushiyineng.LOGGER.error("[city-test] (0,0) 应在道路上");
+		}
+		if (!CityGridFeature.isSidewalk(15, 70)) {
+			errors++;
+			Dushiyineng.LOGGER.error("[city-test] (15,70) 应在人行道上");
+		}
+		int buildings = CityLayoutTable.get().buildings().size();
+		if (buildings < 30) {
+			errors++;
+			Dushiyineng.LOGGER.error("[city-test] 主建筑只有 {} 栋，预期 >= 30", buildings);
+		}
+		int pedestrianCap = CityPedestrianManager.pedestrianCap();
+		if (pedestrianCap < 40) {
+			errors++;
+			Dushiyineng.LOGGER.error("[city-test] 行人上限只有 {}，现代街面至少要 40", pedestrianCap);
+		}
+		boolean litWindow = BuiltInRegistries.BLOCK.containsKey(
+				ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "city_lit_window"));
+		boolean ambience = BuiltInRegistries.SOUND_EVENT.containsKey(
+				ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "city_ambience"));
+		if (!litWindow) {
+			errors++;
+			Dushiyineng.LOGGER.error("[city-test] 亮窗方块未注册");
+		}
+		if (!ambience) {
+			errors++;
+			Dushiyineng.LOGGER.error("[city-test] 城市环境音未注册");
+		}
+		int exposedWindows = CityGridFeature.exposedWindowCount(ctx.getSource().getServer().overworld(),
+				ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "city/tower_a"));
+		if (exposedWindows <= 0) {
+			errors++;
+			Dushiyineng.LOGGER.error("[city-test] tower_a 的朝外玻璃数为 {}，亮窗替换会失效", exposedWindows);
+		}
+		Dushiyineng.LOGGER.info(
+				"[city-test] 中央大道={} 人行道=true 主建筑={} 行人上限={} 亮窗={} 环境音={} tower_a 外窗={} 错误={}",
+				avenueWidth, buildings, pedestrianCap, litWindow, ambience, exposedWindows, errors);
+		final int errorCount = errors;
+		ctx.getSource().sendSuccess(() -> Component.literal(errorCount == 0
+				? "[city-test] 城市不变量通过" : "[city-test] 失败，看日志"), false);
+		return errors == 0 ? 1 : 0;
 	}
 
 	private static int aiTest(CommandContext<CommandSourceStack> ctx) {
@@ -1367,6 +1427,7 @@ public final class SelfTestCommands {
 				.then(Commands.literal("stages").executes(SelfTestCommands::stageTest))
 				.then(Commands.literal("ai").executes(SelfTestCommands::aiTest))
 				.then(Commands.literal("balance").executes(SelfTestCommands::balanceTest))
+				.then(Commands.literal("city").executes(SelfTestCommands::cityTest))
 				.then(Commands.literal("all").executes(SelfTestCommands::selfTestAll)
 						.then(Commands.literal("quick").executes(SelfTestCommands::selfTestAllQuick)))
 				.then(Commands.literal("heavy").executes(SelfTestCommands::heavyTest))

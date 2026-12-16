@@ -338,5 +338,14 @@
 				"name": "dushiyineng:domain_open_2"
 			}
 		]
+	},
+	"city_ambience": {
+		"category": "ambient",
+		"sounds": [
+			{
+				"name": "dushiyineng:city_ambience",
+				"stream": false
+			}
+		]
 	}
 }

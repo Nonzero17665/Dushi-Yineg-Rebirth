@@ -23,7 +23,10 @@ import net.minecraft.world.phys.Vec3;
  * 到达路线终点后从当前节点重新抽一条路线。这样他们始终沿街道移动，而不是穿楼。
  */
 public final class CityPedestrianManager {
-	private static final int CAP = 18;
+	/** 玩家附近维持的行人上限。18 在 2 公里见方的城市里约等于空城，提到 48 才有街面感。 */
+	public static final int PEDESTRIAN_CAP = 48;
+	/** 每轮最多补几个，避免一帧内刷满整条街。 */
+	private static final int SPAWN_PER_PASS = 3;
 	private static final double DESPAWN_SQR = 96.0 * 96.0;
 	private static final List<ResourceLocation> TYPES = List.of(
 			ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "city_walker_a"),
@@ -74,7 +77,7 @@ public final class CityPedestrianManager {
 		if (city.getGameTime() % 20L == 0L) {
 			tickRoutes(city);
 		}
-		if (city.getGameTime() % 60L != 0L) {
+		if (city.getGameTime() % 40L != 0L) {
 			return;
 		}
 		List<DshNpcEntity> pedestrians = city.getEntitiesOfClass(DshNpcEntity.class,
@@ -83,19 +86,30 @@ public final class CityPedestrianManager {
 		// 离玩家太远/超过上限的回收，防止城市人口无限堆积。
 		for (DshNpcEntity pedestrian : pedestrians) {
 			double nearest = nearestPlayerSqr(city, pedestrian.position());
-			if (nearest > DESPAWN_SQR || pedestrians.size() > CAP) {
+			if (nearest > DESPAWN_SQR || pedestrians.size() > PEDESTRIAN_CAP) {
 				ROUTES.remove(pedestrian.getUUID());
 				pedestrian.discard();
 			}
 		}
-		if (pedestrians.size() >= CAP) {
+		int room = PEDESTRIAN_CAP - pedestrians.size();
+		if (room <= 0) {
 			return;
 		}
+		int budget = Math.min(SPAWN_PER_PASS, room);
+		for (int i = 0; i < budget; i++) {
+			if (!spawnOne(city)) {
+				break;
+			}
+		}
+	}
+
+	/** 在随机玩家附近的道路节点上放一个行人。 */
+	private static boolean spawnOne(ServerLevel city) {
 		ServerPlayer player = city.players().get(city.random.nextInt(city.players().size()));
 		ResourceLocation type = TYPES.get(city.random.nextInt(TYPES.size()));
 		List<BlockPos> nodes = CityRoadGraph.nodesNear(player.position(), 180.0);
 		if (nodes.isEmpty()) {
-			return;
+			return false;
 		}
 		for (int attempt = 0; attempt < 12 && !nodes.isEmpty(); attempt++) {
 			BlockPos spawn = nodes.get(city.random.nextInt(nodes.size()));
@@ -109,9 +123,14 @@ public final class CityPedestrianManager {
 			if (walker != null) {
 				ROUTES.put(walker.getUUID(), new RouteState(
 						CityRoadGraph.route(spawn, city.random, 5 + city.random.nextInt(4))));
+				return true;
 			}
-			return;
 		}
+		return false;
+	}
+
+	public static int pedestrianCap() {
+		return PEDESTRIAN_CAP;
 	}
 
 	private static void tickRoutes(ServerLevel city) {
