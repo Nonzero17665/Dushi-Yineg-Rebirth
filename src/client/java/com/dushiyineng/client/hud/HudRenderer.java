@@ -150,9 +150,9 @@ public final class HudRenderer {
 		float cell = 20.0F;
 		float gap = 3.0F;
 		float totalWidth = 6 * cell + 5 * gap;
-		// 底边固定在 52 GUI 像素：血条顶部约 48，留 4 像素间距。
-		HudLayout.Box row = HudLayout.bottomRightPixels(screenWidth, screenHeight, scale,
-				totalWidth, cell, 52.0F, 8.0F * scale);
+		// 放在快捷栏正上方居中：右下角会被第一人称右手/武器遮住，造成图标缺角。
+		HudLayout.Box row = HudLayout.bottomCenterPixels(screenWidth, screenHeight, scale,
+				totalWidth, cell, 56.0F);
 
 		for (int i = 0; i < 6; i++) {
 			ResourceLocation id = ClientLoadout.slot(i);

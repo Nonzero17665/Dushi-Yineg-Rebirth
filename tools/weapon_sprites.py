@@ -541,13 +541,13 @@ DISPLAY = {
     # Custom BEWLR quad has its normal on +Z (not the vanilla generated-item
     # plane), so third-person needs the opposite 90-degree yaw to face the camera.
     "thirdperson_righthand": {"rotation": [0, 90, 55], "translation": [0, 4.359, 0.437],
-                               "scale": [1.12, 1.12, 0.5]},
+                               "scale": [1.75, 1.75, 0.5]},
     "thirdperson_lefthand": {"rotation": [0, -90, -55], "translation": [0, 4.359, 0.437],
-                              "scale": [1.12, 1.12, 0.5]},
+                              "scale": [1.75, 1.75, 0.5]},
     "firstperson_righthand": {"rotation": [0, -90, 25], "translation": [1.13, 3.474, 1.23],
-                               "scale": [0.70, 0.70, 0.5]},
+                               "scale": [0.78, 0.78, 0.5]},
     "firstperson_lefthand": {"rotation": [0, 90, -25], "translation": [1.13, 3.474, 1.23],
-                              "scale": [0.70, 0.70, 0.5]},
+                              "scale": [0.78, 0.78, 0.5]},
     "ground": {"translation": [0, 1.982, 0], "scale": [0.495, 0.495, 0.5]},
     "gui": {"translation": [0, 0, 0], "scale": [1.0, 1.0, 0.75]},
     "fixed": {"rotation": [0, 180, 0], "translation": [0, 0, 0], "scale": [0.991, 0.991, 0.75]},

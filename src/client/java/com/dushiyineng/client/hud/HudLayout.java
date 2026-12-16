@@ -87,4 +87,12 @@ public final class HudLayout {
 		float h = height * scale;
 		return new Box(screenWidth - marginPx - w, screenHeight - bottomOffsetPx - h, w, h);
 	}
+
+	/** 底部居中，但纵向偏移用原版 GUI 像素；用于避开第一人称右手。 */
+	public static Box bottomCenterPixels(int screenWidth, int screenHeight, float scale,
+			float width, float height, float bottomOffsetPx) {
+		float w = width * scale;
+		float h = height * scale;
+		return new Box((screenWidth - w) / 2.0F, screenHeight - bottomOffsetPx - h, w, h);
+	}
 }
