@@ -176,19 +176,29 @@ def blade(region, t0, t1, w0, w1, mat="steel", curve=0.0, edge=True, fuller=True
                      for q in range(steps + 1)]
         poly(region, band + band2[::-1], col)
     # dark spine / light cutting edge
-    spine = [p(t0 + (t1 - t0) * q / steps, curve * (q / steps) ** 2 * 7.0 - w0 * 0.75)
+    tip_t = t1 - 0.035
+    spine = [p(t0 + (tip_t - t0) * q / steps,
+              curve * ((t0 + (tip_t - t0) * q / steps - t0) / max(0.001, t1 - t0)) ** 2 * 7.0
+              - (w0 + (w1 - w0) * q / steps) * 0.78)
              for q in range(steps + 1)]
-    edge_pts = [p(t0 + (t1 - t0) * q / steps, curve * (q / steps) ** 2 * 7.0 + w0 * 0.62)
+    edge_pts = [p(t0 + (tip_t - t0) * q / steps,
+                 curve * ((t0 + (tip_t - t0) * q / steps - t0) / max(0.001, t1 - t0)) ** 2 * 7.0
+                 + (w0 + (w1 - w0) * q / steps) * 0.64)
                 for q in range(steps + 1)]
     line(region, spine, c["dark"], 2.4)
     line(region, edge_pts, c["light"], 1.3)
+    spec = [p(t0 + (tip_t - t0) * q / steps,
+              curve * ((t0 + (tip_t - t0) * q / steps - t0) / max(0.001, t1 - t0)) ** 2 * 7.0
+              + (w0 + (w1 - w0) * q / steps) * 0.30)
+            for q in range(steps + 1)]
+    line(region, spec, c["glint"], 0.7)
     if fuller:
         full = [p(t0 + (t1 - t0) * q / steps, curve * (q / steps) ** 2 * 7.0 - w0 * 0.2)
                 for q in range(steps + 1)]
         line(region, full, c["mid"], 1.1)
     if edge:
-        poly(region, [p(t1 - 0.035, curve * 0.7 - w1 * 0.7), p(t1 + 0.02, curve * 0.8),
-                      p(t1 - 0.035, curve * 0.7 + w1 * 0.7)], c["glint"], c["out"], 1)
+        poly(region, [p(t1 - 0.05, curve * 0.65 - w1 * 0.8), p(t1 + 0.005, curve * 0.8),
+                      p(t1 - 0.05, curve * 0.65 + w1 * 0.8)], c["glint"], c["out"], 1)
 
 
 def wear(region, mat, seed, amount=45):
@@ -269,17 +279,30 @@ def finish(im, name):
     # keep alpha crisp at edges
     alpha = im.getchannel("A").point(lambda a: 255 if a > 90 else 0)
     im.putalpha(alpha)
-    return im
+    # One-pixel silhouette ink: hides vector anti-alias fringe and makes the
+    # sprite read like a hand-authored item at 16/32px GUI sizes.
+    expanded = alpha.filter(ImageFilter.MaxFilter(3))
+    out = Image.new("RGBA", (SIZE, SIZE), (11, 12, 16, 0))
+    out.putalpha(expanded)
+    out.alpha_composite(im)
+    return out
 
 
 # ---------------------------------------------------------------- 17 weapons
 
 def wood_sword(im, d):
     grip(d, 0.025, 0.28, 1.7, "leather", 5)
-    guard(d, 0.285, 7.0, 0.025, "wood")
+    guard(d, 0.285, 7.2, 0.04, "wood")
+    # Steel-capped wooden tsuba: a solid guard face, not a thin stick.
+    poly(d, quad(0.292, 0.318, -6.6, 6.6), PAL["wood"]["mid"], PAL["wood"]["out"], 1.0)
+    line(d, [p(0.296, -6.2), p(0.296, 6.2)], PAL["wood"]["light"], 0.9)
+    line(d, [p(0.315, -6.2), p(0.315, 6.2)], PAL["wood"]["dark"], 0.8)
+    rivet(d, 0.303, -5.9, "brass", 0.9)
+    rivet(d, 0.303, 5.9, "brass", 0.9)
     blade(d, 0.31, 0.93, 4.2, 0.7, "wood", fuller=False)
+    line(d, [p(0.315, -3.7), p(0.315, 3.7)], PAL["wood"]["out"], 2.2)
     wear(d, "wood", 1)
-    glow(d, [p(0.40, 3.2), p(0.86, 0.8)], PAL["wood"]["light"], 0.8)
+    glow(d, [p(0.40, 3.4), p(0.88, 0.7)], PAL["wood"]["glint"], 0.7)
 
 
 def bamboo_sword(im, d):
@@ -333,6 +356,12 @@ def umbrella(im, d, long=False):
         poly(d, left + right[::-1], PAL["fabric"]["base"], PAL["navy"]["out"], 1.5)
         poly(d, [p(0.70, -13), p(0.76, -8), p(0.82, -2), p(0.82, 2), p(0.76, 8), p(0.70, 13)],
              PAL["fabric"]["mid"])
+        for j, (u0, u1) in enumerate(((-15, -10), (-9, -4), (-3, 2), (3, 8), (9, 15))):
+            poly(d, [p(0.686, u0), p(0.686, u1),
+                     p(0.815, u1 * 0.28), p(0.815, u0 * 0.28)],
+                 PAL["fabric"]["base"] if j % 2 else PAL["fabric"]["mid"])
+        line(d, [p(0.683, -14.6), p(0.683, 14.6)], PAL["fabric"]["light"], 1.2)
+        line(d, [p(0.690, -14.2), p(0.690, 14.2)], PAL["fabric"]["dark"], 0.8)
         line(d, [p(0.68, -15), p(0.73, -12), p(0.80, -7), p(0.85, -2)], PAL["fabric"]["light"], 1.3)
         line(d, [p(0.68, 15), p(0.73, 12), p(0.80, 7), p(0.85, 2)], PAL["fabric"]["light"], 1.3)
         for u in (-12, -8, -4, 0, 4, 8, 12):
@@ -418,8 +447,12 @@ def piezo_blade(im, d):
     guard(d, 0.27, 5.4, 0.022, "darksteel")
     blade(d, 0.30, 0.95, 2.8, 0.5, "ceramic", fuller=False)
     for tt in (0.42, 0.56, 0.70, 0.84):
-        line(d, [p(tt, -3.1), p(tt, 2.8)], PAL["cyan"]["light"], 1.2)
-    line(d, [p(0.31, 2.4), p(0.90, 0.4)], PAL["cyan"]["light"], 1.0)
+        poly(d, quad(tt - 0.010, tt + 0.016, -3.3, 3.0),
+             PAL["gunmetal"]["base"], PAL["gunmetal"]["out"], 0.8)
+        line(d, [p(tt + 0.002, -2.9), p(tt + 0.002, 2.6)], PAL["cyan"]["light"], 0.9)
+    line(d, [p(0.315, 2.5), p(0.90, 0.5)], PAL["cyan"]["mid"], 0.9)
+    line(d, [p(0.315, -2.7), p(0.90, -0.6)], PAL["ceramic"]["glint"], 0.8)
+    line(d, [p(0.31, -1.0), p(0.31, 1.0)], PAL["darksteel"]["out"], 1.8)
     wear(d, "ceramic", 10, 20)
 
 
@@ -472,10 +505,16 @@ def gravity_hammer(im, d):
     poly(d, quad(0.64, 0.84, 8, 14), PAL["darksteel"]["dark"])
     poly(d, quad(0.68, 0.80, -6, 6), PAL["gunmetal"]["base"])
     line(d, [p(0.65, -12), p(0.65, 12)], PAL["gunmetal"]["light"], 1.1)
+    line(d, [p(0.655, -11), p(0.845, -11)], PAL["gunmetal"]["dark"], 1.0)
+    line(d, [p(0.655, 11), p(0.845, 11)], PAL["gunmetal"]["dark"], 1.0)
+    line(d, [p(0.655, -11), p(0.655, 11)], PAL["gunmetal"]["light"], 0.8)
+    line(d, [p(0.845, -11), p(0.845, 11)], PAL["gunmetal"]["dark"], 1.2)
     poly(d, [p(0.63, -13), p(0.66, -16), p(0.70, -13)], PAL["violet"]["base"], PAL["violet"]["out"])
     poly(d, [p(0.63, 13), p(0.66, 16), p(0.70, 13)], PAL["violet"]["base"], PAL["violet"]["out"])
-    poly(d, quad(0.70, 0.78, -3.6, 3.6), PAL["violet"]["base"], PAL["violet"]["out"])
-    poly(d, quad(0.72, 0.76, -2.0, 2.0), PAL["violet"]["light"], PAL["violet"]["out"])
+    poly(d, quad(0.70, 0.78, -3.6, 3.6), PAL["carbon"]["base"], PAL["violet"]["out"], 1.1)
+    poly(d, quad(0.715, 0.765, -2.8, 2.8), PAL["violet"]["base"], PAL["violet"]["out"], 0.9)
+    poly(d, quad(0.728, 0.752, -1.8, 1.8), PAL["violet"]["light"], PAL["violet"]["out"], 0.8)
+    line(d, [p(0.735, -1.2), p(0.735, 1.2)], PAL["violet"]["glint"], 0.7)
     rivet(d, 0.66, -11.5, "brass", 1.4)
     rivet(d, 0.66, 11.5, "brass", 1.4)
     rivet(d, 0.74, -7.0, "steel", 1.2)
