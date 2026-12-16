@@ -6,6 +6,7 @@ import com.dushiyineng.client.hud.HudRenderer;
 import com.dushiyineng.client.hud.SkillWheelScreen;
 import com.dushiyineng.client.menu.AwakeningScreen;
 import com.dushiyineng.client.gear.DshArmorGeoRenderer;
+import com.dushiyineng.client.gear.DshWeaponSpriteRenderer;
 import com.dushiyineng.client.menu.DshScreen;
 import com.dushiyineng.client.particle.DshParticlesClient;
 import com.dushiyineng.client.state.ClientAbility;
@@ -104,6 +105,7 @@ public final class DushiyinengClient implements ClientModInitializer {
 		GearAccessoryRenderer.init();
 		// 旧的 HumanoidModel 手搓护甲渲染器已停用：与 GeckoLib 的 GeoArmorRenderer 抢同一件装备。
 		DshArmorGeoRenderer.init();
+		DshWeaponSpriteRenderer.init();
 		// 武器不再用 GeoItemRenderer：builtin/entity 下不走物品 display 变换，
 		// 第一人称会整块糊在镜头上。改回 block model（JSON 3D），display 自动继承。
 		EntityRendererRegistry.register(DshEntities.NPC, DshNpcRenderer::new);

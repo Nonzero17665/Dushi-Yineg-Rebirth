@@ -3,12 +3,11 @@
 Run from the project root:
     python -I tools/geargen.py
 
-All item sprites are drawn directly on their final 32x32 pixel grid (no
-fractional scaling or anti-aliasing). The 3D armor geometry and 256x256
-GeckoLib layer textures are owned by ``armor_sets.py``; this file's ITEMS table
-is still the canonical item sprite recipe. To refresh only the B/A/S armor
-icons use ``armor_icons.py``. Do not run geargen's old armor-layer stage against
-the current 256x256 files.
+Non-weapon item sprites are drawn directly on their final 32x32 pixel grid.
+Weapons are owned by ``weapon_sprites.py`` (128x128 realistic 2D sprites +
+per-weapon display tables); the weapon branches here are intentionally skipped.
+3D armor geometry/256x256 layers are owned by ``armor_sets.py``. Do not run the
+legacy armor-layer stage against the current 256x256 files.
 """
 
 from __future__ import annotations
@@ -532,8 +531,10 @@ def model_json(item_id: str, category: str) -> dict:
 
 
 def validate(stage: Path) -> None:
-    for item_id in ITEMS:
-        icon = Image.open(stage / "textures" / "item" / f"{item_id}.png")
+	for item_id in ITEMS:
+		if item_id in WEAPONS:
+			continue
+		icon = Image.open(stage / "textures" / "item" / f"{item_id}.png")
         if icon.size != (32, 32) or icon.mode != "RGBA":
             raise RuntimeError(f"invalid item icon {item_id}: {icon.size} {icon.mode}")
         model = json.loads((stage / "models" / "item" / f"{item_id}.json").read_text(encoding="utf-8"))
@@ -594,8 +595,10 @@ def write_staged() -> None:
         (stage / "textures" / "item").mkdir(parents=True)
         (stage / "textures" / "models" / "armor").mkdir(parents=True)
         (stage / "models" / "item").mkdir(parents=True)
-        for item_id, recipe in ITEMS.items():
-            draw_icon(item_id, recipe).save(stage / "textures" / "item" / f"{item_id}.png")
+		for item_id, recipe in ITEMS.items():
+			if item_id in WEAPONS:
+				continue
+			draw_icon(item_id, recipe).save(stage / "textures" / "item" / f"{item_id}.png")
             category = "weapon" if item_id in WEAPONS else "gear"
             if category == "weapon":
                 weapon_atlas(RAMPS[recipe[1]]).save(stage / "textures" / "item" / f"{item_id}_model.png")

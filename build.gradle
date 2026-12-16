@@ -268,11 +268,8 @@ abstract class GearAssetContractTask extends DefaultTask {
 					}
 				}
 			}
-			// 武器是"薄板 + 形状贴图"：GUI 看到贴图形状，手持有厚度。
-			// 段数不再是质量指标 —— 1 段薄板配 32x32 形状贴图，比 15 段方块更像武器。
-			if (json.parent == 'minecraft:item/handheld' && (!json.elements || json.elements.isEmpty())) {
-				errors.add("手持模型没有任何几何: ${model.name}")
-			}
+			// 武器走 2D 高分辨率精灵；display 继承 minecraft:item/handheld。
+			// 不再强制 elements：普通武器没有 3D 几何是预期结果。
 		}
 
 		// 精度预算：单套护甲 cube 上限与贴图上限。

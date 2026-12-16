@@ -160,3 +160,20 @@ jar 内有：
 - **C**：混合——普通武器 2D 精灵，S 级/法器用 3D geo + 特殊 renderer。
 
 按“写实 + 最高完成度 + 不再反复返工”衡量，建议选 **A**。
+
+## 7. 实施结果（2026-12-16）
+
+已按 A 路线落地：
+
+- 删除全部旧武器素材：17 张 `*_model.png`、旧 item model、旧 geo、旧贴图 atlas，
+  以及 `gear-art-b9buv489` 中对应的武器暂存文件；旧的 3D 武器生成器已移除。
+- 新增 `tools/weapon_sprites.py`：17 张 128×128 写实 2D 精灵（金属/皮革/木纹/磨损/
+  局部能量色）。
+- 每把武器 item model 使用 `builtin/entity` + `display` 表；普通武器类仍是
+  `SwordItem`，不接 GeckoLib。
+- Fabric 的 `item/generated` 管线会把高分辨率贴图按 16px 裁剪，因此新增
+  `DshWeaponSpriteRenderer`（Fabric DynamicItemRenderer）绘制 full-UV quad；
+  位置、旋转、缩放全部来自 item model 的 `display`，不在 renderer 里叠加 perspective。
+- 第三人称宽度用相反 90° yaw 修正（自定义 quad 法线与 vanilla 生成面不同），
+  第一人称/GUI/地面/fixed 分别保留独立 display。
+- 真机已验证：第三人称剑身完整可见、手部位置正确；第一人称和生存背包 17 把武器均可辨认。

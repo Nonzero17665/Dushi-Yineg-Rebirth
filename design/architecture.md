@@ -82,10 +82,11 @@
 
 **保留（看起来像垃圾但有用）**
 
-- `gear-art-b9buv489/` —— 构建契约的暂存目录，见 §3。
-- `textures/item/*_model.png` 与 16 个武器 `geo/*.geo.json` —— 武器 3D 手持方案已回退，
-  运行时不再使用；但 `*_model.png` 被 §3 的暂存契约要求，geo 是可用工具链重做的美术源，
-  这一轮不动它们。
+- `gear-art-b9buv489/` —— 构建契约的暂存目录，见 §3；武器旧 `*_model.png` 与旧
+  item model 已移除，只剩仍在使用的护甲/其他物品美术。
+- 武器改为 2D 写实精灵：`tools/weapon_sprites.py` 生成 17 张 128×128 贴图 +
+  `builtin/entity` 模型；`DshWeaponSpriteRenderer` 用 full-UV quad 渲染，display 只写在
+  模型 JSON 中。旧 3D geo/atlas 方案已删除。
 - `design/*.html` —— 面板/预览设计稿，属于交付物。
 
 **其他**
