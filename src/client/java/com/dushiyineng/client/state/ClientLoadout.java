@@ -1,7 +1,9 @@
 package com.dushiyineng.client.state;
 
 import com.dushiyineng.net.DshNetworking;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
@@ -14,6 +16,7 @@ import org.jetbrains.annotations.Nullable;
 public final class ClientLoadout {
 	private static List<ResourceLocation> known = List.of();
 	private static List<ResourceLocation> slots = List.of();
+	private static Map<ResourceLocation, DshNetworking.SkillBrief> briefs = Map.of();
 	private static int active;
 
 	private ClientLoadout() {
@@ -23,6 +26,11 @@ public final class ClientLoadout {
 		known = List.copyOf(payload.known());
 		slots = payload.slots();
 		active = payload.active();
+		Map<ResourceLocation, DshNetworking.SkillBrief> next = new HashMap<>();
+		for (DshNetworking.SkillBrief brief : payload.briefs()) {
+			next.put(brief.id(), brief);
+		}
+		briefs = Map.copyOf(next);
 	}
 
 	public static List<ResourceLocation> known() {
@@ -35,6 +43,12 @@ public final class ClientLoadout {
 
 	public static int active() {
 		return active;
+	}
+
+	/** 已拥有技能的展示数据；没有同步到时返回 null。 */
+	@Nullable
+	public static DshNetworking.SkillBrief brief(ResourceLocation id) {
+		return briefs.get(id);
 	}
 
 	@Nullable

@@ -3,12 +3,14 @@ package com.dushiyineng.net;
 import com.dushiyineng.Dushiyineng;
 import com.dushiyineng.combat.EnergyPool;
 import com.dushiyineng.combat.GuardController;
+import com.dushiyineng.combat.SkillType;
 import com.dushiyineng.core.AbilityTable;
 import com.dushiyineng.core.AbilityType;
 import com.dushiyineng.core.AbilityState;
 import com.dushiyineng.core.DshAttachments;
 import com.dushiyineng.core.LoadoutState;
 import com.dushiyineng.core.ProfileState;
+import com.dushiyineng.core.SkillTable;
 import com.dushiyineng.core.StageStats;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -202,8 +204,18 @@ public final class DshNetworking {
 
 	/** 把整份装载状态推给客户端。面板与轮盘只读这一份。 */
 	public static void sendLoadout(ServerPlayer player, LoadoutState state) {
+		List<SkillBrief> briefs = new ArrayList<>();
+		for (ResourceLocation id : state.known()) {
+			SkillType type = SkillTable.get().get(id);
+			if (type == null) {
+				continue;
+			}
+			briefs.add(new SkillBrief(id, (float) type.cost(), (float) type.range(),
+					(float) type.damage(), type.total(), type.cooldown()));
+		}
 		ServerPlayNetworking.send(player,
-				new LoadoutSyncPayload(new ArrayList<>(state.known()), state.slotList(), state.active()));
+				new LoadoutSyncPayload(new ArrayList<>(state.known()), state.slotList(), state.active(),
+						briefs));
 	}
 
 	/**
@@ -303,12 +315,23 @@ public final class DshNetworking {
 	}
 
 	/**
+	 * 一条已拥有技能的展示数据。
+	 *
+	 * <p>客户端只收到<b>已拥有</b>技能的这五个数值，不拿完整技能表；
+	 * 面板与轮盘用它显示「消耗 / 冷却 / 射程 / 伤害」，不参与任何结算。
+	 */
+	public record SkillBrief(ResourceLocation id, float cost, float range, float damage,
+			int durationTicks, int cooldownTicks) {
+	}
+
+	/**
 	 * 服务端 → 客户端的装载状态。
 	 *
 	 * <p>只含<b>已拥有</b>的技能 —— 未拥有的技能客户端根本不知道存在，
-	 * 技能表不进客户端这条线守住，"情报要自己摸"才不会变成图鉴。
+	 * 技能表不进客户端这条线守住，「情报要自己摸」才不会变成图鉴。
 	 */
-	public record LoadoutSyncPayload(List<ResourceLocation> known, List<ResourceLocation> slots, int active)
+	public record LoadoutSyncPayload(List<ResourceLocation> known, List<ResourceLocation> slots,
+			int active, List<SkillBrief> briefs)
 			implements CustomPacketPayload {
 		public static final Type<LoadoutSyncPayload> TYPE =
 				new Type<>(ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "loadout_sync"));
@@ -327,6 +350,15 @@ public final class DshNetworking {
 						}
 					}
 					buf.writeVarInt(payload.active());
+					buf.writeVarInt(payload.briefs().size());
+					for (SkillBrief brief : payload.briefs()) {
+						buf.writeResourceLocation(brief.id());
+						buf.writeFloat(brief.cost());
+						buf.writeFloat(brief.range());
+						buf.writeFloat(brief.damage());
+						buf.writeVarInt(brief.durationTicks());
+						buf.writeVarInt(brief.cooldownTicks());
+					}
 				},
 				buf -> {
 					int knownSize = buf.readVarInt();
@@ -339,7 +371,14 @@ public final class DshNetworking {
 					for (int i = 0; i < slotSize; i++) {
 						slots.add(buf.readBoolean() ? buf.readResourceLocation() : null);
 					}
-					return new LoadoutSyncPayload(known, slots, buf.readVarInt());
+					int active = buf.readVarInt();
+					int briefSize = buf.readVarInt();
+					List<SkillBrief> briefs = new ArrayList<>(briefSize);
+					for (int i = 0; i < briefSize; i++) {
+						briefs.add(new SkillBrief(buf.readResourceLocation(), buf.readFloat(),
+								buf.readFloat(), buf.readFloat(), buf.readVarInt(), buf.readVarInt()));
+					}
+					return new LoadoutSyncPayload(known, slots, active, briefs);
 				});
 
 		@Override

@@ -47,6 +47,24 @@ public final class ClientCooldowns {
 		return (float) (cooldown.end() - now) / (float) (cooldown.end() - cooldown.start());
 	}
 
+	/** 剩余冷却 tick；已好返回 0。轮盘详情用它显示"还要几秒"。 */
+	public static int remainingTicks(ResourceLocation skill) {
+		Minecraft client = Minecraft.getInstance();
+		if (client.level == null) {
+			return 0;
+		}
+		Cooldown cooldown = COOLDOWNS.get(skill);
+		if (cooldown == null) {
+			return 0;
+		}
+		long now = client.level.getGameTime();
+		if (now >= cooldown.end()) {
+			COOLDOWNS.remove(skill);
+			return 0;
+		}
+		return (int) (cooldown.end() - now);
+	}
+
 	public static void clear() {
 		COOLDOWNS.clear();
 	}
