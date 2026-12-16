@@ -169,6 +169,10 @@ public final class CityGridFeature extends Feature<NoneFeatureConfiguration> {
 			return;
 		}
 		placeModel(level, model, origin, chunk, 0, building.baseY() == BASE_Y);
+		if (model.height() >= 48) {
+			CityFacade.decorateLandmark(level, origin, model.width(), model.depth(),
+					model.height(), chunk, level.getSeed());
+		}
 	}
 
 	private static boolean isConstructionCell(int cellX, int cellZ, long seed) {
@@ -243,7 +247,7 @@ public final class CityGridFeature extends Feature<NoneFeatureConfiguration> {
 							cellZ * CELL + filler.offsetZ());
 					if (filler.part() != null) {
 						placePartBuilding(level, filler.part(), origin, chunk, filler.rotation(),
-								seed, cellX, cellZ);
+								seed, cellX, cellZ, filler.openSides());
 						continue;
 					}
 					BuildingModel model = template(level, filler.template());
@@ -265,7 +269,11 @@ public final class CityGridFeature extends Feature<NoneFeatureConfiguration> {
 	}
 
 	private static void placePartBuilding(WorldGenLevel level, PartBuilding part, BlockPos origin,
-			ChunkPos chunk, int rotation, long seed, int cellX, int cellZ) {
+			ChunkPos chunk, int rotation, long seed, int cellX, int cellZ, int openSides) {
+		// 立面装饰会伸出建筑 2 格；只处理真正相交的 chunk，避免无谓加载模板。
+		if (!intersects(chunk, origin.offset(-2, 0, -2), 35)) {
+			return;
+		}
 		BuildingModel lobby = template(level, part.lobby());
 		if (lobby == null) {
 			return;
@@ -273,6 +281,7 @@ public final class CityGridFeature extends Feature<NoneFeatureConfiguration> {
 		long hash = mix(seed, cellX, cellZ);
 		int floors = part.minFloors() + (int) Math.floorMod(hash >>> 12,
 				part.maxFloors() - part.minFloors() + 1);
+		floors += skylineBonus(part, cellX, cellZ, origin, hash);
 		placeModel(level, lobby, origin, chunk, rotation, false);
 		for (int floor = 1; floor < floors; floor++) {
 			long floorHash = mix(seed, cellX * 31 + floor, cellZ * 17 + floor);
@@ -299,6 +308,9 @@ public final class CityGridFeature extends Feature<NoneFeatureConfiguration> {
 						Block.UPDATE_CLIENTS);
 			}
 		}
+		int roofHeight = roof == null ? 0 : roof.height();
+		CityFacade.decoratePart(level, origin, floors, origin.getY() + floors * 4 + roofHeight,
+				part.style(), openSides, chunk, seed, cellX, cellZ);
 	}
 
 	private static void placeModel(WorldGenLevel level, BuildingModel model, BlockPos origin,
@@ -430,46 +442,46 @@ public final class CityGridFeature extends Feature<NoneFeatureConfiguration> {
 	}
 
 	private record FillerPlacement(ResourceLocation template, int rotation, int offsetX, int offsetZ,
-			PartBuilding part) {
+			PartBuilding part, int openSides) {
 	}
 
 	/** 楼层模块建筑：lobby + 可重复标准层 + roof。 */
 	private record PartBuilding(ResourceLocation lobby, List<ResourceLocation> floors,
-			ResourceLocation roof, int minFloors, int maxFloors) {
+			ResourceLocation roof, int minFloors, int maxFloors, CityFacade.Style style) {
 	}
 
 	private static final PartBuilding PART_OFFICE = new PartBuilding(
 			id("part_lobby_a"), List.of(id("part_office_floor_a"), id("part_office_floor_b"),
 					id("part_office_floor_c")),
-			id("part_roof_a"), 4, 15);
+			id("part_roof_a"), 4, 15, CityFacade.Style.OFFICE);
 	private static final PartBuilding PART_APARTMENT = new PartBuilding(
 			id("part_lobby_b"), List.of(id("part_apartment_floor_a"), id("part_apartment_floor_b"),
 					id("part_apartment_floor_c")),
-			id("part_roof_b"), 3, 7);
+			id("part_roof_b"), 3, 7, CityFacade.Style.RESIDENTIAL);
 	private static final PartBuilding PART_HOTEL = new PartBuilding(
 			id("part_lobby_hotel"), List.of(id("part_hotel_floor_a"), id("part_hotel_floor_b"),
 					id("part_hotel_floor_c")),
-			id("part_roof_hotel"), 4, 11);
+			id("part_roof_hotel"), 4, 11, CityFacade.Style.HOTEL);
 	private static final PartBuilding PART_RETAIL = new PartBuilding(
 			id("part_lobby_shop"), List.of(id("part_retail_floor_a"), id("part_retail_floor_b")),
-			id("part_roof_c"), 2, 4);
+			id("part_roof_c"), 2, 4, CityFacade.Style.RETAIL);
 	private static final PartBuilding PART_CIVIC = new PartBuilding(
 			id("part_lobby_civic"), List.of(id("part_civic_floor_a"), id("part_civic_floor_b")),
-			id("part_roof_civic"), 3, 5);
+			id("part_roof_civic"), 3, 5, CityFacade.Style.CIVIC);
 	private static final PartBuilding PART_HOSPITAL = new PartBuilding(
 			id("part_lobby_hospital"), List.of(id("part_hospital_floor_a"),
 					id("part_hospital_floor_b")),
-			id("part_roof_hospital"), 3, 6);
+			id("part_roof_hospital"), 3, 6, CityFacade.Style.HOSPITAL);
 	private static final PartBuilding PART_LAB = new PartBuilding(
 			id("part_lobby_lab"), List.of(id("part_lab_floor_a"), id("part_lab_floor_b")),
-			id("part_roof_lab"), 3, 7);
+			id("part_roof_lab"), 3, 7, CityFacade.Style.LAB);
 	private static final PartBuilding PART_ACADEMY = new PartBuilding(
 			id("part_lobby_academy"), List.of(id("part_academy_floor_a"),
 					id("part_academy_floor_b")),
-			id("part_roof_academy"), 3, 5);
+			id("part_roof_academy"), 3, 5, CityFacade.Style.ACADEMY);
 	private static final PartBuilding PART_LIBRARY = new PartBuilding(
 			id("part_lobby_library"), List.of(id("part_library_floor_a")),
-			id("part_roof_library"), 3, 5);
+			id("part_roof_library"), 3, 5, CityFacade.Style.LIBRARY);
 	private static final List<PartBuilding> ALL_PARTS = List.of(PART_OFFICE, PART_APARTMENT,
 			PART_HOTEL, PART_RETAIL, PART_CIVIC, PART_HOSPITAL, PART_LAB, PART_ACADEMY,
 			PART_LIBRARY);
@@ -511,9 +523,23 @@ public final class CityGridFeature extends Feature<NoneFeatureConfiguration> {
 		District district = district(cellX, cellZ);
 		for (int lot = 0; lot < LOTS.length; lot++) {
 			int rotation = LOTS[lot][1] < CELL / 2 ? 0 : 2;
+			int openSides = 0;
+			if (LOTS[lot][0] == 14) {
+				openSides |= CityFacade.SIDE_WEST;
+			}
+			if (LOTS[lot][0] == 82) {
+				openSides |= CityFacade.SIDE_EAST;
+			}
+			if (LOTS[lot][1] == 14) {
+				openSides |= CityFacade.SIDE_NORTH;
+			}
+			if (LOTS[lot][1] == 82) {
+				openSides |= CityFacade.SIDE_SOUTH;
+			}
 			PartBuilding part = partFor(district, lot, distance, hash);
 			if (part != null) {
-				result.add(new FillerPlacement(null, rotation, LOTS[lot][0], LOTS[lot][1], part));
+				result.add(new FillerPlacement(null, rotation, LOTS[lot][0], LOTS[lot][1], part,
+						openSides));
 				continue;
 			}
 			List<ResourceLocation> pool;
@@ -532,7 +558,8 @@ public final class CityGridFeature extends Feature<NoneFeatureConfiguration> {
 				pool = LOW_FILLERS;
 			}
 			ResourceLocation template = pool.get((int) Math.floorMod(hash >>> (17 + lot * 7), pool.size()));
-			result.add(new FillerPlacement(template, rotation, LOTS[lot][0], LOTS[lot][1], null));
+			result.add(new FillerPlacement(template, rotation, LOTS[lot][0], LOTS[lot][1], null,
+					openSides));
 		}
 		return result;
 	}
@@ -596,6 +623,28 @@ public final class CityGridFeature extends Feature<NoneFeatureConfiguration> {
 			return PART_RETAIL;
 		}
 		return null; // 工业区保留完整厂房/停车楼资产
+	}
+
+	/**
+	 * 天际线编排：中央商务区（距离 2–4 个街区）只抬升转角地块的办公/酒店，
+	 * 形成一圈有高度差的地标簇，而不是每栋楼都随机变高。
+	 */
+	private static int skylineBonus(PartBuilding part, int cellX, int cellZ, BlockPos origin, long hash) {
+		if (part.style() != CityFacade.Style.OFFICE && part.style() != CityFacade.Style.HOTEL) {
+			return 0;
+		}
+		int distance = Math.max(Math.abs(cellX), Math.abs(cellZ));
+		if (distance < 2 || distance > 4) {
+			return 0;
+		}
+		int offsetX = origin.getX() - cellX * CELL;
+		int offsetZ = origin.getZ() - cellZ * CELL;
+		boolean corner = (offsetX == 14 || offsetX == 82)
+				&& (offsetZ == 14 || offsetZ == 82);
+		if (!corner) {
+			return 0;
+		}
+		return 2 + (int) Math.floorMod(hash >>> 45, 3);
 	}
 
 	private static District district(int cellX, int cellZ) {
