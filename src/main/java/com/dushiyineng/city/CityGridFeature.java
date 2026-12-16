@@ -44,8 +44,13 @@ public final class CityGridFeature extends Feature<NoneFeatureConfiguration> {
 	public static final int ROAD_WIDTH = 10;
 	public static final int CITY_HALF_CELLS = 8;
 	public static final int BASE_Y = 64;
+	/** 32×32 模块楼层的电梯厅本地坐标；与 citygen.py 的 (15,15) 保持一致。 */
+	public static final int CORE_LOCAL_X = 15;
+	public static final int CORE_LOCAL_Z = 15;
 
 	private static final Map<ResourceLocation, BuildingModel> CACHE = new ConcurrentHashMap<>();
+	/** 每个模板里解析不到注册表的方块 id 数量；自测把它当失败而不是静默变空气。 */
+	private static final Map<ResourceLocation, Integer> UNKNOWN_BLOCKS = new ConcurrentHashMap<>();
 	private static final Rotation[] ROTATIONS = {Rotation.NONE, Rotation.CLOCKWISE_90,
 			Rotation.CLOCKWISE_180, Rotation.COUNTERCLOCKWISE_90};
 
@@ -284,7 +289,8 @@ public final class CityGridFeature extends Feature<NoneFeatureConfiguration> {
 			placeModel(level, roof, origin.above(floors * 4), chunk, rotation, false);
 		}
 		// 电梯面板贯穿所有楼层。
-		BlockPos core = rotate(new BlockPos(8, 0, 8), 32, 32, rotation);
+		// 新模块的电梯厅在楼层正中 (15,15)；旧 8,8 坐标只对应旧版半层平面。
+		BlockPos core = rotate(new BlockPos(CORE_LOCAL_X, 0, CORE_LOCAL_Z), 32, 32, rotation);
 		for (int floor = 0; floor < floors; floor++) {
 			BlockPos elevator = origin.offset(core.getX(), 1 + floor * 4, core.getZ());
 			if ((elevator.getX() >> 4) == chunk.x && (elevator.getZ() >> 4) == chunk.z) {
@@ -318,7 +324,8 @@ public final class CityGridFeature extends Feature<NoneFeatureConfiguration> {
 		}
 		// 电梯面板每个楼层一份，玩家上行后能在新楼层继续操作；电梯井本身不额外占方块。
 		if (autoElevator && model.height() > 11) {
-			BlockPos core = rotate(new BlockPos(8, 0, 8), model.width(), model.depth(), rotation);
+		BlockPos core = rotate(new BlockPos(CORE_LOCAL_X, 0, CORE_LOCAL_Z), model.width(),
+				model.depth(), rotation);
 			for (int floor = 0; 1 + floor * 4 < model.height(); floor++) {
 				BlockPos elevator = origin.offset(core.getX(), 1 + floor * 4, core.getZ());
 				if ((elevator.getX() >> 4) == chunk.x && (elevator.getZ() >> 4) == chunk.z) {
@@ -374,6 +381,45 @@ public final class CityGridFeature extends Feature<NoneFeatureConfiguration> {
 		return model == null ? -1 : model.exposedGlass().size();
 	}
 
+	/**
+	 * 自测探针：布局表、全部填充池、独立地标与模块化模板都必须可读且非空。
+	 * 这条把"某个 NBT 没生成/被删/坏了"挡在进游戏之前。
+	 */
+	public static int validateAllTemplates(ServerLevel level) {
+		Set<ResourceLocation> ids = new HashSet<>();
+		for (CityBuildingSpec building : CityLayoutTable.get().buildings()) {
+			ids.add(building.template());
+		}
+		ids.addAll(TALL_FILLERS);
+		ids.addAll(MID_FILLERS);
+		ids.addAll(LOW_FILLERS);
+		ids.addAll(RESIDENTIAL_FILLERS);
+		ids.addAll(CIVIC_FILLERS);
+		ids.addAll(INDUSTRIAL_FILLERS);
+		ids.addAll(List.of(id("mall"), id("bus_terminal"), id("subway"), id("gateway"),
+				id("park"), id("construction_site")));
+		for (PartBuilding part : ALL_PARTS) {
+			ids.add(part.lobby());
+			ids.addAll(part.floors());
+			ids.add(part.roof());
+		}
+		int errors = 0;
+		for (ResourceLocation id : ids) {
+			BuildingModel model = template(level, id);
+			if (model == null || model.blocks().isEmpty()) {
+				errors++;
+				Dushiyineng.LOGGER.error("[city-test] 建筑模板缺失或为空：{}", id);
+			}
+			int unknown = UNKNOWN_BLOCKS.getOrDefault(id, 0);
+			if (unknown > 0) {
+				errors += unknown;
+			}
+		}
+		Dushiyineng.LOGGER.info("[city-test] 布局/填充/地标/模块模板合计 {} 个，错误={}",
+				ids.size(), errors);
+		return errors;
+	}
+
 	private static BlockPos rotate(BlockPos pos, int width, int depth, int rotation) {
 		return switch (Math.floorMod(rotation, 4)) {
 			case 1 -> new BlockPos(depth - 1 - pos.getZ(), pos.getY(), pos.getX());
@@ -393,20 +439,40 @@ public final class CityGridFeature extends Feature<NoneFeatureConfiguration> {
 	}
 
 	private static final PartBuilding PART_OFFICE = new PartBuilding(
-			id("part_lobby_a"), List.of(id("part_office_floor_a"), id("part_office_floor_b")),
+			id("part_lobby_a"), List.of(id("part_office_floor_a"), id("part_office_floor_b"),
+					id("part_office_floor_c")),
 			id("part_roof_a"), 4, 15);
 	private static final PartBuilding PART_APARTMENT = new PartBuilding(
-			id("part_lobby_b"), List.of(id("part_apartment_floor_a"), id("part_apartment_floor_b")),
+			id("part_lobby_b"), List.of(id("part_apartment_floor_a"), id("part_apartment_floor_b"),
+					id("part_apartment_floor_c")),
 			id("part_roof_b"), 3, 7);
 	private static final PartBuilding PART_HOTEL = new PartBuilding(
-			id("part_lobby_a"), List.of(id("part_hotel_floor_a"), id("part_hotel_floor_b")),
-			id("part_roof_a"), 4, 11);
+			id("part_lobby_hotel"), List.of(id("part_hotel_floor_a"), id("part_hotel_floor_b"),
+					id("part_hotel_floor_c")),
+			id("part_roof_hotel"), 4, 11);
 	private static final PartBuilding PART_RETAIL = new PartBuilding(
-			id("part_lobby_shop"), List.of(id("part_retail_floor")),
+			id("part_lobby_shop"), List.of(id("part_retail_floor_a"), id("part_retail_floor_b")),
 			id("part_roof_c"), 2, 4);
 	private static final PartBuilding PART_CIVIC = new PartBuilding(
-			id("part_lobby_b"), List.of(id("part_civic_floor")),
-			id("part_roof_b"), 3, 5);
+			id("part_lobby_civic"), List.of(id("part_civic_floor_a"), id("part_civic_floor_b")),
+			id("part_roof_civic"), 3, 5);
+	private static final PartBuilding PART_HOSPITAL = new PartBuilding(
+			id("part_lobby_hospital"), List.of(id("part_hospital_floor_a"),
+					id("part_hospital_floor_b")),
+			id("part_roof_hospital"), 3, 6);
+	private static final PartBuilding PART_LAB = new PartBuilding(
+			id("part_lobby_lab"), List.of(id("part_lab_floor_a"), id("part_lab_floor_b")),
+			id("part_roof_lab"), 3, 7);
+	private static final PartBuilding PART_ACADEMY = new PartBuilding(
+			id("part_lobby_academy"), List.of(id("part_academy_floor_a"),
+					id("part_academy_floor_b")),
+			id("part_roof_academy"), 3, 5);
+	private static final PartBuilding PART_LIBRARY = new PartBuilding(
+			id("part_lobby_library"), List.of(id("part_library_floor_a")),
+			id("part_roof_library"), 3, 5);
+	private static final List<PartBuilding> ALL_PARTS = List.of(PART_OFFICE, PART_APARTMENT,
+			PART_HOTEL, PART_RETAIL, PART_CIVIC, PART_HOSPITAL, PART_LAB, PART_ACADEMY,
+			PART_LIBRARY);
 
 	/** 128×128 街区内的四个标准地块，建筑不随机撒点。 */
 	private static final int[][] LOTS = {{14, 14}, {48, 14}, {82, 14},
@@ -491,16 +557,43 @@ public final class CityGridFeature extends Feature<NoneFeatureConfiguration> {
 			return lot < 2 ? PART_APARTMENT : PART_RETAIL;
 		}
 		if (district == District.CIVIC) {
+			long pick = Math.floorMod(hash >>> 37, 12L);
+			if (pick == 0L) {
+				return PART_LIBRARY;
+			} else if (pick == 1L) {
+				return PART_ACADEMY;
+			} else if (pick == 2L) {
+				return PART_HOSPITAL;
+			} else if (pick == 3L) {
+				return PART_LAB;
+			}
 			return PART_CIVIC;
 		}
 		if (district == District.CBD) {
 			if (lot == 0 && distance <= 4 && Math.floorMod(hash >>> 41, 4L) == 0L) {
 				return null; // 保留一个真正的全塔楼地块
 			}
-			return lot < 2 ? PART_OFFICE : PART_RETAIL;
+			if (lot < 2) {
+				return PART_OFFICE;
+			}
+			if (lot == 2) {
+				long pick = Math.floorMod(hash >>> 29, 6L);
+				if (pick == 0L) {
+					return PART_HOTEL;
+				} else if (pick == 1L) {
+					return PART_LAB;
+				}
+			}
+			return PART_RETAIL;
 		}
 		if (district == District.MIXED) {
-			return lot == 0 ? PART_OFFICE : PART_RETAIL;
+			if (lot == 0) {
+				return PART_OFFICE;
+			}
+			if (lot == 1 && Math.floorMod(hash >>> 43, 3L) == 0L) {
+				return PART_HOTEL;
+			}
+			return PART_RETAIL;
 		}
 		return null; // 工业区保留完整厂房/停车楼资产
 	}
@@ -564,12 +657,22 @@ public final class CityGridFeature extends Feature<NoneFeatureConfiguration> {
 			int depth = size.getInt(2);
 			ListTag palette = root.getList("palette", 10);
 			List<BlockState> states = new ArrayList<>(palette.size());
+			int unknownBlocks = 0;
 				for (int i = 0; i < palette.size(); i++) {
 					CompoundTag entry = palette.getCompound(i);
 					ResourceLocation blockId = ResourceLocation.tryParse(entry.getString("Name"));
 					Block block = blockId == null ? Blocks.AIR : BuiltInRegistries.BLOCK.get(blockId);
+					if (block == Blocks.AIR && blockId != null && !"air".equals(blockId.getPath())) {
+						Dushiyineng.LOGGER.warn("[city] 模板 {} 引用了未知方块：{}", id, blockId);
+						unknownBlocks++;
+					}
 					states.add(blockState(block, entry));
 				}
+			if (unknownBlocks > 0) {
+				UNKNOWN_BLOCKS.put(id, unknownBlocks);
+			} else {
+				UNKNOWN_BLOCKS.remove(id);
+			}
 			ListTag blocks = root.getList("blocks", 10);
 			List<BlockEntry> entries = new ArrayList<>(blocks.size());
 			for (int i = 0; i < blocks.size(); i++) {

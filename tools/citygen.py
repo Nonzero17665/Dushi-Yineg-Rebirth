@@ -106,6 +106,18 @@ STYLES = {
         "carpet": "minecraft:gray_carpet",
         "interior": "minecraft:smooth_stone",
     },
+    "lab": {
+        "floor": "minecraft:smooth_quartz",
+        "roof": "minecraft:smooth_stone",
+        "wall": "minecraft:white_concrete",
+        "spandrel": "minecraft:light_blue_concrete",
+        "mullion": "minecraft:polished_diorite",
+        "glass": "minecraft:glass",
+        "dark_glass": "minecraft:light_blue_stained_glass",
+        "accent": "minecraft:cyan_concrete",
+        "carpet": "minecraft:light_gray_carpet",
+        "interior": "minecraft:smooth_quartz",
+    },
 }
 
 
@@ -232,11 +244,11 @@ class Canvas:
 
 
 def is_core(x, z):
-    return 7 <= x <= 9 and 7 <= z <= 9
+    return 13 <= x <= 17 and 14 <= z <= 17
 
 
 def is_stair(x, z):
-    return 3 <= x <= 5 and 3 <= z <= 7
+    return 2 <= x <= 6 and 9 <= z <= 13
 
 
 def reserved_floor(x, z):
@@ -244,31 +256,35 @@ def reserved_floor(x, z):
 
 
 def stairs(c: Canvas, y: int):
-    """Build one straight flight from the floor at y to the next level."""
+    """Build one straight flight from the floor at y-4 to the floor at y.
+
+    楼梯井在西北角 (x=2..6, z=9..13)，门开向中央走廊 (z=13, x=4)。
+    旧的 3 步直跑只有 3m 升 4m，配合 32x32 模块统一使用。
+    """
     if y < 4:
         return
     stair_props = {"facing": "north", "half": "bottom", "shape": "straight", "waterlogged": "false"}
-    c.air(4, y, 4)
-    c.set(4, y - 3, 6, "minecraft:polished_andesite_stairs", stair_props)
-    c.set(4, y - 2, 5, "minecraft:polished_andesite_stairs", stair_props)
-    c.set(4, y - 1, 4, "minecraft:polished_andesite_stairs", stair_props)
+    c.air(4, y, 11)
+    c.set(4, y - 3, 13, "minecraft:polished_andesite_stairs", stair_props)
+    c.set(4, y - 2, 12, "minecraft:polished_andesite_stairs", stair_props)
+    c.set(4, y - 1, 11, "minecraft:polished_andesite_stairs", stair_props)
     # 楼梯井侧墙与顶部照明
     for yy in range(y - 3, y):
-        c.set(3, yy, 5, c.style["wall"])
-        c.set(5, yy, 5, c.style["wall"])
-    c.set(4, y + 1, 4, AIR)
+        c.set(3, yy, 12, c.style["wall"])
+        c.set(5, yy, 12, c.style["wall"])
+    c.air(4, y + 1, 11)
 
 
 def floor_slab(c: Canvas, y: int, x0: int, z0: int, x1: int, z1: int, skip=None):
     skip = set(skip or set())
-    skip.add((4, 4))
     mats = c.style["floor"]
     c.fill(x0, y, z0, x1, y, z1, mats, skip=skip)
-    # 天花板灯：嵌在楼板上，给下一层提供照明，也形成亮窗节奏。
+    # 吊顶灯：放在本层天花板下方（y+3），更接近现实办公/酒店的嵌入式灯盘；
+    # 室内隔墙后画会覆盖落在墙里的那一盏，留下的灯正好在房间/走廊上。
     for x in range(x0 + 3, x1, 6):
         for z in range(z0 + 3, z1, 6):
             if (x, z) not in skip and not reserved_floor(x, z):
-                c.set(x, y, z, "minecraft:sea_lantern")
+                c.set(x, y + 3, z, "minecraft:sea_lantern")
 
 
 def facade(c: Canvas, y: int, x0: int, z0: int, x1: int, z1: int, ground=False, level=0):
@@ -317,9 +333,9 @@ def partition(c: Canvas, y: int, x0: int, z0: int, x1: int, z1: int, mat=None, h
 
 
 def desk(c: Canvas, x, y, z, width=2):
-    c.set(x, y, z, "minecraft:smooth_quartz_block")
+    c.set(x, y, z, "minecraft:smooth_quartz")
     if width > 1:
-        c.set(x + 1, y, z, "minecraft:smooth_quartz_block")
+        c.set(x + 1, y, z, "minecraft:smooth_quartz")
     c.set(x, y + 1, z, "minecraft:black_concrete")
     c.set(x + 1, y + 1, z, "minecraft:black_concrete")
 
@@ -341,134 +357,10 @@ def bed(c: Canvas, x, y, z, facing="south"):
           {"facing": facing, "part": "head", "occupied": "false"})
 
 
-def office_floor(c: Canvas, y: int, x0: int, z0: int, x1: int, z1: int, level: int):
-    st = c.style
-    # 环形走廊，核心筒和楼梯间周围留空。
-    c.fill(x0 + 1, y + 1, z0 + 7, x1 - 1, y + 1, z1 - 7, st["carpet"])
-    c.partition(y, x0 + 1, z0 + 7, x1 - 1, z0 + 7)
-    c.partition(y, x0 + 1, z1 - 7, x1 - 1, z1 - 7)
-    # 北侧会议室 / 茶水间
-    if level % 2 == 0:
-        c.partition(y, x0 + 11, z0 + 1, x0 + 11, z0 + 6)
-        c.partition(y, x0 + 11, z0 + 6, x1 - 1, z0 + 6)
-        c.set(x0 + 15, y + 1, z0 + 3, "minecraft:smooth_quartz_block")
-        c.set(x0 + 16, y + 1, z0 + 3, "minecraft:smooth_quartz_block")
-        for x in range(x0 + 14, x0 + 18):
-            chair(c, x, y + 1, z0 + 2, "south")
-            chair(c, x, y + 1, z0 + 4, "north")
-        c.sign(x0 + 12, y + 1, z0 + 2, ["会议室", "MEETING"], 8)
-    # 办公工位，避开核心筒。
-    for x in range(x0 + 11, x1 - 2, 4):
-        for z in (z0 + 11, z0 + 16, z1 - 6):
-            if reserved_floor(x, z):
-                continue
-            desk(c, x, y + 1, z)
-            chair(c, x, y + 1, z - 1, "south")
-    # 茶水间
-    c.set(x0 + 2, y + 1, z0 + 2, "minecraft:barrel")
-    c.set(x0 + 3, y + 1, z0 + 2, "minecraft:barrel")
-    c.set(x0 + 4, y + 1, z0 + 2, "minecraft:water_cauldron")
-    c.sign(x0 + 2, y + 1, z0 + 4, ["茶水间", "PANTRY"], 8)
-    # 卫生间与绿植
-    c.set(x0 + 2, y + 1, z1 - 5, "minecraft:cauldron")
-    c.set(x0 + 3, y + 1, z1 - 5, "minecraft:cauldron")
-    plant(c, x0 + 2, y + 1, z1 - 7)
-    c.sign(x0 + 2, y + 1, z1 - 6, ["卫生间", "WC"], 8)
-
-
-def hotel_floor(c: Canvas, y: int, x0: int, z0: int, x1: int, z1: int, level: int):
-    st = c.style
-    c.fill(x0 + 1, y + 1, z0 + 10, x1 - 1, y + 1, z1 - 10, st["carpet"])
-    # 客房沿两侧排列，中央走廊。
-    c.partition(y, x0 + 1, z0 + 9, x1 - 1, z0 + 9)
-    c.partition(y, x0 + 1, z1 - 9, x1 - 1, z1 - 9)
-    for x in range(x0 + 2, x1 - 1, 5):
-        c.partition(y, x, z0 + 1, x, z0 + 8)
-        bed(c, x + 1, y + 1, z0 + 5)
-        c.set(x + 1, y + 1, z0 + 3, "minecraft:smooth_quartz_slab",
-              {"type": "bottom", "waterlogged": "false"})
-        c.set(x + 2, y + 1, z0 + 3, "minecraft:black_concrete")
-        plant(c, x + 3, y + 1, z0 + 2)
-    for x in range(x0 + 2, x1 - 1, 5):
-        c.partition(y, x, z1 - 8, x, z1 - 1)
-        bed(c, x + 1, y + 1, z1 - 5, "north")
-        c.set(x + 1, y + 1, z1 - 3, "minecraft:smooth_quartz_slab",
-              {"type": "bottom", "waterlogged": "false"})
-    c.sign(x0 + 2, y + 1, z0 + 10, ["客房区", f"FLOOR {level}"], 8)
-
-
-def apartment_floor(c: Canvas, y: int, x0: int, z0: int, x1: int, z1: int, level: int):
-    st = c.style
-    c.fill(x0 + 1, y + 1, z0 + 10, x1 - 1, y + 1, z1 - 10, st["carpet"])
-    c.partition(y, x0 + 1, z0 + 9, x1 - 1, z0 + 9)
-    c.partition(y, x0 + 1, z1 - 9, x1 - 1, z1 - 9)
-    for x in range(x0 + 1, x1 - 2, 6):
-        c.partition(y, x, z0 + 1, x, z0 + 8)
-        bed(c, x + 1, y + 1, z0 + 5)
-        c.set(x + 1, y + 1, z0 + 2, "minecraft:barrel")
-        c.set(x + 2, y + 1, z0 + 2, "minecraft:smoker")
-        plant(c, x + 4, y + 1, z0 + 2)
-    for x in range(x0 + 1, x1 - 2, 6):
-        c.partition(y, x, z1 - 8, x, z1 - 1)
-        bed(c, x + 1, y + 1, z1 - 5, "north")
-        c.set(x + 2, y + 1, z1 - 3, "minecraft:white_wool")
-    c.sign(x0 + 1, y + 1, z0 + 10, ["住宅层", f"FLOOR {level}"], 8)
-
-
-def hospital_floor(c: Canvas, y: int, x0: int, z0: int, x1: int, z1: int, level: int):
-    st = c.style
-    c.fill(x0 + 1, y + 1, z0 + 10, x1 - 1, y + 1, z1 - 10, st["carpet"])
-    c.partition(y, x0 + 1, z0 + 9, x1 - 1, z0 + 9)
-    c.partition(y, x0 + 1, z1 - 9, x1 - 1, z1 - 9)
-    for x in range(x0 + 2, x1 - 2, 5):
-        c.partition(y, x, z0 + 1, x, z0 + 8)
-        bed(c, x + 1, y + 1, z0 + 5)
-        c.set(x + 2, y + 1, z0 + 2, "minecraft:cauldron")
-        c.set(x + 3, y + 1, z0 + 2, "minecraft:white_concrete")
-        c.sign(x + 1, y + 1, z0 + 2, ["病房", f"WARD {level}"], 8)
-    for x in range(x0 + 2, x1 - 2, 5):
-        c.partition(y, x, z1 - 8, x, z1 - 1)
-        bed(c, x + 1, y + 1, z1 - 5, "north")
-        c.set(x + 2, y + 1, z1 - 3, "minecraft:cauldron")
-
-
-def civic_floor(c: Canvas, y: int, x0: int, z0: int, x1: int, z1: int, level: int):
-    st = c.style
-    c.fill(x0 + 1, y + 1, z0 + 10, x1 - 1, y + 1, z1 - 10, st["carpet"])
-    c.partition(y, x0 + 1, z0 + 9, x1 - 1, z0 + 9)
-    c.partition(y, x0 + 1, z1 - 9, x1 - 1, z1 - 9)
-    for x in range(x0 + 2, x1 - 2, 5):
-        c.partition(y, x, z0 + 1, x, z0 + 8)
-        c.set(x + 1, y + 1, z0 + 4, "minecraft:bookshelf")
-        c.set(x + 2, y + 1, z0 + 4, "minecraft:bookshelf")
-        c.set(x + 2, y + 1, z0 + 2, "minecraft:smooth_quartz_slab",
-              {"type": "bottom", "waterlogged": "false"})
-    for x in range(x0 + 2, x1 - 2, 5):
-        c.partition(y, x, z1 - 8, x, z1 - 1)
-        c.set(x + 1, y + 1, z1 - 4, "minecraft:bookshelf")
-        c.set(x + 2, y + 1, z1 - 4, "minecraft:bookshelf")
-        c.sign(x + 1, y + 1, z1 - 6, ["办公室", "OFFICE"], 8)
-
-
-def lobby(c: Canvas, y: int, x0: int, z0: int, x1: int, z1: int, style: str):
-    st = c.style
-    # 先铺地毯，再放家具/导视，避免填充覆盖告示牌和绿植。
-    c.fill(x0 + 1, y + 1, z0 + 1, x1 - 1, y + 1, z0 + 7, st["carpet"])
-    c.set(x0 + 5, y + 1, z0 + 3, "minecraft:smooth_quartz_slab",
-          {"type": "bottom", "waterlogged": "false"})
-    c.set(x0 + 6, y + 1, z0 + 3, "minecraft:smooth_quartz_slab",
-          {"type": "bottom", "waterlogged": "false"})
-    c.set(x0 + 7, y + 1, z0 + 3, "minecraft:black_concrete")
-    c.sign(x0 + 5, y + 1, z0 + 2, ["接待", "RECEPTION"], 8)
-    c.sign(x0 + 14, y + 1, z0 + 3, ["电梯厅", "ELEVATOR"], 8)
-    c.set(x0 + 2, y + 1, z0 + 5, "minecraft:barrel")
-    plant(c, x0 + 2, y + 1, z0 + 7)
-    plant(c, x1 - 2, y + 1, z0 + 7)
-
-
 def roof(c: Canvas, y: int, x0: int, z0: int, x1: int, z1: int, style: str, skip=None):
     st = c.style
     c.fill(x0, y, z0, x1, y, z1, st["roof"], skip=skip)
+    # 女儿墙：2m 高，压住屋面轮廓
     for x in range(x0, x1 + 1):
         for z in (z0, z1):
             c.set(x, y + 1, z, st["mullion"])
@@ -477,98 +369,1016 @@ def roof(c: Canvas, y: int, x0: int, z0: int, x1: int, z1: int, style: str, skip
         for x in (x0, x1):
             c.set(x, y + 1, z, st["mullion"])
             c.set(x, y + 2, z, st["mullion"])
-    # 屋顶设备与天线
-    if x1 - x0 >= 12:
-        c.fill(x0 + 3, y + 1, z0 + 3, x0 + 7, y + 2, z0 + 7, "minecraft:iron_block")
-        c.set(x0 + 5, y + 3, z0 + 5, "minecraft:lightning_rod")
     # 顶部灯带
     for x in range(x0 + 2, x1 - 1, 5):
         c.set(x, y + 1, z0 + 1, "minecraft:sea_lantern")
+    if x1 - x0 < 12:
+        return
+    # 设备间/机房：所有类型都有，放在西北角
+    c.fill(x0 + 2, y + 1, z0 + 2, x0 + 9, y + 2, z0 + 8, "minecraft:iron_block")
+    c.fill(x0 + 3, y + 3, z0 + 3, x0 + 8, y + 3, z0 + 7, "minecraft:light_gray_concrete")
+    for x in (x0 + 3, x0 + 6, x0 + 8):
+        c.set(x, y + 1, z0 + 8, "minecraft:iron_trapdoor",
+              {"facing": "north", "half": "bottom", "open": "false", "waterlogged": "false"})
+    c.set(x0 + 2, y + 3, z0 + 2, "minecraft:lightning_rod")
+    c.set(x0 + 9, y + 3, z0 + 8, "minecraft:sea_lantern")
+    # 太阳能板阵列：现代办公楼/实验室/商场的屋顶标配
+    if style in ("office", "hotel", "hospital", "civic", "bank", "lab", "retail", "mall"):
+        for x in range(x0 + 12, x1 - 1, 4):
+            for z in range(z0 + 2, z0 + 9, 3):
+                c.set(x, y + 1, z, "minecraft:blue_concrete")
+                c.set(x + 1, y + 1, z, "minecraft:blue_concrete")
+                c.set(x, y + 1, z + 1, "minecraft:blue_concrete")
+                c.set(x + 1, y + 1, z + 1, "minecraft:blue_concrete")
+                c.set(x, y + 2, z, "minecraft:iron_block")
+                c.set(x + 1, y + 2, z + 1, "minecraft:iron_block")
+    if style in ("apartment", "academy", "library"):
+        # 屋顶花园：树池、花箱、长椅、廊架
+        for x in range(x0 + 13, x1 - 1, 5):
+            for z in (z0 + 4, z0 + 9, z0 + 14):
+                c.set(x, y + 1, z, "minecraft:oak_log")
+                c.set(x, y + 2, z, "minecraft:oak_leaves")
+                c.set(x, y + 3, z, "minecraft:oak_leaves")
+                c.set(x + 2, y + 1, z + 2, "minecraft:white_concrete")
+                c.set(x + 2, y + 2, z + 2, "minecraft:potted_bamboo")
+        for x in range(x0 + 14, x1 - 2, 6):
+            c.set(x, y + 1, z0 + 6, "minecraft:spruce_stairs",
+                  {"facing": "south", "half": "bottom", "shape": "straight", "waterlogged": "false"})
+            c.set(x + 1, y + 1, z0 + 6, "minecraft:spruce_stairs",
+                  {"facing": "south", "half": "bottom", "shape": "straight", "waterlogged": "false"})
+        for x in range(x0 + 12, x1 - 2, 4):
+            for z in range(z0 + 12, z0 + 16):
+                c.set(x, y + 2, z, "minecraft:oak_fence")
+                if z == z0 + 12:
+                    c.set(x, y + 3, z, "minecraft:oak_log")
+    if style == "hospital":
+        # 停机坪：红白方格 + H 标识
+        hx0, hx1 = x0 + 13, x0 + 27
+        hz0, hz1 = z0 + 17, z0 + 27
+        for x in range(hx0, hx1 + 1):
+            for z in range(hz0, hz1 + 1):
+                edge = x in (hx0, hx1) or z in (hz0, hz1)
+                c.set(x, y + 1, z, "minecraft:red_concrete" if edge else "minecraft:light_gray_concrete")
+        for x in (x0 + 17, x0 + 23):
+            for z in range(hz0 + 3, hz1 - 2):
+                c.set(x, y + 2, z, "minecraft:white_concrete")
+        for z in range(hz0 + 4, hz0 + 6):
+            for x in range(x0 + 19, x0 + 22):
+                c.set(x, y + 2, z, "minecraft:white_concrete")
+    if style == "hotel":
+        # 屋顶酒吧：木平台 + 吧台 + 沙发
+        for x in range(x0 + 12, x1 - 1):
+            for z in range(z0 + 12, z0 + 20):
+                c.set(x, y + 1, z, "minecraft:spruce_planks")
+        for x in range(x0 + 14, x0 + 22):
+            c.set(x, y + 1, z0 + 13, "minecraft:smooth_quartz")
+        c.set(x0 + 18, y + 2, z0 + 13, "minecraft:sea_lantern")
+        for x in (x0 + 24, x0 + 26):
+            for z in (z0 + 15, z0 + 18):
+                c.set(x, y + 1, z, "minecraft:light_gray_wool")
+                c.set(x + 1, y + 1, z, "minecraft:light_gray_wool")
+    if style == "industrial":
+        # 水塔与排风机
+        for x in range(x0 + 13, x0 + 19):
+            for z in range(z0 + 12, z0 + 18):
+                c.set(x, y + 1, z, "minecraft:iron_block")
+        c.set(x0 + 16, y + 2, z0 + 15, "minecraft:cauldron")
+        for x in (x0 + 22, x0 + 25):
+            c.set(x, y + 2, z0 + 8, "minecraft:iron_bars")
 
 
-def compact_lobby(c: Canvas, y: int):
-    """32×32 地块的首层大堂：入口、接待、电梯厅和绿植。"""
-    c.fill(1, y + 1, 1, 30, y + 1, 7, c.style["carpet"])
-    c.set(6, y + 1, 3, "minecraft:smooth_quartz_slab",
-          {"type": "bottom", "waterlogged": "false"})
-    c.set(7, y + 1, 3, "minecraft:smooth_quartz_slab",
-          {"type": "bottom", "waterlogged": "false"})
-    c.set(8, y + 1, 3, "minecraft:black_concrete")
-    c.sign(6, y + 1, 2, ["接待", "RECEPTION"], 8)
-    c.sign(24, y + 1, 3, ["电梯厅", "ELEVATOR"], 8)
-    c.set(1, y + 1, 5, "minecraft:barrel")
-    plant(c, 1, y + 1, 6)
-    plant(c, 30, y + 1, 6)
+def part_stairs(c: Canvas, clear_floor: bool = True):
+    """Parts 楼层模块的楼梯：本层地面 +1..+3，通往上一层；并打穿本层落脚口。"""
+    stairs(c, 4)
+    if clear_floor:
+        c.air(4, 0, 11)
 
 
-def compact_floor(c: Canvas, y: int, x0: int, z0: int, x1: int, z1: int, style: str, level: int):
-    """16×16 标准层：中间走廊 + 南北房间 + 核心筒/楼梯。"""
-    carpet = c.style["carpet"]
-    c.fill(x0 + 1, y + 1, z0 + 6, x1 - 1, y + 1, z0 + 9, carpet)
-    c.partition(y, x0 + 1, z0 + 6, x1 - 1, z0 + 6)
-    c.partition(y, x0 + 1, z0 + 9, x1 - 1, z0 + 9)
-    if style == "office":
-        # 北侧会议室 + 茶水，南侧开放办公。
-        c.partition(y, x0 + 9, z0 + 1, x0 + 9, z0 + 5)
-        c.partition(y, x0 + 9, z0 + 5, x1 - 1, z0 + 5)
-        c.set(x0 + 11, y + 1, z0 + 3, "minecraft:smooth_quartz_block")
-        c.set(x0 + 12, y + 1, z0 + 3, "minecraft:smooth_quartz_block")
-        for x in range(x0 + 10, x0 + 14):
-            chair(c, x, y + 1, z0 + 2, "south")
-            chair(c, x, y + 1, z0 + 4, "north")
-        c.sign(x0 + 10, y + 1, z0 + 2, ["会议室", "MEETING"], 8)
-        c.set(x0 + 2, y + 1, z0 + 2, "minecraft:barrel")
-        c.set(x0 + 3, y + 1, z0 + 2, "minecraft:water_cauldron")
-        c.sign(x0 + 2, y + 1, z0 + 4, ["茶水间", "PANTRY"], 8)
-        for x in range(x0 + 2, x1 - 1, 4):
-            if x in (4, 8, 12) or reserved_floor(x, 11):
+# ============================================================================
+# 32×32 现代楼层模块（层高 4m）
+#
+# 参考现实办公/酒店/住宅平面：
+# - 楼层 32m × 32m（约 1024㎡），层高 4m（符合办公 3.8–4.5m slab-to-slab）
+# - 中央 4m 走廊 + 南北各约 12m 进深房间（窗到核心筒 ≤ 12m）
+# - 电梯厅固定在 (15,15)，楼梯井在西北角 (4,11..13)，走廊门朝向 z=13/z=18
+# - 所有家具都在 y+1（地面层），吊顶灯在 y+3
+# ============================================================================
+def _wall_x(c: Canvas, y: int, z: int, x0: int, x1: int, gaps=(), mat=None):
+    """沿 x 方向的隔墙（固定 z），gaps 里的 x 是门洞。"""
+    mat = mat or c.style["wall"]
+    gaps = set(gaps)
+    for yy in range(y + 1, y + 4):
+        for x in range(x0, x1 + 1):
+            if x in gaps:
                 continue
-            desk(c, x, y + 1, 11, width=2)
-            chair(c, x, y + 1, 10, "south")
-        c.set(x0 + 2, y + 1, z0 + 12, "minecraft:cauldron")
-        plant(c, x0 + 1, y + 1, z0 + 10)
-    elif style == "hotel":
-        for x in range(x0 + 2, x1 - 1, 4):
-            c.partition(y, x, z0 + 1, x, z0 + 5)
-            bed(c, x + 1, y + 1, z0 + 3)
-            c.set(x + 2, y + 1, z0 + 1, "minecraft:smooth_quartz_slab",
-                  {"type": "bottom", "waterlogged": "false"})
-        for x in range(x0 + 2, x1 - 1, 4):
-            c.partition(y, x, z0 + 10, x, z0 + 14)
-            bed(c, x + 1, y + 1, z0 + 12, "north")
-            plant(c, x + 2, y + 1, z0 + 14)
-        c.sign(x0 + 1, y + 1, z0 + 7, ["客房区", f"F{level}"], 8)
-    elif style == "apartment":
-        for x in range(x0 + 1, x1 - 2, 4):
-            c.partition(y, x, z0 + 1, x, z0 + 5)
-            bed(c, x + 1, y + 1, z0 + 3)
-            c.set(x + 1, y + 1, z0 + 1, "minecraft:smoker")
-            c.set(x + 2, y + 1, z0 + 1, "minecraft:barrel")
-        for x in range(x0 + 1, x1 - 2, 4):
-            c.partition(y, x, z0 + 10, x, z0 + 14)
-            bed(c, x + 1, y + 1, z0 + 12, "north")
-            plant(c, x + 2, y + 1, z0 + 14)
-        c.sign(x0 + 1, y + 1, z0 + 7, ["住宅层", f"F{level}"], 8)
-    elif style == "hospital":
-        for x in range(x0 + 2, x1 - 1, 4):
-            c.partition(y, x, z0 + 1, x, z0 + 5)
-            bed(c, x + 1, y + 1, z0 + 3)
-            c.set(x + 2, y + 1, z0 + 1, "minecraft:cauldron")
-        for x in range(x0 + 2, x1 - 1, 4):
-            c.partition(y, x, z0 + 10, x, z0 + 14)
-            bed(c, x + 1, y + 1, z0 + 12, "north")
-            c.set(x + 2, y + 1, z0 + 14, "minecraft:cauldron")
-        c.sign(x0 + 1, y + 1, z0 + 7, ["病房", f"F{level}"], 8)
+            c.set(x, yy, z, mat)
+
+
+def _wall_z(c: Canvas, y: int, x: int, z0: int, z1: int, gaps=(), mat=None):
+    """沿 z 方向的隔墙（固定 x），gaps 里的 z 是门洞。"""
+    mat = mat or c.style["wall"]
+    gaps = set(gaps)
+    for yy in range(y + 1, y + 4):
+        for z in range(z0, z1 + 1):
+            if z in gaps:
+                continue
+            c.set(x, yy, z, mat)
+
+
+def _stairwell_shell(c: Canvas, y: int):
+    mat = c.style["wall"]
+    for yy in range(y + 1, y + 4):
+        for z in range(9, 13):
+            c.set(2, yy, z, mat)
+            c.set(6, yy, z, mat)
+        for x in range(2, 7):
+            c.set(x, yy, 9, mat)
+    # 头顶照明，让楼梯井不至于漆黑
+    c.set(4, y + 3, 10, "minecraft:sea_lantern")
+
+
+def _corridor(c: Canvas, y: int, mat=None):
+    """中央走廊：z=14..17，x=1..30；两端与核心筒留出通行宽度。"""
+    c.fill(1, y + 1, 14, 30, y + 1, 17, mat or c.style["carpet"])
+    for x in range(3, 30, 5):
+        c.set(x, y + 3, 16, "minecraft:sea_lantern")
+
+
+def _lamp(c: Canvas, y: int, x: int, z: int):
+    c.set(x, y + 3, z, "minecraft:sea_lantern")
+
+
+def _ceiling_grid(c: Canvas, y: int):
+    """模块楼层的吊顶灯网格；室内隔墙后画会覆盖落在墙上的灯。"""
+    for x in range(3, 31, 6):
+        for z in range(3, 31, 6):
+            if not reserved_floor(x, z):
+                c.set(x, y + 3, z, "minecraft:sea_lantern")
+
+
+def _desk_station(c: Canvas, y: int, x: int, z: int, facing="south"):
+    """工位：2m 桌面 + 显示器 + 椅子。facing 表示椅子在桌子哪一侧。"""
+    desk(c, x, y + 1, z, width=2)
+    if facing == "south":
+        chair(c, x, y + 1, z - 1, "south")
+    elif facing == "north":
+        chair(c, x, y + 1, z + 1, "north")
+    elif facing == "west":
+        c.set(x + 2, y + 1, z, "minecraft:oak_stairs",
+              {"facing": "west", "half": "bottom", "shape": "straight", "waterlogged": "false"})
     else:
-        for x in range(x0 + 2, x1 - 1, 5):
-            c.partition(y, x, z0 + 1, x, z0 + 5)
-            c.set(x + 1, y + 1, z0 + 3, "minecraft:bookshelf")
-            c.set(x + 2, y + 1, z0 + 3, "minecraft:bookshelf")
-        for x in range(x0 + 2, x1 - 1, 5):
-            c.partition(y, x, z0 + 10, x, z0 + 14)
-            c.set(x + 1, y + 1, z0 + 12, "minecraft:bookshelf")
-            c.set(x + 2, y + 1, z0 + 12, "minecraft:bookshelf")
-        c.sign(x0 + 1, y + 1, z0 + 7, ["办公室", f"F{level}"], 8)
+        c.set(x - 1, y + 1, z, "minecraft:oak_stairs",
+              {"facing": "east", "half": "bottom", "shape": "straight", "waterlogged": "false"})
+
+
+def _sofa(c: Canvas, y: int, x: int, z: int, width=3, facing="south",
+          mat="minecraft:light_gray_wool"):
+    for i in range(width):
+        c.set(x + i, y + 1, z, mat)
+    if facing == "south":
+        for i in range(width):
+            c.set(x + i, y + 2, z + 1, mat)
+    elif facing == "north":
+        for i in range(width):
+            c.set(x + i, y + 2, z - 1, mat)
+
+
+def _coffee_table(c: Canvas, y: int, x: int, z: int, width=2, depth=1):
+    for i in range(width):
+        for j in range(depth):
+            c.set(x + i, y + 1, z + j, "minecraft:smooth_quartz_slab",
+                  {"type": "bottom", "waterlogged": "false"})
+
+
+def _tv(c: Canvas, y: int, x: int, z: int):
+    c.set(x, y + 1, z, "minecraft:black_concrete")
+    c.set(x, y + 2, z, "minecraft:black_stained_glass")
+
+
+def _kitchen_counter(c: Canvas, y: int, x0: int, z0: int, x1: int, z1: int, sink=False):
+    """L 形操作台；白色柜体 + 水槽/炉灶。"""
+    for x in range(min(x0, x1), max(x0, x1) + 1):
+        for z in range(min(z0, z1), max(z0, z1) + 1):
+            c.set(x, y + 1, z, "minecraft:white_concrete")
+    if sink:
+        c.set(x0, y + 1, z0, "minecraft:water_cauldron")
+    c.set(x1, y + 1, z1, "minecraft:smoker")
+
+
+def _sign(c: Canvas, y: int, x: int, z: int, lines, rotation=8):
+    c.sign(x, y + 1, z, lines, rotation)
+
+
+def _plant(c: Canvas, y: int, x: int, z: int, kind="minecraft:potted_fern"):
+    c.set(x, y + 1, z, kind)
+
+
+def _office_floor(c: Canvas, y: int, level: int):
+    b = y + 1
+    mode = level % 3
+    _corridor(c, y)
+    _stairwell_shell(c, y)
+    _wall_x(c, y, 13, 1, 30, gaps=(4, 13, 25))
+    _wall_x(c, y, 18, 1, 30, gaps=(4, 14, 25))
+    c.fill(1, b, 1, 30, b, 12, "minecraft:light_gray_carpet")
+    c.fill(1, b, 19, 30, b, 30, "minecraft:light_gray_carpet")
+
+    # 北侧东端：玻璃会议室（x=20..30）。玻璃隔断 + 长桌 + 白板。
+    _wall_z(c, y, 19, 1, 12, gaps=(5,), mat="minecraft:glass")
+    for x in range(22, 29):
+        c.set(x, b, 5, "minecraft:smooth_quartz")
+        if x % 2 == 0:
+            c.set(x, b, 6, "minecraft:smooth_quartz")
+            chair(c, x, b, 4, "south")
+            chair(c, x, b, 7, "north")
+    board = "minecraft:black_concrete" if mode == 2 else "minecraft:white_concrete"
+    for x in range(22, 29):
+        c.set(x, y + 2, 1, board)
+        c.set(x, y + 3, 1, board)
+    _sign(c, y, 20, 3, ["会议室", "MEETING"])
+    _lamp(c, y, 25, 6)
+    _plant(c, y, 29, 11)
+
+    # 北侧主办公区：x=7..18 开放工位 + 西北角设备/打印区（x=1..6）
+    if mode == 1:
+        # 协作层：中间留出沙发区，只保留两列工位
+        for x in (8, 16):
+            for z in (3, 7, 11):
+                _desk_station(c, y, x, z, "south")
+        _sofa(c, y, 11, 6, width=4, facing="south")
+        _coffee_table(c, y, 12, 8, width=2)
+        _tv(c, y, 13, 3)
+    else:
+        for x in (8, 12, 16):
+            for z in (3, 7, 11):
+                if is_stair(x, z):
+                    continue
+                _desk_station(c, y, x, z, "south")
+    _sign(c, y, 7, 2, ["办公区", f"OFFICE F{level}"])
+    _desk_station(c, y, 3, 2, "south")
+    c.set(1, b, 1, "minecraft:bookshelf")
+    c.set(1, b, 2, "minecraft:bookshelf")
+    _plant(c, y, 1, 8)
+    _plant(c, y, 18, 1)
+    _sofa(c, y, 14, 10, width=3, facing="north")
+
+    # 南侧西端：茶水间（x=1..8）
+    _wall_z(c, y, 9, 19, 30, gaps=(24,))
+    _kitchen_counter(c, y, 1, 30, 8, 30, sink=True)
+    c.set(4, b, 30, "minecraft:smoker")
+    c.set(6, b, 30, "minecraft:barrel")
+    c.set(8, b, 30, "minecraft:white_concrete")
+    c.set(8, y + 2, 30, "minecraft:white_concrete")
+    for x in (2, 3, 4, 5):
+        c.set(x, b, 24, "minecraft:smooth_quartz")
+    for x in (2, 4):
+        chair(c, x, b, 23, "south")
+        chair(c, x, b, 25, "north")
+    _sign(c, y, 2, 20, ["茶水间", "PANTRY"])
+    _plant(c, y, 1, 29)
+    _lamp(c, y, 5, 26)
+
+    # 南侧中部：开放工位（x=10..20）
+    for x in (10, 14, 18):
+        for z in (21, 25, 29):
+            _desk_station(c, y, x, z, "south")
+    _sign(c, y, 11, 20, ["开放办公", "OPEN OFFICE"])
+
+    # 南侧东端：打印储藏 + 洗手间（x=21..30）
+    _wall_z(c, y, 20, 19, 30, gaps=(27,))
+    _wall_x(c, y, 23, 21, 30, gaps=(25,))
+    for x in range(22, 30):
+        c.set(x, b, 20, "minecraft:barrel")
+    c.set(23, b, 21, "minecraft:chest")
+    _sign(c, y, 22, 21, ["储藏 / 打印", "STORAGE"])
+    for x in (23, 27):
+        _wall_z(c, y, x, 25, 30, gaps=(26,), mat="minecraft:quartz_block")
+    for x in (21, 22, 28, 29):
+        c.set(x, b, 30, "minecraft:cauldron")
+    _sign(c, y, 21, 29, ["洗手间", "RESTROOM"])
+    _plant(c, y, 30, 24)
+
+    # 走廊：电梯厅标识、长椅、绿植
+    _sign(c, y, 13, 14, ["电梯厅", "ELEVATOR"])
+    _sign(c, y, 2, 16, [f"F{level}", "DISTRICT 7"])
+    for x in (9, 10, 20, 21):
+        c.set(x, b, 16, "minecraft:spruce_stairs",
+              {"facing": "south", "half": "bottom", "shape": "straight", "waterlogged": "false"})
+    _plant(c, y, 28, 16)
+    _plant(c, y, 1, 16)
+
+
+def _hotel_room(c: Canvas, y: int, xa: int, xb: int, north: bool, level: int, index: int):
+    """一间酒店客房：入口/卫浴带 + 卧室区，窗在南/北立面。"""
+    b = y + 1
+    def zz(rel):
+        return (1 + rel) if north else (30 - rel)
+    # 房内墙：与邻居之间；门洞朝走廊在更外层由 _wall_x 负责。
+    # 卫浴/玄关带（rel 9..11）与卧室（rel 0..8）之间隔墙在 rel=9，留门洞。
+    _wall_x(c, y, zz(9), xa, xb, gaps={(xa + xb) // 2})
+    # 客房主体：浅色地毯
+    c.fill(xa, b, min(zz(0), zz(11)), xb, b, max(zz(0), zz(11)), "minecraft:white_carpet")
+    # 床（偶数层大床，奇数层双床）
+    center = (xa + xb) // 2
+    if level % 2 == 0:
+        bed(c, center - 1, b, zz(2), "south" if north else "north")
+        bed(c, center, b, zz(2), "south" if north else "north")
+    else:
+        bed(c, xa + 1, b, zz(2), "south" if north else "north")
+        bed(c, xa + 3, b, zz(2), "south" if north else "north")
+    # 窗边书桌 + 椅子
+    c.set(xb - 1, b, zz(1), "minecraft:smooth_quartz")
+    c.set(xb - 2, b, zz(1), "minecraft:smooth_quartz")
+    c.set(xb - 1, y + 2, zz(1), "minecraft:black_concrete")
+    chair(c, xb - 1, b, zz(2), "north" if north else "south")
+    # 行李架 / 迷你吧 / 电视
+    c.set(xa, b, zz(8), "minecraft:barrel")
+    _tv(c, y, xa, zz(6))
+    _plant(c, y, xb, zz(8))
+    if level % 3 == 2:
+        # 套房布局：多一组沙发
+        _sofa(c, y, xa + 1, zz(6), width=2, facing="south" if north else "north")
+    # 卫浴带：玻璃隔断、洗手池、淋浴、马桶
+    _wall_z(c, y, xb, zz(9), zz(11), gaps=(zz(10),), mat="minecraft:glass")
+    c.set(xa + 1, b, zz(11), "minecraft:water_cauldron")
+    c.set(xb - 1, b, zz(11), "minecraft:cauldron")
+    c.set(xa + 1, b, zz(10), "minecraft:iron_trapdoor",
+          {"facing": "north" if north else "south", "half": "bottom", "open": "false", "waterlogged": "false"})
+    _sign(c, y, xa + 1, zz(10), ["客房", f"ROOM {level}{index:02d}"])
+
+
+def _hotel_floor(c: Canvas, y: int, level: int):
+    b = y + 1
+    _corridor(c, y)
+    _stairwell_shell(c, y)
+    # 北侧 4 间（避开西北角楼梯井/布草间），南侧 5 间
+    north_spans = [(7, 12), (14, 19), (21, 25), (27, 30)]
+    south_spans = [(1, 5), (7, 11), (13, 17), (19, 23), (25, 30)]
+    north_doors = tuple((a + b_) // 2 for a, b_ in north_spans)
+    south_doors = tuple((a + b_) // 2 for a, b_ in south_spans)
+    _wall_x(c, y, 13, 1, 30, gaps=(4,) + north_doors)
+    _wall_x(c, y, 18, 1, 30, gaps=south_doors)
+    c.fill(1, b, 1, 30, b, 12, "minecraft:white_carpet")
+    c.fill(1, b, 19, 30, b, 30, "minecraft:white_carpet")
+    for index, (a, b_) in enumerate(north_spans):
+        if index > 0:
+            _wall_z(c, y, a - 1, 1, 12)
+        _hotel_room(c, y, a, b_, True, level, index + 1)
+    for index, (a, b_) in enumerate(south_spans):
+        if index > 0:
+            _wall_z(c, y, a - 1, 19, 30)
+        _hotel_room(c, y, a, b_, False, level, index + 5)
+    # 西北角布草/服务间（楼梯井北侧）
+    _wall_z(c, y, 6, 1, 8, gaps=(5,))
+    for x in range(1, 6):
+        c.set(x, b, 8, "minecraft:white_concrete")
+    for x in (1, 2, 3):
+        c.set(x, b, 1, "minecraft:barrel")
+    _sign(c, y, 2, 5, ["布草间", "LINEN"])
+    _sign(c, y, 2, 15, ["客房区", f"GUEST FLOORS F{level}"])
+    _sign(c, y, 24, 15, ["电梯厅", "ELEVATOR"])
+    _plant(c, y, 29, 16)
+    _plant(c, y, 1, 16)
+    for x in (10, 11, 20, 21):
+        c.set(x, b, 17, "minecraft:spruce_stairs",
+              {"facing": "north", "half": "bottom", "shape": "straight", "waterlogged": "false"})
+
+
+def _apartment_unit(c: Canvas, y: int, xa: int, xb: int, north: bool, level: int, index: int,
+                    extra_study: bool = False):
+    """一套住宅：卧室靠窗，客餐厅居中，厨房/卫浴靠走廊。"""
+    b = y + 1
+    def zz(rel):
+        return (1 + rel) if north else (30 - rel)
+    center = (xa + xb) // 2
+    c.fill(xa, y, min(zz(0), zz(11)), xb, y, max(zz(0), zz(11)), "minecraft:birch_planks")
+    # 卧室：两间/一张大床，靠窗有自然光
+    if xb - xa >= 10:
+        bed(c, xa + 1, b, zz(2), "south" if north else "north")
+        bed(c, xa + 4, b, zz(2), "south" if north else "north")
+    else:
+        bed(c, center - 1, b, zz(2), "south" if north else "north")
+    # 衣柜
+    c.set(xb, b, zz(2), "minecraft:barrel")
+    c.set(xb, b, zz(3), "minecraft:barrel")
+    # 客餐厅：沙发 + 茶几 + 电视
+    _sofa(c, y, xa + 1, zz(6), width=3, facing="south" if north else "north")
+    _coffee_table(c, y, xa + 2, zz(7), width=2)
+    _tv(c, y, xa + 4, zz(5))
+    # 餐桌
+    c.set(center + 2, b, zz(8), "minecraft:smooth_quartz_slab",
+          {"type": "bottom", "waterlogged": "false"})
+    c.set(center + 3, b, zz(8), "minecraft:smooth_quartz_slab",
+          {"type": "bottom", "waterlogged": "false"})
+    chair(c, center + 2, b, zz(9), "north" if north else "south")
+    # 厨房：沿右墙操作台 + 冰箱
+    for z in range(zz(8), zz(11) + 1, -1 if not north else 1):
+        c.set(xb, b, z, "minecraft:white_concrete")
+    c.set(xb, b, zz(8), "minecraft:smoker")
+    c.set(xb, b, zz(11), "minecraft:barrel")
+    # 卫浴：靠走廊的封闭小间
+    _wall_x(c, y, zz(10), xa, min(xa + 3, xb), gaps=(xa + 1,))
+    if xa + 3 <= xb:
+        _wall_z(c, y, xa + 3, zz(10), zz(11), gaps=(zz(11),))
+    c.set(xa + 2, b, zz(11), "minecraft:cauldron")
+    c.set(xa + 1, b, zz(11), "minecraft:water_cauldron")
+    mode = level % 3
+    if mode == 1:
+        # 书桌/书架版本
+        c.set(xa, b, zz(4), "minecraft:bookshelf")
+        c.set(xa, b, zz(5), "minecraft:bookshelf")
+        desk(c, xa, b, zz(8), width=2)
+    elif mode == 2:
+        # 绿植/阅读角版本
+        _plant(c, y, xa, zz(4))
+        c.set(xb, b, zz(4), "minecraft:bookshelf")
+        c.set(xb, b, zz(5), "minecraft:bookshelf")
+    _sign(c, y, min(xb, center + 1), zz(11), ["住宅", f"UNIT {level}{index:02d}"])
+    if extra_study:
+        # 给 A 户附加的西北角书房（原本会被楼梯井浪费掉的一块）
+        c.fill(1, y, 1, 6, y, 8, "minecraft:oak_planks")
+        c.set(1, b, 1, "minecraft:bookshelf")
+        c.set(2, b, 1, "minecraft:bookshelf")
+        c.set(3, b, 1, "minecraft:bookshelf")
+        desk(c, 1, b, 4, width=2)
+        chair(c, 2, b, 5, "north")
+
+
+def _apartment_floor(c: Canvas, y: int, level: int):
+    b = y + 1
+    _corridor(c, y)
+    _stairwell_shell(c, y)
+    # 北侧两户（x=7..18、20..30），南侧三户（x=1..9、11..19、21..30）
+    north_units = [(7, 18, 12), (20, 30, 25)]
+    south_units = [(1, 9, 5), (11, 19, 15), (21, 30, 25)]
+    _wall_x(c, y, 13, 1, 30, gaps=(4, 12, 25))
+    _wall_x(c, y, 18, 1, 30, gaps=(5, 15, 25))
+    c.fill(1, y, 1, 30, y, 12, "minecraft:birch_planks")
+    c.fill(1, y, 19, 30, y, 30, "minecraft:birch_planks")
+    _wall_z(c, y, 19, 1, 12)
+    for index, (a, b_, _door) in enumerate(north_units):
+        _apartment_unit(c, y, a, b_, True, level, index + 1, extra_study=(index == 0))
+    _wall_z(c, y, 10, 19, 30)
+    _wall_z(c, y, 20, 19, 30)
+    for index, (a, b_, _door) in enumerate(south_units):
+        _apartment_unit(c, y, a, b_, False, level, index + 3)
+    # 西北角服务间（楼梯井北侧）：洗衣房/储物
+    for x in range(1, 7):
+        c.set(x, b, 8, "minecraft:barrel")
+    _sign(c, y, 2, 7, ["洗衣/储物", "LAUNDRY"])
+    _sign(c, y, 2, 15, ["住宅层", f"RESIDENCES F{level}"])
+    _sign(c, y, 22, 15, ["电梯厅", "ELEVATOR"])
+    _plant(c, y, 29, 16)
+    for x in (10, 11, 20, 21):
+        c.set(x, b, 16, "minecraft:spruce_stairs",
+              {"facing": "south", "half": "bottom", "shape": "straight", "waterlogged": "false"})
+
+
+def _hospital_ward(c: Canvas, y: int, xa: int, xb: int, north: bool, level: int, index: int):
+    b = y + 1
+    def zz(rel):
+        return (1 + rel) if north else (30 - rel)
+    c.fill(xa, y, min(zz(0), zz(11)), xb, y, max(zz(0), zz(11)), "minecraft:smooth_quartz")
+    # 三张病床靠窗
+    for i, x in enumerate((xa + 1, xa + 4, xa + 7)):
+        if x > xb - 1:
+            continue
+        bed(c, x, b, zz(2), "south" if north else "north")
+        c.set(x + 1, b, zz(1), "minecraft:light_blue_concrete")
+        c.set(x + 1, y + 2, zz(1), "minecraft:white_concrete")
+        # 吊帘杆（白色玻璃作隔断）
+        if i < 2 and x + 2 < xb:
+            _wall_z(c, y, x + 2, zz(0), zz(4), gaps=(zz(2),), mat="minecraft:white_stained_glass")
+    # 护士/医疗设备
+    c.set(xb, b, zz(8), "minecraft:barrel")
+    c.set(xb - 1, b, zz(8), "minecraft:cauldron")
+    _sign(c, y, xa + 1, zz(10), ["病房", f"WARD {level}{index:02d}"])
+
+
+def _hospital_clinic(c: Canvas, y: int, xa: int, xb: int, north: bool, level: int, index: int):
+    b = y + 1
+    def zz(rel):
+        return (1 + rel) if north else (30 - rel)
+    c.fill(xa, b, min(zz(0), zz(11)), xb, b, max(zz(0), zz(11)), "minecraft:light_blue_carpet")
+    # 诊桌 + 医患椅
+    desk(c, xa + 1, b, zz(6), width=2)
+    chair(c, xa + 1, b, zz(7), "north" if north else "south")
+    chair(c, xa + 3, b, zz(5), "south" if north else "north")
+    # 检查床 + 柜子
+    bed(c, xb - 2, b, zz(2), "south" if north else "north")
+    c.set(xb, b, zz(2), "minecraft:white_concrete")
+    c.set(xa + 1, b, zz(2), "minecraft:cauldron")
+    _sign(c, y, xa + 1, zz(10), ["诊室", f"CLINIC {level}{index:02d}"])
+
+
+def _hospital_floor(c: Canvas, y: int, level: int):
+    b = y + 1
+    _corridor(c, y)
+    _stairwell_shell(c, y)
+    # 北侧三间病房（x=7..16 避开楼梯井、18..23、25..30）
+    north_wards = [(7, 16), (18, 23), (25, 30)]
+    _wall_x(c, y, 13, 1, 30, gaps=(4, 11, 20, 27))
+    _wall_x(c, y, 18, 1, 30, gaps=(5, 13, 21, 28))
+    c.fill(1, y, 1, 30, y, 12, "minecraft:smooth_quartz")
+    c.fill(1, y, 19, 30, y, 30, "minecraft:smooth_quartz")
+    for index, (a, b_) in enumerate(north_wards):
+        if index > 0:
+            _wall_z(c, y, a - 1, 1, 12)
+        _hospital_ward(c, y, a, b_, True, level, index + 1)
+    # 南侧四间诊室
+    south_clinics = [(1, 7), (9, 15), (17, 23), (25, 30)]
+    for index, (a, b_) in enumerate(south_clinics):
+        if index > 0:
+            _wall_z(c, y, a - 1, 19, 30)
+        _hospital_clinic(c, y, a, b_, False, level, index + 1)
+    # 走廊护士站
+    for x in range(13, 18):
+        c.set(x, b, 14, "minecraft:smooth_quartz")
+    _sign(c, y, 13, 15, ["护士站", "NURSE STATION"])
+    _sign(c, y, 2, 16, ["住院部", f"INPATIENT F{level}"])
+    _plant(c, y, 29, 16)
+    _plant(c, y, 1, 16)
+
+
+def _civic_floor(c: Canvas, y: int, level: int):
+    b = y + 1
+    _corridor(c, y)
+    _stairwell_shell(c, y)
+    _wall_x(c, y, 13, 1, 30, gaps=(4, 12, 25))
+    _wall_x(c, y, 18, 1, 30, gaps=(8, 17, 26))
+    c.fill(1, b, 1, 30, b, 12, "minecraft:gray_carpet")
+    c.fill(1, b, 19, 30, b, 30, "minecraft:gray_carpet")
+    # 北侧东端会议室
+    _wall_z(c, y, 19, 1, 12, gaps=(5,), mat="minecraft:glass")
+    for x in range(22, 29):
+        c.set(x, b, 5, "minecraft:smooth_quartz")
+        if x % 2 == 0:
+            c.set(x, b, 6, "minecraft:smooth_quartz")
+            chair(c, x, b, 4, "south")
+            chair(c, x, b, 7, "north")
+    _sign(c, y, 20, 3, ["会议室", "MEETING"])
+    # 北侧档案/阅览区
+    for x in (8, 12, 16):
+        for z in (2, 5, 8):
+            if not is_stair(x, z):
+                c.set(x, b, z, "minecraft:bookshelf")
+                c.set(x, b, z + 1, "minecraft:bookshelf")
+    for x in (10, 14):
+        c.set(x, b, 11, "minecraft:smooth_quartz")
+        c.set(x + 1, b, 11, "minecraft:smooth_quartz")
+        chair(c, x, b, 10, "south")
+    _sign(c, y, 7, 2, ["档案 / 阅览", "ARCHIVE"])
+    # 西北服务间（x=1..6,z=1..8）
+    _wall_z(c, y, 6, 1, 8, gaps=(5,))
+    for x in (1, 2, 3):
+        c.set(x, b, 1, "minecraft:barrel")
+    _sign(c, y, 2, 5, ["设备间", "SERVICE"])
+    # 南侧窗口服务
+    for x in range(2, 15, 3):
+        c.set(x, b, 24, "minecraft:smooth_quartz")
+        c.set(x + 1, b, 24, "minecraft:smooth_quartz")
+        c.set(x, y + 2, 24, "minecraft:black_concrete")
+        chair(c, x, b, 25, "north")
+    _sign(c, y, 2, 20, ["窗口服务", "SERVICE"])
+    # 南侧东端办公室
+    _wall_z(c, y, 16, 19, 30, gaps=(24,))
+    _wall_z(c, y, 23, 19, 30, gaps=(24,))
+    for x in (18, 21):
+        desk(c, x, b, 21, width=2)
+        chair(c, x, b, 22, "north")
+    for x in (25, 28):
+        desk(c, x, b, 21, width=2)
+        chair(c, x, b, 22, "north")
+    _sign(c, y, 2, 15, ["政务服务", f"CIVIC F{level}"])
+    _plant(c, y, 29, 16)
+    _plant(c, y, 1, 16)
+    for x in (10, 11):
+        c.set(x, b, 16, "minecraft:spruce_stairs",
+              {"facing": "south", "half": "bottom", "shape": "straight", "waterlogged": "false"})
+
+
+def _library_floor(c: Canvas, y: int, level: int):
+    b = y + 1
+    _corridor(c, y)
+    _stairwell_shell(c, y)
+    _wall_x(c, y, 13, 1, 30, gaps=(4, 10, 20, 26))
+    _wall_x(c, y, 18, 1, 30, gaps=(9, 18, 27))
+    c.fill(1, y, 1, 30, y, 12, "minecraft:birch_planks")
+    c.fill(1, y, 19, 30, y, 30, "minecraft:birch_planks")
+    # 西北角馆员办公室/采编室
+    _wall_z(c, y, 6, 1, 8, gaps=(5,))
+    desk(c, 2, b, 2, width=2)
+    chair(c, 2, b, 3, "north")
+    c.set(1, b, 1, "minecraft:bookshelf")
+    c.set(2, b, 1, "minecraft:bookshelf")
+    c.set(3, b, 1, "minecraft:bookshelf")
+    _sign(c, y, 2, 5, ["馆员室", "LIBRARY OFFICE"])
+    # 北侧阅览大厅：长桌 + 椅子
+    for z in (4, 8):
+        for x in range(9, 27, 4):
+            c.set(x, b, z, "minecraft:smooth_quartz")
+            c.set(x + 1, b, z, "minecraft:smooth_quartz")
+            chair(c, x, b, z - 1, "south")
+            chair(c, x, b, z + 1, "north")
+            c.set(x, y + 2, z, "minecraft:lantern")
+    _sign(c, y, 8, 2, ["阅览大厅", "READING HALL"])
+    # 南侧书库：双排书架阵列
+    for z in (21, 24, 27, 30):
+        for x in range(2, 29, 3):
+            c.set(x, b, z, "minecraft:bookshelf")
+            c.set(x, y + 2, z, "minecraft:bookshelf")
+    _sign(c, y, 2, 20, ["藏书区", "STACKS"])
+    _sign(c, y, 2, 15, ["阅览层", f"LIBRARY F{level}"])
+    _plant(c, y, 29, 16)
+    _plant(c, y, 1, 16)
+
+
+def _classroom(c: Canvas, y: int, xa: int, xb: int, north: bool, level: int, index: int):
+    b = y + 1
+    def zz(rel):
+        return (1 + rel) if north else (30 - rel)
+    c.fill(xa, y, min(zz(0), zz(11)), xb, y, max(zz(0), zz(11)), "minecraft:birch_planks")
+    # 黑板在靠走廊一侧，讲台在前
+    for x in range(xa + 1, xb):
+        c.set(x, y + 2, zz(11), "minecraft:black_concrete")
+        c.set(x, y + 3, zz(11), "minecraft:black_concrete")
+    desk(c, xa + 2, b, zz(10), width=2)
+    chair(c, xa + 2, b, zz(9), "south" if north else "north")
+    # 学生课桌三列四排
+    for rel in (2, 4, 6, 8):
+        for x in range(xa + 1, xb - 1, 4):
+            if x + 1 >= xb:
+                continue
+            desk(c, x, b, zz(rel), width=2)
+            cz = zz(rel - 1) if north else zz(rel + 1)
+            chair(c, x, b, cz, "south" if north else "north")
+    _sign(c, y, xa + 1, zz(7), ["教室", f"CLASS {level}{index:02d}"])
+
+
+def _academy_floor(c: Canvas, y: int, level: int):
+    b = y + 1
+    _corridor(c, y)
+    _stairwell_shell(c, y)
+    _wall_x(c, y, 13, 1, 30, gaps=(4, 12, 25))
+    _wall_x(c, y, 18, 1, 30, gaps=(7, 23))
+    c.fill(1, y, 1, 30, y, 12, "minecraft:birch_planks")
+    c.fill(1, y, 19, 30, y, 30, "minecraft:birch_planks")
+    # 北侧两间教室
+    _wall_z(c, y, 6, 1, 8, gaps=(5,))
+    _wall_z(c, y, 19, 1, 12)
+    _classroom(c, y, 7, 18, True, level, 1)
+    _classroom(c, y, 20, 30, True, level, 2)
+    for x in (1, 2, 3):
+        c.set(x, b, 1, "minecraft:bookshelf")
+    _sign(c, y, 2, 5, ["教具室", "STAFF"])
+    # 南侧两间教室
+    _wall_z(c, y, 15, 19, 30)
+    _classroom(c, y, 1, 14, False, level, 3)
+    _classroom(c, y, 16, 30, False, level, 4)
+    _sign(c, y, 2, 15, ["教学楼", f"ACADEMY F{level}"])
+    _plant(c, y, 29, 16)
+    _plant(c, y, 1, 16)
+
+
+def _retail_store(c: Canvas, y: int, xa: int, xb: int, north: bool, level: int, shop: int):
+    b = y + 1
+    def zz(rel):
+        return (1 + rel) if north else (30 - rel)
+    c.fill(xa, y, min(zz(0), zz(11)), xb, y, max(zz(0), zz(11)), "minecraft:polished_diorite")
+    kind = (level + shop) % 4
+    for rel in (2, 5, 8):
+        for x in range(xa + 1, xb - 1, 2):
+            if kind == 0:
+                c.set(x, b, zz(rel), "minecraft:oak_fence")
+                c.set(x, y + 2, zz(rel), "minecraft:white_wool")
+            elif kind == 1:
+                c.set(x, b, zz(rel), "minecraft:bookshelf")
+            elif kind == 2:
+                c.set(x, b, zz(rel), "minecraft:black_concrete")
+                c.set(x, y + 2, zz(rel), "minecraft:cyan_stained_glass")
+            else:
+                c.set(x, b, zz(rel), "minecraft:barrel")
+    # 收银台沿一侧布置，不挡入口
+    for rel in range(5, 10):
+        c.set(xb, b, zz(rel), "minecraft:smooth_quartz")
+    c.set(xb, b, zz(7), "minecraft:black_concrete")
+    _sign(c, y, xa + 1, zz(10), ["店铺", f"SHOP {level}{shop:02d}"])
+
+
+def _retail_floor(c: Canvas, y: int, level: int):
+    b = y + 1
+    _corridor(c, y)
+    _stairwell_shell(c, y)
+    _wall_x(c, y, 13, 1, 30, gaps=(4, 12, 25), mat="minecraft:glass")
+    _wall_x(c, y, 18, 1, 30, gaps=(5, 15, 25), mat="minecraft:glass")
+    c.fill(1, y, 1, 30, y, 12, "minecraft:polished_diorite")
+    c.fill(1, y, 19, 30, y, 30, "minecraft:polished_diorite")
+    # 北侧两间大店（避开楼梯井），南侧三间店
+    _wall_z(c, y, 19, 1, 12)
+    _wall_z(c, y, 6, 1, 8, gaps=(5,))
+    _retail_store(c, y, 7, 18, True, level, 1)
+    _retail_store(c, y, 20, 30, True, level, 2)
+    _wall_z(c, y, 10, 19, 30)
+    _wall_z(c, y, 20, 19, 30)
+    _retail_store(c, y, 1, 9, False, level, 3)
+    _retail_store(c, y, 11, 19, False, level, 4)
+    _retail_store(c, y, 21, 30, False, level, 5)
+    # 西北角仓储
+    for x in (1, 2, 3, 4):
+        c.set(x, b, 1, "minecraft:barrel")
+    _sign(c, y, 2, 5, ["仓储", "STOCK"])
+    _sign(c, y, 2, 15, ["商铺", f"RETAIL F{level}"])
+    _plant(c, y, 29, 16)
+    _plant(c, y, 1, 16)
+
+
+def _lab_floor(c: Canvas, y: int, level: int):
+    b = y + 1
+    _corridor(c, y)
+    _stairwell_shell(c, y)
+    _wall_x(c, y, 13, 1, 30, gaps=(4, 12, 25))
+    _wall_x(c, y, 18, 1, 30, gaps=(6, 16, 26))
+    c.fill(1, b, 1, 30, b, 12, "minecraft:light_gray_carpet")
+    c.fill(1, b, 19, 30, b, 30, "minecraft:light_gray_carpet")
+    # 北侧两间实验室
+    _wall_z(c, y, 6, 1, 8, gaps=(5,))
+    _wall_z(c, y, 19, 1, 12, gaps=(5,), mat="minecraft:glass")
+    for xa, xb in ((7, 18), (20, 30)):
+        c.fill(xa, y, 1, xb, y, 12, "minecraft:smooth_quartz")
+        for z in (4, 8):
+            for x in range(xa + 1, xb - 1, 3):
+                c.set(x, b, z, "minecraft:smooth_quartz")
+                c.set(x + 1, b, z, "minecraft:smooth_quartz")
+                if (x + z) % 3 == 0:
+                    c.set(x, b, z, "minecraft:cauldron")
+            c.set(xa + 2, y + 2, 11, "minecraft:glass")
+        _sign(c, y, xa + 1, 10, ["实验室", f"LAB {level}"])
+    # 西北角准备间
+    for x in (1, 2, 3):
+        c.set(x, b, 1, "minecraft:barrel")
+    _sign(c, y, 2, 5, ["准备间", "PREP"])
+    # 南侧服务器机房 + 研究办公室
+    _wall_z(c, y, 11, 19, 30, gaps=(24,), mat="minecraft:glass")
+    _wall_z(c, y, 22, 19, 30, gaps=(24,))
+    for z in (21, 24, 27, 30):
+        for x in (2, 5, 8):
+            c.set(x, b, z, "minecraft:black_concrete")
+            c.set(x, y + 2, z, "minecraft:light_blue_stained_glass")
+    _sign(c, y, 2, 20, ["机房", "SERVER"])
+    for x in (13, 17):
+        for z in (21, 25):
+            desk(c, x, b, z, width=2)
+            chair(c, x, b, z + 1, "north")
+    _sign(c, y, 12, 20, ["研究办公", "RESEARCH"])
+    for x in (24, 28):
+        desk(c, x, b, 21, width=2)
+        chair(c, x, b, 22, "north")
+    for x in range(23, 29):
+        c.set(x, b, 29, "minecraft:smooth_quartz")
+    _sign(c, y, 23, 20, ["会议室", "MEETING"])
+    _sign(c, y, 2, 15, ["实验层", f"LAB F{level}"])
+    _plant(c, y, 29, 16)
+    _plant(c, y, 1, 16)
+
+
+def _industrial_floor(c: Canvas, y: int, level: int):
+    b = y + 1
+    _corridor(c, y)
+    _stairwell_shell(c, y)
+    _wall_x(c, y, 13, 1, 30, gaps=(4, 14, 24))
+    _wall_x(c, y, 18, 1, 30, gaps=(9, 24))
+    c.fill(1, y, 1, 30, y, 12, "minecraft:polished_andesite")
+    c.fill(1, y, 19, 30, y, 30, "minecraft:polished_andesite")
+    # 北侧仓储货架
+    for z in (3, 6, 9):
+        for x in range(7, 29, 2):
+            c.set(x, b, z, "minecraft:barrel")
+            c.set(x + 1, b, z, "minecraft:iron_block")
+            c.set(x, y + 2, z, "minecraft:iron_bars")
+    _sign(c, y, 8, 2, ["仓储区", "WAREHOUSE"])
+    # 南侧车间/控制室
+    _wall_z(c, y, 15, 19, 30, gaps=(24,))
+    for z in (21, 24, 27):
+        for x in range(2, 13, 3):
+            c.set(x, b, z, "minecraft:smithing_table")
+            c.set(x + 1, b, z, "minecraft:stonecutter")
+    _sign(c, y, 2, 20, ["车间", "WORKSHOP"])
+    for x in (17, 21, 25):
+        desk(c, x, b, 21, width=2)
+        chair(c, x, b, 22, "north")
+    _sign(c, y, 16, 20, ["控制室", "CONTROL"])
+    _sign(c, y, 2, 15, ["工业层", f"UTILITY F{level}"])
+    _plant(c, y, 29, 16)
+
+
+def _canteen_floor(c: Canvas, y: int, level: int):
+    """食堂：北侧就餐区（长桌/卡座），南侧取餐口 + 后厨。"""
+    b = y + 1
+    _corridor(c, y)
+    _stairwell_shell(c, y)
+    _wall_x(c, y, 13, 1, 30, gaps=(4, 12))
+    _wall_x(c, y, 18, 1, 30, gaps=(12, 24))
+    c.fill(1, y, 1, 30, y, 12, "minecraft:oak_planks")
+    c.fill(1, b, 19, 30, b, 30, "minecraft:light_gray_carpet")
+    # 北侧就餐区
+    for x in (8, 13, 18, 23):
+        for z in (4, 8):
+            for i in range(3):
+                c.set(x + i, b, z, "minecraft:smooth_quartz")
+                chair(c, x + i, b, z - 1, "south")
+                chair(c, x + i, b, z + 1, "north")
+    _sign(c, y, 2, 2, ["就餐区", "DINING"])
+    # 南侧取餐口 + 后厨
+    _wall_z(c, y, 13, 19, 30, gaps=(24,))
+    for x in range(2, 12):
+        c.set(x, b, 21, "minecraft:smooth_quartz")
+    for x in range(2, 12, 3):
+        c.set(x, b, 21, "minecraft:smoker")
+    for x in range(2, 12, 2):
+        c.set(x, b, 29, "minecraft:white_concrete")
+    c.set(3, b, 29, "minecraft:water_cauldron")
+    c.set(7, b, 29, "minecraft:barrel")
+    _sign(c, y, 2, 20, ["取餐口", "SERVING"])
+    _sign(c, y, 15, 20, ["后厨", "KITCHEN"])
+    for x in (15, 20):
+        for z in (23, 27):
+            c.set(x, b, z, "minecraft:smooth_quartz")
+            c.set(x + 1, b, z, "minecraft:smooth_quartz")
+            chair(c, x, b, z - 1, "south")
+            chair(c, x, b, z + 1, "north")
+    _sign(c, y, 2, 15, ["食堂", f"CANTEEN F{level}"])
+    _plant(c, y, 29, 16)
+
+
+def _retail_lobby(c: Canvas, y: int):
+    """临街便利店/商铺首层：入口、货架、收银、橱窗。"""
+    b = y + 1
+    st = c.style
+    c.fill(1, y, 1, 30, y, 30, "minecraft:polished_diorite")
+    _stairwell_shell(c, y)
+    _wall_x(c, y, 13, 2, 6, gaps=(4,))
+    # 收银台靠东侧
+    for z in range(4, 10):
+        c.set(27, b, z, "minecraft:smooth_quartz")
+    c.set(27, b, 6, "minecraft:black_concrete")
+    for z in range(4, 10):
+        c.set(28, b, z, "minecraft:white_concrete")
+    _sign(c, y, 26, 3, ["收银", "CHECKOUT"])
+    # 货架通道
+    for z in (5, 8, 11, 20, 23, 26):
+        for x in range(2, 19, 2):
+            if 2 <= x <= 6 and z >= 9:
+                continue
+            c.set(x, b, z, "minecraft:barrel")
+            if (x + z) % 5 == 0:
+                c.set(x, y + 2, z, "minecraft:chest")
+    _sign(c, y, 8, 18, ["商品区", "SALES FLOOR"])
+    _sign(c, y, 12, 29, ["便利店", "CONVENIENCE"])
+    _plant(c, y, 29, 29)
+    _lamp(c, y, 15, 15)
+
+
+def _lab_lobby(c: Canvas, y: int):
+    b = y + 1
+    c.fill(1, y, 1, 30, y, 30, "minecraft:smooth_quartz")
+    _stairwell_shell(c, y)
+    _wall_x(c, y, 13, 2, 6, gaps=(4,))
+    for x in range(19, 25):
+        c.set(x, b, 3, "minecraft:smooth_quartz")
+        c.set(x, y + 2, 3, "minecraft:black_concrete")
+    _sign(c, y, 18, 2, ["安检 / 登记", "SECURITY"])
+    for x in (26, 27, 28, 29):
+        c.set(x, b, 8, "minecraft:barrel")
+        c.set(x, b, 9, "minecraft:barrel")
+    _sign(c, y, 25, 10, ["样品柜", "SAMPLES"])
+    _plant(c, y, 2, 2)
+    _plant(c, y, 29, 29)
+    _lamp(c, y, 15, 15)
+
+
+def _industrial_lobby(c: Canvas, y: int):
+    b = y + 1
+    c.fill(1, y, 1, 30, y, 30, "minecraft:polished_andesite")
+    _stairwell_shell(c, y)
+    _wall_x(c, y, 13, 2, 6, gaps=(4,))
+    for x in range(2, 10):
+        for z in range(20, 29, 2):
+            c.set(x, b, z, "minecraft:barrel")
+            c.set(x + 1, b, z, "minecraft:iron_block")
+    _sign(c, y, 2, 19, ["货物暂存", "LOADING"])
+    for z in range(4, 10, 2):
+        c.set(27, b, z, "minecraft:smithing_table")
+    _sign(c, y, 26, 3, ["设备检修", "MAINTENANCE"])
+    _plant(c, y, 29, 29)
+    _lamp(c, y, 15, 15)
+
+
+def compact_lobby(c: Canvas, y: int, kind: str = "civic"):
+    """32×32 首层大堂。按建筑类型换接待方式，但入口-电梯轴保持畅通。"""
+    b = y + 1
+    st = c.style
+    _ceiling_grid(c, y)
+    if kind == "retail":
+        _retail_lobby(c, y)
+        return
+    if kind == "lab":
+        _lab_lobby(c, y)
+        return
+    if kind == "industrial":
+        _industrial_lobby(c, y)
+        return
+    c.fill(1, y, 1, 30, y, 30, "minecraft:smooth_quartz")
+    _stairwell_shell(c, y)
+    _wall_x(c, y, 13, 2, 6, gaps=(4,))
+    # 接待台在东侧，保留中央入口到电梯的通道
+    for x in range(19, 26):
+        c.set(x, b, 3, "minecraft:smooth_quartz")
+    for x in range(19, 26, 2):
+        c.set(x, y + 2, 3, "minecraft:black_concrete")
+        chair(c, x, b, 4, "south")
+    _sign(c, y, 18, 2, ["接待", "RECEPTION"])
+    # 电梯厅导视
+    _sign(c, y, 13, 14, ["电梯厅", "ELEVATOR"])
+    _plant(c, y, 2, 2)
+    _plant(c, y, 29, 2)
+    _plant(c, y, 1, 29)
+    _plant(c, y, 29, 29)
+    # 等候区
+    _sofa(c, y, 8, 23, width=4, facing="south")
+    _coffee_table(c, y, 9, 26, width=2)
+    _sofa(c, y, 14, 27, width=4, facing="north")
+    _lamp(c, y, 26, 26)
+    _lamp(c, y, 6, 26)
+    _lamp(c, y, 15, 15)
+    if kind == "apartment":
+        for z in range(4, 9):
+            c.set(28, b, z, "minecraft:barrel")
+            c.set(29, b, z, "minecraft:barrel")
+        _sign(c, y, 27, 3, ["信箱 / 快递", "MAIL"])
+        _sign(c, y, 4, 15, ["公寓大堂", "RESIDENCE LOBBY"])
+    elif kind == "hotel":
+        for x in range(19, 27):
+            c.set(x, b, 3, "minecraft:smooth_quartz")
+            c.set(x, y + 2, 3, "minecraft:gold_block")
+        _sign(c, y, 18, 2, ["前台", "CHECK-IN"])
+        c.set(26, b, 24, "minecraft:chest")
+        _sign(c, y, 25, 23, ["行李", "BELL DESK"])
+        _sign(c, y, 4, 15, ["酒店大堂", "HOTEL LOBBY"])
+    elif kind == "hospital":
+        for x in range(8, 19, 2):
+            chair(c, x, b, 22, "north")
+            chair(c, x, b, 25, "south")
+        _sign(c, y, 6, 20, ["候诊区", "WAITING"])
+        _sign(c, y, 18, 2, ["挂号 / 分诊", "TRIAGE"])
+        _sign(c, y, 4, 15, ["门诊大厅", "OUTPATIENT"])
+    elif kind == "office":
+        _sign(c, y, 18, 2, ["前台", "RECEPTION"])
+        _sign(c, y, 4, 15, ["大堂", "LOBBY"])
+    elif kind == "academy":
+        _sign(c, y, 18, 2, ["报到处", "REGISTRAR"])
+        _sign(c, y, 4, 15, ["学院大厅", "ACADEMY HALL"])
+    elif kind == "library":
+        for x in range(19, 27):
+            c.set(x, b, 3, "minecraft:bookshelf")
+        _sign(c, y, 18, 2, ["服务台", "LIBRARY DESK"])
+        _sign(c, y, 4, 15, ["图书馆大厅", "LIBRARY"])
+    elif kind == "canteen":
+        for x in range(19, 27):
+            c.set(x, b, 3, "minecraft:smoker" if x % 2 == 0 else "minecraft:white_concrete")
+        _sign(c, y, 18, 2, ["取餐口", "SERVING"])
+        _sign(c, y, 4, 15, ["食堂", "CANTEEN"])
+    else:
+        _sign(c, y, 18, 2, ["前台", "RECEPTION"])
+        _sign(c, y, 4, 15, ["大堂", "LOBBY"])
+
+
+def compact_floor(c: Canvas, y: int, x0: int, z0: int, x1: int, z1: int, style: str, level: int,
+                  kind: str | None = None):
+    """32×32 楼层模块的总入口，按 kind 分派到各业态的平面。"""
+    kind = kind or style
+    _ceiling_grid(c, y)
+    if kind == "office":
+        _office_floor(c, y, level)
+    elif kind == "hotel":
+        _hotel_floor(c, y, level)
+    elif kind == "apartment":
+        _apartment_floor(c, y, level)
+    elif kind == "hospital":
+        _hospital_floor(c, y, level)
+    elif kind == "library":
+        _library_floor(c, y, level)
+    elif kind == "academy":
+        _academy_floor(c, y, level)
+    elif kind == "retail":
+        _retail_floor(c, y, level)
+    elif kind == "lab":
+        _lab_floor(c, y, level)
+    elif kind == "industrial":
+        _industrial_floor(c, y, level)
+    elif kind == "canteen":
+        _canteen_floor(c, y, level)
+    else:
+        _civic_floor(c, y, level)
 
 
 BUILDING_LABELS = {
@@ -612,38 +1422,35 @@ def style_variant(base: str, **overrides):
     return style
 
 
-def add_standard(name, style, floors, podium=0, tower_margin=0, ground_lobby=True, ground_fn=None, seed=0):
+def add_standard(name, style, floors, podium=0, tower_margin=0, ground_lobby=True, ground_fn=None,
+                 seed=0, interior=None):
+    """标准 32×32 模块楼。
+
+    为了让每层都完整用上 32×32 的室内平面，podium/tower_margin 不再做退台；
+    保留参数是为了不破坏现有调用。层高 4m，屋顶留到 floors*4，高度多留 2 格给设备。
+    """
     w = d = 32
-    height = floors * 4 + 3
+    height = floors * 4 + 5
     c = Canvas(w, d, height, style)
     c.seed = seed
-    full = (0, 0, w - 1, d - 1)
-    tower = (tower_margin, tower_margin, w - 1 - tower_margin, d - 1 - tower_margin)
+    x0, z0, x1, z1 = 0, 0, w - 1, d - 1
+    kind = interior or (style if isinstance(style, str) else "civic")
+    kind = {"mall": "retail", "transit": "industrial"}.get(kind, kind)
     for level in range(floors):
         y = level * 4
-        rect = full if level < podium else tower
-        x0, z0, x1, z1 = rect
         floor_slab(c, y, x0, z0, x1, z1)
         facade(c, y, x0, z0, x1, z1, ground=(level == 0), level=level)
-        stairs(c, y)
         if level == 0 and ground_lobby:
-            compact_lobby(c, y)
+            compact_lobby(c, y, kind)
             label = BUILDING_LABELS.get(name, name)
             c.sign(16, y + 1, z0 + 2, [label, "DUSHIYINENG"], 8)
             if ground_fn:
                 ground_fn(c, y, x0, z0, x1, z1)
         elif level > 0:
-            compact_floor(c, y, x0, z0, x1, z1, style, level)
-    # 裙楼屋顶环
-    if podium and tower_margin:
-        ring_skip = {(x, z) for x in range(tower[0], tower[2] + 1)
-                     for z in range(tower[1], tower[3] + 1)}
-        c.slab(podium * 4, 0, 0, w - 1, d - 1, c.style["roof"], skip=ring_skip)
-        # 裙楼屋顶绿化与设备
-        for x in (2, w - 3):
-            for z in (2, d - 3):
-                plant(c, x, podium * 4 + 1, z)
-    roof(c, floors * 4, tower[0], tower[1], tower[2], tower[3], style)
+            compact_floor(c, y, x0, z0, x1, z1, style, level, kind)
+        # 楼梯在室内之后画：stairs(c, y) 会把 y-4 那层的梯段补上，并打穿本层落脚口
+        stairs(c, y)
+    roof(c, floors * 4, x0, z0, x1, z1, kind)
     # 冠部霓虹灯带与广告牌必须最后放，避免被后续楼层覆盖。
     for x in range(2, w - 2, 6):
         c.building_neon(x, floors * 4 + 1, 0, seed + x)
@@ -673,9 +1480,11 @@ def build_apartment():
 
 def build_hospital():
     add_standard("hospital", "hospital", floors=7,
-                 ground_fn=lambda c, y, x0, z0, x1, z1: emergency_canopy(c, y, x0, z0, x1, z1))
+                 ground_fn=lambda c, y, x0, z0, x1, z1: emergency_canopy(c, y, x0, z0, x1, z1),
+                 interior="hospital")
     add_standard("clinic", "hospital", floors=6,
-                 ground_fn=lambda c, y, x0, z0, x1, z1: emergency_canopy(c, y, x0, z0, x1, z1))
+                 ground_fn=lambda c, y, x0, z0, x1, z1: emergency_canopy(c, y, x0, z0, x1, z1),
+                 interior="hospital")
 
 
 def emergency_canopy(c, y, x0, z0, x1, z1):
@@ -694,46 +1503,48 @@ def build_civic():
     add_standard("bureau_hq", "civic", floors=7, seed=1)
     add_standard("police_station", style_variant("civic", wall="minecraft:light_gray_concrete",
                  mullion="minecraft:polished_blackstone", accent="minecraft:blue_concrete"),
-                 floors=5, seed=2)
+                 floors=5, seed=2, interior="civic")
     add_standard("fire_station", style_variant("civic", wall="minecraft:red_concrete",
                  spandrel="minecraft:light_gray_concrete", accent="minecraft:white_concrete"),
-                 floors=4, seed=3)
+                 floors=4, seed=3, interior="industrial")
     add_standard("bank", style_variant("civic", wall="minecraft:white_concrete",
-                 accent="minecraft:gold_block", glass="minecraft:glass"), floors=6, seed=4)
+                 accent="minecraft:gold_block", glass="minecraft:glass"), floors=6, seed=4,
+                 interior="civic")
     add_standard("library", style_variant("civic", wall="minecraft:oak_planks",
                  mullion="minecraft:birch_planks", accent="minecraft:bookshelf",
                  floor="minecraft:birch_planks", interior="minecraft:bookshelf"),
-                 floors=5, seed=5)
+                 floors=5, seed=5, interior="library")
     add_standard("academy", style_variant("civic", wall="minecraft:stone_bricks",
                  mullion="minecraft:stone_bricks", accent="minecraft:black_concrete"),
-                 floors=6, seed=6)
+                 floors=6, seed=6, interior="academy")
     add_standard("training_hall", style_variant("civic", wall="minecraft:smooth_stone",
-                 accent="minecraft:orange_concrete"), floors=5, seed=7)
-    add_standard("dormitory", "apartment", floors=6, seed=8)
+                 accent="minecraft:orange_concrete"), floors=5, seed=7, interior="academy")
+    add_standard("dormitory", "apartment", floors=6, seed=8, interior="apartment")
     add_standard("cafeteria", style_variant("mall", wall="minecraft:oak_planks",
                  mullion="minecraft:bricks", floor="minecraft:oak_planks",
-                 accent="minecraft:orange_concrete"), floors=3, seed=9)
+                 accent="minecraft:orange_concrete"), floors=3, seed=9, interior="canteen")
     add_standard("community_center", style_variant("civic", wall="minecraft:light_gray_concrete",
-                 accent="minecraft:green_concrete"), floors=3, seed=10)
+                 accent="minecraft:green_concrete"), floors=3, seed=10, interior="civic")
 
 
 def build_retail():
     add_standard("market", style_variant("mall", wall="minecraft:deepslate_tiles",
                  mullion="minecraft:polished_blackstone", floor="minecraft:polished_andesite"),
-                 floors=4, seed=11)
+                 floors=4, seed=11, interior="retail")
     add_standard("convenience", style_variant("mall", wall="minecraft:white_concrete",
-                 accent="minecraft:green_concrete"), floors=2, seed=12)
+                 accent="minecraft:green_concrete"), floors=2, seed=12, interior="retail")
     add_standard("shop", style_variant("mall", wall="minecraft:bricks",
-                 mullion="minecraft:bricks", accent="minecraft:red_concrete"), floors=3, seed=13)
+                 mullion="minecraft:bricks", accent="minecraft:red_concrete"), floors=3, seed=13,
+                 interior="retail")
 
 
 def build_industrial():
     add_standard("power_station", style_variant("transit", accent="minecraft:yellow_concrete"),
-                 floors=3, seed=14)
+                 floors=3, seed=14, interior="industrial")
     add_standard("water_tower", style_variant("transit", wall="minecraft:light_gray_concrete",
-                 floor="minecraft:smooth_stone"), floors=5, seed=15)
+                 floor="minecraft:smooth_stone"), floors=5, seed=15, interior="industrial")
     add_standard("warehouse", style_variant("transit", wall="minecraft:gray_concrete",
-                 mullion="minecraft:polished_deepslate"), floors=4, seed=16)
+                 mullion="minecraft:polished_deepslate"), floors=4, seed=16, interior="industrial")
 
 
 
@@ -742,25 +1553,25 @@ def build_infill():
     """现代都市的低层/中层街区建筑，用于避免全城只有高层塔楼。"""
     add_standard("rowhouse", style_variant("apartment", wall="minecraft:white_concrete",
                  mullion="minecraft:oak_planks", accent="minecraft:orange_concrete"),
-                 floors=4, seed=21)
+                 floors=4, seed=21, interior="apartment")
     add_standard("rowhouse_b", style_variant("apartment", wall="minecraft:light_gray_concrete",
                  mullion="minecraft:birch_planks", accent="minecraft:cyan_concrete"),
-                 floors=4, seed=22)
+                 floors=4, seed=22, interior="apartment")
     add_standard("corner_shop", style_variant("mall", wall="minecraft:bricks",
                  mullion="minecraft:bricks", accent="minecraft:red_concrete"),
-                 floors=2, seed=23)
+                 floors=2, seed=23, interior="retail")
     add_standard("low_office", style_variant("office", wall="minecraft:white_concrete",
                  mullion="minecraft:polished_diorite", accent="minecraft:cyan_concrete"),
-                 floors=4, seed=24)
+                 floors=4, seed=24, interior="office")
     add_standard("workshop", style_variant("transit", wall="minecraft:gray_concrete",
                  mullion="minecraft:polished_deepslate", accent="minecraft:orange_concrete"),
-                 floors=3, seed=25)
+                 floors=3, seed=25, interior="industrial")
     add_standard("parking_garage", style_variant("transit", wall="minecraft:light_gray_concrete",
                  mullion="minecraft:gray_concrete", accent="minecraft:yellow_concrete"),
-                 floors=2, seed=26)
-    add_standard("residential_block", "apartment", floors=6, seed=27)
+                 floors=2, seed=26, interior="industrial")
+    add_standard("residential_block", "apartment", floors=6, seed=27, interior="apartment")
     add_standard("civic_hall", style_variant("civic", wall="minecraft:light_gray_concrete",
-                 accent="minecraft:green_concrete"), floors=3, seed=28)
+                 accent="minecraft:green_concrete"), floors=3, seed=28, interior="civic")
 
 
 def build_mall():
@@ -1043,54 +1854,76 @@ if __name__ == "__main__":
 
 
 def build_parts():
-    """LostCities 式楼层模块：lobby + 标准层 + 屋顶，运行时按层数堆叠。"""
-    def part_floor(name, style, variant):
+    """LostCities 式楼层模块：lobby + 标准层 + 屋顶，运行时按层数堆叠。
+
+    每层 32×32×4，层高 4m；楼梯井在西北角，电梯在 (15,15)，中央走廊 z=14..17。
+    所有楼层模块都自带一圈完整室内（走廊、核心筒、南北房间），不再只有半层。
+    """
+
+    def part_floor(name, style, variant, kind=None, label=None):
         c = Canvas(32, 32, 4, style)
         c.fill(0, 0, 0, 31, 0, 31, c.style["floor"])
         c.facade(0, 0, 0, 31, 31, ground=False, level=variant)
-        compact_floor(c, 0, 0, 0, 31, 31, style, variant + 1)
+        compact_floor(c, 0, 0, 0, 31, 31, style, variant + 1, kind)
+        part_stairs(c)
+        if label:
+            c.sign(16, 3, 2, label, 8)
         c.export(os.path.join(OUT, name + ".nbt"))
 
-    def part_lobby(name, style):
+    def part_lobby(name, style, kind, label=None):
         c = Canvas(32, 32, 4, style)
         c.fill(0, 0, 0, 31, 0, 31, c.style["floor"])
         c.facade(0, 0, 0, 31, 31, ground=True, level=0)
-        compact_lobby(c, 0)
-        c.sign(16, 1, 2, ["第七区", "DISTRICT 7"], 8)
+        compact_lobby(c, 0, kind)
+        part_stairs(c, clear_floor=False)
+        c.sign(16, 1, 2, label or ["第七区", "DISTRICT 7"], 8)
         c.export(os.path.join(OUT, name + ".nbt"))
 
-    def part_roof(name, style):
+    def part_roof(name, style, roof_kind=None):
         c = Canvas(32, 32, 4, style)
-        roof(c, 0, 0, 0, 31, 31, style)
+        roof(c, 0, 0, 0, 31, 31, roof_kind or style)
         c.export(os.path.join(OUT, name + ".nbt"))
 
-    part_lobby("part_lobby_a", "office")
-    part_lobby("part_lobby_b", "apartment")
+    part_lobby("part_lobby_a", "office", "office", ["写字楼大堂", "OFFICE LOBBY"])
+    part_lobby("part_lobby_b", "apartment", "apartment", ["公寓大堂", "RESIDENCE LOBBY"])
+    part_lobby("part_lobby_shop", "mall", "retail", ["临街商铺", "RETAIL"])
+    part_lobby("part_lobby_hotel", "hotel", "hotel", ["酒店大堂", "HOTEL LOBBY"])
+    part_lobby("part_lobby_hospital", "hospital", "hospital", ["门诊大厅", "OUTPATIENT"])
+    part_lobby("part_lobby_lab", "lab", "lab", ["实验楼大厅", "RESEARCH LOBBY"])
+    part_lobby("part_lobby_civic", "civic", "civic", ["政务服务", "CIVIC HALL"])
+    part_lobby("part_lobby_academy", "civic", "academy", ["学院大厅", "ACADEMY HALL"])
+    part_lobby("part_lobby_library", "civic", "library", ["图书馆大厅", "LIBRARY LOBBY"])
 
-    # 临街商铺首层：货架、收银台、橱窗。
-    c = Canvas(32, 32, 4, "mall")
-    c.fill(0, 0, 0, 31, 0, 31, c.style["floor"])
-    c.facade(0, 0, 0, 31, 31, ground=True, level=0)
-    compact_lobby(c, 0)
-    for x in range(6, 27, 4):
-        c.set(x, 1, 5, "minecraft:barrel")
-        c.set(x + 1, 1, 5, "minecraft:chest")
-    c.set(16, 1, 8, "minecraft:smooth_quartz_slab",
-          {"type": "bottom", "waterlogged": "false"})
-    c.set(17, 1, 8, "minecraft:black_concrete")
-    c.sign(14, 1, 4, ["临街商铺", "RETAIL"], 8)
-    c.export(os.path.join(OUT, "part_lobby_shop.nbt"))
-    part_floor("part_office_floor_a", "office", 0)
-    part_floor("part_office_floor_b", "office", 1)
-    part_floor("part_apartment_floor_a", "apartment", 0)
-    part_floor("part_apartment_floor_b", "apartment", 1)
-    part_floor("part_hotel_floor_a", "hotel", 0)
-    part_floor("part_hotel_floor_b", "hotel", 1)
-    part_floor("part_retail_floor", "mall", 0)
-    part_floor("part_civic_floor", "civic", 0)
-    part_roof("part_roof_a", "office")
-    part_roof("part_roof_b", "apartment")
-    part_roof("part_roof_c", "mall")
+    part_floor("part_office_floor_a", "office", 0, "office")
+    part_floor("part_office_floor_b", "office", 1, "office")
+    part_floor("part_office_floor_c", "office", 2, "office")
+    part_floor("part_apartment_floor_a", "apartment", 0, "apartment")
+    part_floor("part_apartment_floor_b", "apartment", 1, "apartment")
+    part_floor("part_apartment_floor_c", "apartment", 2, "apartment")
+    part_floor("part_hotel_floor_a", "hotel", 0, "hotel")
+    part_floor("part_hotel_floor_b", "hotel", 1, "hotel")
+    part_floor("part_hotel_floor_c", "hotel", 2, "hotel")
+    part_floor("part_retail_floor_a", "mall", 0, "retail")
+    part_floor("part_retail_floor_b", "mall", 1, "retail")
+    part_floor("part_civic_floor_a", "civic", 0, "civic")
+    part_floor("part_civic_floor_b", "civic", 1, "civic")
+    part_floor("part_hospital_floor_a", "hospital", 0, "hospital")
+    part_floor("part_hospital_floor_b", "hospital", 1, "hospital")
+    part_floor("part_lab_floor_a", "lab", 0, "lab")
+    part_floor("part_lab_floor_b", "lab", 1, "lab")
+    part_floor("part_academy_floor_a", "civic", 0, "academy")
+    part_floor("part_academy_floor_b", "civic", 1, "academy")
+    part_floor("part_library_floor_a", "civic", 0, "library")
+
+    part_roof("part_roof_a", "office", "office")
+    part_roof("part_roof_b", "apartment", "apartment")
+    part_roof("part_roof_c", "mall", "mall")
+    part_roof("part_roof_hotel", "hotel", "hotel")
+    part_roof("part_roof_hospital", "hospital", "hospital")
+    part_roof("part_roof_lab", "lab", "lab")
+    part_roof("part_roof_civic", "civic", "civic")
+    part_roof("part_roof_academy", "civic", "academy")
+    part_roof("part_roof_library", "civic", "library")
 
 
 if __name__ == "__main__":

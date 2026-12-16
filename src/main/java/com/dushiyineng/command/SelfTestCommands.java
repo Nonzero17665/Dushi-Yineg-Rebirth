@@ -769,9 +769,13 @@ public final class SelfTestCommands {
 			errors++;
 			Dushiyineng.LOGGER.error("[city-test] tower_a 的朝外玻璃数为 {}，亮窗替换会失效", exposedWindows);
 		}
+		int templateErrors = CityGridFeature.validateAllTemplates(
+				ctx.getSource().getServer().overworld());
+		errors += templateErrors;
 		Dushiyineng.LOGGER.info(
-				"[city-test] 中央大道={} 人行道=true 主建筑={} 行人上限={} 亮窗={} 环境音={} tower_a 外窗={} 错误={}",
-				avenueWidth, buildings, pedestrianCap, litWindow, ambience, exposedWindows, errors);
+				"[city-test] 中央大道={} 人行道=true 主建筑={} 行人上限={} 亮窗={} 环境音={} tower_a 外窗={} 模板错误={} 错误={}",
+				avenueWidth, buildings, pedestrianCap, litWindow, ambience, exposedWindows,
+				templateErrors, errors);
 		final int errorCount = errors;
 		ctx.getSource().sendSuccess(() -> Component.literal(errorCount == 0
 				? "[city-test] 城市不变量通过" : "[city-test] 失败，看日志"), false);
