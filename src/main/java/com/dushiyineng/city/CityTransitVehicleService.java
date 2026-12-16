@@ -9,10 +9,11 @@ import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Display;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -43,19 +44,16 @@ public final class CityTransitVehicleService {
 		private int node;
 		private double progress;
 
-		private Vehicle(UUID id, List<BlockPos> path, double speed, int ordinal, int count) {
+		private Vehicle(UUID id, List<BlockPos> path, double speed, int ordinal, int count,
+				int startNode) {
 			this.id = id;
 			this.path = path;
 			this.speed = speed;
-			this.node = initialNode(path, ordinal, count);
-			// 地铁线只有两个节点，靠节点错不开，就给第二辆车一个段内进度偏移。
-			if (path.size() <= 2 && count > 1) {
-				double segment = Math.sqrt(path.get(this.node).distSqr(
-						path.get(Math.max(0, this.node - 1))));
-				this.progress = segment * ordinal / count;
-			} else {
-				this.progress = 0.0;
-			}
+			this.node = Math.min(path.size() - 1, startNode + 1);
+			// 车辆按段内进度错开：都在玩家附近出生时也不会叠成一团。
+			double segment = Math.sqrt(path.get(this.node).distSqr(
+					path.get(Math.max(0, this.node - 1))));
+			this.progress = count > 1 ? segment * ordinal / count : 0.0;
 		}
 	}
 
@@ -92,7 +90,11 @@ public final class CityTransitVehicleService {
 			}
 			Vehicle vehicle = VEHICLES.get(tag);
 			if (vehicle == null || !vehicle.id.equals(display.getUUID())) {
-				vehicle = new Vehicle(display.getUUID(), path, speed, index, count);
+				int startNode = nearestLoadedNode(city, path);
+				if (startNode < 0) {
+					startNode = 0;
+				}
+				vehicle = new Vehicle(display.getUUID(), path, speed, index, count, startNode);
 				VEHICLES.put(tag, vehicle);
 			}
 			step(display, vehicle, yOffset);
@@ -124,14 +126,6 @@ public final class CityTransitVehicleService {
 		display.setPosRotInterpolationDuration(2);
 	}
 
-	private static int initialNode(List<BlockPos> path, int ordinal, int count) {
-		if (count <= 1 || path.size() <= 2) {
-			return 1;
-		}
-		int spread = Math.max(1, (path.size() - 1) / count);
-		return Math.min(path.size() - 1, 1 + spread * ordinal);
-	}
-
 	private static void advance(Vehicle vehicle) {
 		vehicle.node++;
 		if (vehicle.node >= vehicle.path.size()) {
@@ -141,16 +135,43 @@ public final class CityTransitVehicleService {
 	}
 
 	private static Display.BlockDisplay resolve(ServerLevel city, String tag) {
-		List<Display.BlockDisplay> displays = city.getEntitiesOfClass(Display.BlockDisplay.class,
-				new AABB(-1200.0, 0.0, -1200.0, 1200.0, 256.0, 1200.0),
-				entity -> entity.getTags().contains(tag));
-		return displays.isEmpty() ? null : displays.getFirst();
+		// Display 实体的包围盒是 0×0，getEntitiesOfClass 的 AABB 候选筛选在某些情况下
+		// 找不到它们；之前因此每 tick 都判定“车不存在”而重复生成，一条线路攒出几十辆。
+		// 直接遍历已加载实体，顺手把同标签的重复车清掉。
+		Display.BlockDisplay found = null;
+		List<Display.BlockDisplay> duplicates = null;
+		for (Entity entity : city.getAllEntities()) {
+			if (!(entity instanceof Display.BlockDisplay display)
+					|| !display.getTags().contains(tag)) {
+				continue;
+			}
+			if (found == null) {
+				found = display;
+			} else {
+				if (duplicates == null) {
+					duplicates = new ArrayList<>();
+				}
+				duplicates.add(display);
+			}
+		}
+		if (duplicates != null) {
+			for (Display.BlockDisplay duplicate : duplicates) {
+				duplicate.discard();
+			}
+		}
+		return found;
 	}
 
 	private static Display.BlockDisplay spawn(ServerLevel city, String tag,
 			Block block, List<BlockPos> path, int index, int count,
 			double speed, Vector3f scale, float yOffset) {
-		int startNode = initialNode(path, index, count);
+		// 多车线路不能固定从首站出生：整条线只有玩家附近几个区块是加载的，
+		// 车在远端节点出生会被 isLoaded 挡掉，屏幕上就一辆也看不到。
+		// 统一从"离玩家最近的已加载节点"出生，再用段内进度把多辆车拉开。
+		int startNode = nearestLoadedNode(city, path);
+		if (startNode < 0) {
+			return null;
+		}
 		BlockPos start = path.get(startNode);
 		if (!city.isLoaded(start)) {
 			return null;
@@ -166,8 +187,31 @@ public final class CityTransitVehicleService {
 		display.moveTo(start.getX() + 0.5, start.getY() + yOffset, start.getZ() + 0.5, 0.0F, 0.0F);
 		display.addTag(tag);
 		city.addFreshEntity(display);
-		VEHICLES.put(tag, new Vehicle(display.getUUID(), path, speed, index, count));
+		VEHICLES.put(tag, new Vehicle(display.getUUID(), path, speed, index, count, startNode));
 		return display;
+	}
+
+	/** 从路径里挑一个已加载、且离任意玩家最近的节点；只取非末节点，保证 node+1 可前进。 */
+	private static int nearestLoadedNode(ServerLevel city, List<BlockPos> path) {
+		int best = -1;
+		double bestDistance = Double.MAX_VALUE;
+		int lastCandidate = Math.max(0, path.size() - 2);
+		for (int i = 0; i <= lastCandidate; i++) {
+			BlockPos node = path.get(i);
+			if (!city.isLoaded(node)) {
+				continue;
+			}
+			double distance = Double.MAX_VALUE;
+			for (ServerPlayer player : city.players()) {
+				distance = Math.min(distance, node.distToCenterSqr(
+						player.getX(), player.getY(), player.getZ()));
+			}
+			if (distance < bestDistance) {
+				bestDistance = distance;
+				best = i;
+			}
+		}
+		return best;
 	}
 
 	private static List<BlockPos> route(ServerLevel city) {
