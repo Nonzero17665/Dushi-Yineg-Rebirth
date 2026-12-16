@@ -210,6 +210,8 @@ public final class SelfTestCommands {
 			source.sendFailure(Component.literal("实体生成失败"));
 			return 0;
 		}
+		// 靶子不跑 AI：技能命中判定用 4 格站位，铁傀儡/苦力怕的随机闲逛会把距离带歪。
+		target.setNoAi(true);
 
 		float before = target.getHealth();
 		boolean started = SkillCaster.cast(level, caster, SkillIds.BASIC_STRIKE);
@@ -993,6 +995,7 @@ public final class SelfTestCommands {
 			source.sendFailure(Component.literal("实体生成失败"));
 			return 0;
 		}
+		target.setNoAi(true);
 		caster.getAttachedOrCreate(DshAttachments.ENERGY).setCurrent(1000.0F);
 
 		boolean started = SkillCaster.castCharged(level, caster, SkillIds.BASIC_STRIKE, ChargeTier.MAJOR);
@@ -1016,6 +1019,7 @@ public final class SelfTestCommands {
 			source.sendFailure(Component.literal("实体生成失败"));
 			return 0;
 		}
+		target.setNoAi(true);
 
 		boolean started = SkillCaster.cast(level, caster, SkillIds.HEAVY_STRIKE);
 		if (started) {
@@ -1039,6 +1043,7 @@ public final class SelfTestCommands {
 			source.sendFailure(Component.literal("实体生成失败"));
 			return 0;
 		}
+		target.setNoAi(true);
 
 		boolean started = SkillCaster.cast(level, caster, SkillIds.COMBO);
 		if (started) {
@@ -1461,6 +1466,7 @@ public final class SelfTestCommands {
 		if (caster == null || target == null) {
 			return false;
 		}
+		target.setNoAi(true);
 		boolean started = SkillCaster.cast(level, caster,
 				ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, skill));
 		FX_PROBES.add(new FxProbe(caster.getServer().getTickCount() + 12, caster, target, targetAt,
