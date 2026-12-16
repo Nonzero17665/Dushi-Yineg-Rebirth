@@ -1,4 +1,4 @@
-"""五套都市异能护甲：独立几何 + 专属 256x256 贴图 + 等距预览。
+"""六套都市异能护甲：独立几何 + 专属 256x256 贴图 + 等距预览。
 
 为什么一套一套建：六套设定（校服 / 运动服 / 防暴背心 / 研究服 / 隐蔽装 / 实验体战斗服）
 的身形与造型件完全不同。共用一套骨骼只换颜色 = 六套造型只有一套。
@@ -15,8 +15,8 @@ UV 布局按原版 box unwrap（与皮肤/原版护甲同构）：
   所以 col2 是正面，col1/col3 是两侧，col4 是背面。
 
 运行：
-  python -I tools/armor_sets.py                # 生成五套 geo + 贴图
-  python -I tools/armor_sets.py --preview      # 另出等距预览图
+  python -I tools/armor_sets.py                # 生成六套 geo + 贴图
+  python -I tools/armor_sets.py lab night prototype --preview  # 只重跑高等级装甲
 """
 
 from __future__ import annotations
@@ -141,16 +141,20 @@ def mats_lab():
 		"shoe": Mat((206, 210, 208), (160, 164, 162), (238, 242, 240), (186, 190, 188), "leather"),
 		"shoe_dark": Mat((166, 170, 168), (124, 128, 126), (198, 202, 200), (148, 152, 150), "leather"),
 		"rubber_l": Mat((188, 192, 190), (146, 150, 148), (218, 222, 220), (168, 172, 170), "rubber"),
+		# 白塔外勤甲：陶瓷插板 + 深色关节壳 + 青色能量缝
+		"ceramic": Mat((218, 226, 222), (160, 168, 164), (250, 254, 250), (236, 242, 238), "plate"),
+		"ceramic_dark": Mat((132, 146, 140), (76, 86, 82), (184, 196, 190), (160, 172, 166), "plate"),
+		"glow": Mat((80, 230, 238), (16, 104, 116), (204, 255, 255), (140, 246, 252), "glow"),
 	}
 
 
 def mats_night():
 	return {
-		"jacket": Mat((48, 46, 58), (28, 27, 36), (72, 69, 86), (60, 58, 72), "cloth"),
-		"jacket_dark": Mat((36, 35, 44), (20, 19, 26), (58, 55, 70), (48, 46, 58), "cloth"),
-		"jacket_light": Mat((62, 59, 76), (38, 36, 48), (88, 84, 104), (76, 72, 90), "cloth"),
-		"pants": Mat((42, 41, 50), (24, 23, 30), (64, 61, 74), (53, 51, 62), "cloth"),
-		"mask": Mat((60, 57, 72), (32, 30, 40), (88, 82, 104), (74, 70, 88), "leather"),
+		"jacket": Mat((58, 52, 72), (32, 28, 42), (88, 78, 104), (70, 64, 88), "cloth"),
+		"jacket_dark": Mat((46, 42, 58), (24, 21, 32), (70, 64, 88), (56, 52, 72), "cloth"),
+		"jacket_light": Mat((72, 66, 90), (42, 38, 54), (104, 96, 126), (86, 80, 108), "cloth"),
+		"pants": Mat((52, 48, 64), (28, 25, 36), (76, 70, 92), (62, 58, 74), "cloth"),
+		"mask": Mat((70, 64, 88), (36, 32, 46), (102, 94, 124), (84, 78, 106), "leather"),
 		"filter": Mat((74, 72, 82), (36, 35, 42), (112, 110, 122), (94, 92, 104), "metal"),
 		"strap": Mat((42, 40, 50), (24, 23, 29), (62, 59, 72), (52, 50, 61), "knit"),
 		"accent": Mat((124, 84, 184), (58, 36, 96), (176, 136, 232), (146, 104, 210), "paint"),
@@ -158,6 +162,10 @@ def mats_night():
 		"steel_dark": Mat((96, 96, 108), (48, 48, 56), (142, 142, 154), (118, 118, 130), "metal"),
 		"rubber_s": Mat((36, 36, 42), (20, 20, 24), (58, 58, 65), (46, 46, 53), "rubber"),
 		"leather": Mat((54, 48, 60), (28, 25, 33), (80, 72, 88), (66, 60, 74), "leather"),
+		# 夜莺战术甲：哑光复合板 + 紫色能量缝
+		"plate": Mat((66, 58, 82), (32, 26, 44), (112, 98, 140), (84, 74, 108), "plate"),
+		"glow": Mat((150, 90, 230), (52, 20, 100), (220, 170, 255), (180, 120, 244), "glow"),
+		"visor": Mat((36, 24, 52), (16, 9, 28), (92, 58, 128), (62, 40, 86), "glass"),
 	}
 
 
@@ -171,6 +179,7 @@ def mats_prototype():
 		"glow": Mat((86, 240, 232), (24, 116, 116), (214, 255, 252), (150, 250, 244), "glow"),
 		"glow_strip": Mat((70, 220, 214), (18, 96, 96), (196, 255, 250), (124, 238, 232), "glow"),
 		"rubber": Mat((30, 32, 36), (14, 15, 18), (52, 54, 60), (40, 42, 48), "rubber"),
+		"visor": Mat((26, 48, 52), (8, 22, 24), (118, 246, 244), (58, 174, 178), "glass"),
 	}
 
 
@@ -653,360 +662,22 @@ def sports():
 	return head, body, arm, leg, boot
 
 
-# ---------------------------------------------------------------- 白塔研究服
-
-def lab():
-	head = [
-		box(-3.50, 29.90, -4.38, -1.10, 31.80, -4.22, "steel"),                     # 镜框左
-		box(1.10, 29.90, -4.38, 3.50, 31.80, -4.22, "steel"),                       # 镜框右
-		box(-3.35, 30.05, -4.45, -1.25, 31.65, -4.34, "glass", None, (("front", "lens"),)),
-		box(1.25, 30.05, -4.45, 3.35, 31.65, -4.34, "glass", None, (("front", "lens"),)),
-		box(-1.20, 30.60, -4.36, 1.20, 31.10, -4.18, "steel"),                      # 鼻梁
-		box(-4.22, 30.15, -4.00, -4.02, 31.00, 4.20, "strap"),                      # 头带左
-		box(4.02, 30.15, -4.00, 4.22, 31.00, 4.20, "strap"),                        # 头带右
-		box(-4.20, 30.15, 4.15, 4.20, 31.00, 4.38, "strap"),                        # 头带后
-		box(-0.90, 30.10, 4.33, 0.90, 31.05, 4.52, "steel"),                        # 调节扣
-		box(-3.40, 31.70, -4.32, 3.40, 31.95, -4.12, "steel"),                      # 上缘
-	]
-
-	body = [
-		box(-4.60, 11.90, -2.55, 4.60, 24.10, 2.55, "coat"),                        # 大衣
-		box(-4.55, 11.40, -2.85, -0.28, 12.40, -2.42, "coat"),                       # 前摆上左
-		box(0.28, 11.40, -2.85, 4.55, 12.40, -2.42, "coat"),                         # 前摆上右
-		box(-4.55, 10.40, -3.35, -0.28, 11.40, -2.95, "coat"),                       # 前摆下左
-		box(0.28, 10.40, -3.35, 4.55, 11.40, -2.95, "coat"),                         # 前摆下右
-		box(-4.55, 11.40, 2.42, 4.55, 12.40, 2.85, "coat"),                          # 后摆上
-		box(-4.55, 10.40, 2.95, 4.55, 11.40, 3.35, "coat"),                          # 后摆下
-		box(-4.90, 10.40, -2.45, -4.42, 12.40, 2.45, "coat_shadow"),                 # 侧摆左
-		box(4.42, 10.40, -2.45, 4.90, 12.40, 2.45, "coat_shadow"),                   # 侧摆右
-		box(-0.12, 10.50, -2.92, 0.12, 12.35, -2.50, "coat_shadow"),                 # 前摆中缝
-		box(-4.10, 22.80, -2.83, -1.70, 23.90, -2.62, "coat"),                      # 驳头 1 左
-		box(-3.90, 21.40, -2.83, -1.40, 22.80, -2.62, "coat"),                      # 驳头 2 左
-		box(-3.70, 20.00, -2.83, -1.10, 21.40, -2.62, "coat"),                      # 驳头 3 左
-		box(-3.50, 18.60, -2.83, -0.80, 20.00, -2.62, "coat"),                      # 驳头 4 左
-		box(1.70, 22.80, -2.83, 4.10, 23.90, -2.62, "coat"),                        # 驳头 1 右
-		box(1.40, 21.40, -2.83, 3.90, 22.80, -2.62, "coat"),                        # 驳头 2 右
-		box(1.10, 20.00, -2.83, 3.70, 21.40, -2.62, "coat"),                        # 驳头 3 右
-		box(0.80, 18.60, -2.83, 3.50, 20.00, -2.62, "coat"),                        # 驳头 4 右
-		# 驳头内缘：白大衣上的白驳头，没有这条阴影就完全读不出来
-		box(-1.84, 22.80, -2.87, -1.70, 23.90, -2.80, "coat_shadow"),
-		box(-1.54, 21.40, -2.87, -1.40, 22.80, -2.80, "coat_shadow"),
-		box(-1.24, 20.00, -2.87, -1.10, 21.40, -2.80, "coat_shadow"),
-		box(-0.94, 18.60, -2.87, -0.80, 20.00, -2.80, "coat_shadow"),
-		box(1.70, 22.80, -2.87, 1.84, 23.90, -2.80, "coat_shadow"),
-		box(1.40, 21.40, -2.87, 1.54, 22.80, -2.80, "coat_shadow"),
-		box(1.10, 20.00, -2.87, 1.24, 21.40, -2.80, "coat_shadow"),
-		box(0.80, 18.60, -2.87, 0.94, 20.00, -2.80, "coat_shadow"),
-		# 内衬 V：只露衣领到第四级驳头之间
-		box(-1.70, 22.80, -2.72, 1.70, 23.90, -2.60, "shirt"),
-		box(-1.40, 21.40, -2.72, 1.40, 22.80, -2.60, "shirt"),
-		box(-1.10, 20.00, -2.72, 1.10, 21.40, -2.60, "shirt"),
-		box(-0.80, 18.60, -2.72, 0.80, 20.00, -2.60, "shirt"),
-		box(-2.40, 23.50, -2.86, 2.40, 24.30, -2.50, "coat_light"),                 # 立领
-		box(-0.22, 13.00, -2.87, 0.22, 18.60, -2.64, "coat_light"),                 # 门襟
-		box(-0.35, 14.80, -2.96, 0.35, 15.20, -2.78, "steel"),                      # 纽扣 1
-		box(-0.35, 17.00, -2.96, 0.35, 17.40, -2.78, "steel"),                      # 纽扣 2
-		box(-3.95, 16.90, -2.88, -2.45, 18.20, -2.70, "coat_light"),                # 胸袋
-		box(-3.60, 17.20, -3.02, -3.30, 18.50, -2.82, "pen"),                       # 笔杆
-		box(-3.55, 18.30, -3.04, -3.25, 18.60, -2.86, "steel"),                     # 笔夹
-		box(-3.98, 19.32, -2.90, -2.62, 21.58, -2.80, "steel_dark"),                # 工牌框
-		box(-3.90, 19.40, -2.98, -2.70, 21.50, -2.90, "card", "photo"),             # 工牌
-		box(-3.40, 21.50, -2.96, -3.20, 21.90, -2.80, "steel"),                     # 卡扣
-		box(-4.15, 13.40, -2.81, -2.60, 14.20, -2.60, "coat_light"),                # 下袋左
-		box(-4.15, 14.20, -2.83, -2.60, 14.55, -2.58, "coat_shadow"),               # 袋盖左
-		box(2.60, 13.40, -2.81, 4.15, 14.20, -2.60, "coat_light"),                  # 下袋右
-		box(2.60, 14.20, -2.83, 4.15, 14.55, -2.58, "coat_shadow"),                 # 袋盖右
-		box(-3.40, 14.60, 2.55, 3.40, 15.30, 2.72, "coat_shadow"),                  # 后腰带
-		box(-0.35, 15.30, 2.55, 0.35, 15.95, 2.74, "steel"),                        # 后腰扣
-	]
-
-	def arm(side):
-		return [
-			box(side * 4.0, 11.90, -2.50, side * 8.35, 24.10, 2.50, "coat"),
-			box(side * 4.0, 12.00, -2.56, side * 8.40, 13.10, 2.56, "coat_light"),   # 袖口
-			box(side * 8.25, 12.30, -0.90, side * 8.45, 12.65, -0.55, "steel"),       # 袖扣
-			box(side * 8.20, 17.00, -2.20, side * 8.44, 17.35, 2.20, "coat_shadow"),  # 肘褶
-			box(side * 4.0, 24.12, -2.45, side * 8.30, 24.26, 2.45, "coat_shadow"),   # 肩缝
-		]
-
-	def leg(side):
-		cx = side * 2.0
-		x0, x1 = (cx - 2.10, 0.0) if side < 0 else (0.0, cx + 2.10)
-		c0, c1 = (cx - 2.15, 0.0) if side < 0 else (0.0, cx + 2.15)
-		return [
-			box(x0, 0.00, -2.35, x1, 12.00, 2.35, "pants"),
-			box(cx - 0.14, 1.50, -2.45, cx + 0.14, 10.80, -2.32, "pants"),
-			box(c0, 0.00, -2.40, c1, 0.90, 2.40, "pants"),
-			box(side * 4.10, 1.00, -2.20, side * 4.24, 11.00, 2.20, "pants"),
-			box(cx - 0.10, 1.00, 2.33, cx + 0.10, 10.50, 2.47, "pants"),
-		]
-
-	def boot(side):
-		cx = side * 2.0
-
-		def xr(w):
-			return (cx - w, 0.0) if side < 0 else (0.0, cx + w)
-
-		u0, u1 = xr(2.15)
-		s0, s1 = xr(2.20)
-		t0, t1 = xr(2.00)
-		h0, h1 = xr(2.00)
-		return [
-			box(u0, 0.50, -2.65, u1, 2.35, 2.50, "shoe"),
-			box(s0, 0.00, -2.85, s1, 0.50, 2.55, "rubber_l", decals=(("bottom", "tread"),)),
-			box(t0, 0.50, -3.05, t1, 2.05, -2.30, "shoe"),
-			box(h0, 0.50, 2.50, h1, 1.45, 2.70, "shoe_dark"),                        # 后跟
-		]
-
-	return head, body, arm, leg, boot
-
-
-# ---------------------------------------------------------------- 夜莺黑市装
-
-def night():
-	head = [
-		box(-2.70, 24.10, -4.58, 2.70, 26.90, -4.22, "mask"),                       # 下颌罩
-		box(-2.75, 26.85, -4.64, 2.75, 27.10, -4.44, "steel"),                      # 罩上缘
-		box(-4.10, 24.60, -4.42, -2.50, 26.60, -3.98, "mask"),                      # 面颊左
-		box(2.50, 24.60, -4.42, 4.10, 26.60, -3.98, "mask"),                        # 面颊右
-		box(-0.55, 26.70, -4.64, 0.55, 27.60, -4.16, "mask"),                       # 鼻梁
-		box(-2.00, 24.30, -4.48, 2.00, 25.00, -4.08, "mask"),                       # 下颌护
-		box(-3.95, 25.00, -5.01, -2.55, 26.25, -4.89, "steel"),                     # 滤罐框
-		box(-3.90, 24.90, -4.82, -2.60, 26.30, -4.28, "filter"),                    # 滤罐
-		box(-3.75, 25.15, -5.07, -2.75, 26.05, -4.79, "filter", "filter"),          # 滤罐盖
-		box(-4.30, 25.00, -4.20, -4.05, 25.70, 4.10, "strap"),                      # 头带左
-		box(4.05, 25.00, -4.20, 4.30, 25.70, 4.10, "strap"),                        # 头带右
-		box(-4.05, 25.00, 3.95, 4.05, 25.70, 4.25, "strap"),                        # 头带后
-		box(-0.15, 24.20, -4.63, 0.15, 26.80, -4.53, "mask"),                       # 中缝
-		box(-1.60, 24.45, -4.63, -0.70, 24.85, -4.49, "mask"),                      # 通气口左
-		box(0.70, 24.45, -4.63, 1.60, 24.85, -4.49, "mask"),                        # 通气口右
-		box(-1.35, 24.75, -4.66, 1.35, 24.88, -4.57, "steel"),                      # 面罩栅条 1
-		box(-1.35, 25.05, -4.66, 1.35, 25.18, -4.57, "steel"),                      # 面罩栅条 2
-		box(-1.10, 25.35, -4.66, 1.10, 25.48, -4.57, "steel"),                      # 面罩栅条 3
-	]
-
-	body = [
-		box(-4.60, 11.80, -2.70, 4.60, 24.20, 2.70, "jacket"),                      # 夹克
-		box(-3.60, 23.00, 2.10, 3.60, 25.00, 2.92, "jacket_dark"),                  # 后领
-		box(-4.30, 23.00, -2.20, -3.50, 25.00, 2.20, "jacket_dark"),                # 领左
-		box(3.50, 23.00, -2.20, 4.30, 25.00, 2.20, "jacket_dark"),                  # 领右
-		box(-3.50, 23.20, -2.22, 3.50, 24.55, -2.02, "accent"),                     # 领内衬
-		box(-3.60, 22.40, 2.70, 3.60, 25.40, 3.70, "jacket_dark"),                  # 兜帽主体
-		box(-3.90, 21.60, 3.10, 3.90, 23.00, 3.90, "jacket"),                       # 兜帽翻折
-		box(-2.72, 21.60, -2.86, -2.40, 23.40, -2.78, "steel"),                     # 斜拉链 1
-		box(-2.10, 19.30, -2.86, -1.78, 21.70, -2.78, "steel"),                     # 斜拉链 2
-		box(-1.20, 17.00, -2.86, -0.88, 19.40, -2.78, "steel"),                     # 斜拉链 3
-		box(-0.30, 14.70, -2.86, 0.02, 17.10, -2.78, "steel"),                      # 斜拉链 4
-		box(0.35, 16.90, -2.94, 0.95, 17.65, -2.80, "steel"),                       # 拉链头
-		box(-4.30, 19.70, -2.79, 4.30, 20.50, -2.61, "strap"),                      # 胸带
-		box(2.10, 19.60, -2.87, 3.10, 20.60, -2.70, "steel"),                       # 胸带扣
-		box(-4.20, 17.40, -2.81, -2.70, 19.20, -2.55, "jacket_dark"),               # 胸袋左
-		box(2.70, 17.40, -2.81, 4.20, 19.20, -2.55, "jacket_dark"),                 # 胸袋右
-		box(-1.50, 15.00, 2.70, 1.50, 20.00, 2.87, "jacket_dark"),                  # 背板
-		box(-3.00, 20.00, 2.70, -1.30, 21.40, 2.88, "strap"),                       # 背带左
-		box(1.30, 21.40, 2.70, 3.00, 20.00, 2.88, "strap"),                         # 背带右
-		box(-4.65, 11.80, -2.76, 4.65, 12.50, 2.76, "jacket_dark"),                 # 下摆
-		box(-4.66, 12.50, -2.77, 4.66, 12.85, -2.62, "accent"),                     # 下摆紫线
-		box(-0.35, 11.50, -2.70, 0.05, 12.35, -2.55, "strap"),                      # 抽绳左
-		box(-0.05, 11.50, 2.55, 0.35, 12.35, 2.70, "strap"),                        # 抽绳右
-	]
-
-	def arm(side):
-		base = [
-			box(side * 4.0, 11.80, -2.60, side * 8.40, 24.20, 2.60, "jacket"),
-			box(side * 8.40, 12.00, -2.65, side * 8.55, 13.00, 2.65, "strap"),       # 袖口束带
-			box(side * 8.35, 16.40, -2.00, side * 8.60, 18.00, 2.00, "jacket_dark"), # 肘垫
-			box(side * 4.0, 21.40, -2.20, side * 8.45, 22.20, 2.20, "jacket_dark"),  # 臂环
-			box(side * 4.0, 13.20, 2.52, side * 8.40, 23.80, 2.68, "jacket_dark"),  # 后缝
-		]
-		return base
-
-	arm_left_extra = [
-		box(8.40, 13.40, -2.70, 8.76, 17.60, 2.70, "jacket_dark"),                  # 前臂护板
-		box(8.36, 14.40, -2.78, 8.82, 15.00, 2.78, "strap"),                        # 护板带 1
-		box(8.36, 16.20, -2.78, 8.82, 16.80, 2.78, "strap"),                        # 护板带 2
-		box(8.42, 19.20, -1.50, 8.58, 20.60, 1.50, "accent", "wing"),               # 夜莺臂章
-	]
-
-	def leg(side):
-		cx = side * 2.0
-		x0, x1 = (cx - 2.15, 0.0) if side < 0 else (0.0, cx + 2.15)
-		if side < 0:
-			return [
-				box(x0, 0.00, -2.45, x1, 12.00, 2.45, "pants"),
-				box(-4.55, 6.40, -1.40, -4.15, 9.60, 2.00, "leather"),               # 腿挂枪套
-				box(-4.60, 7.00, -2.20, -4.40, 7.60, 2.40, "strap"),                 # 枪套带 1
-				box(-4.60, 8.80, -2.20, -4.40, 9.40, 2.40, "strap"),                 # 枪套带 2
-				box(-4.22, 3.40, -2.55, -2.40, 5.00, -2.30, "jacket_dark"),          # 侧袋
-				box(-4.22, 5.00, -2.58, -2.40, 5.60, -2.28, "jacket_dark"),          # 袋盖
-				box(x0, 1.00, -2.50, x1, 1.60, 2.50, "strap"),                       # 踝带
-			]
-		return [
-			box(x0, 0.00, -2.45, x1, 12.00, 2.45, "pants"),
-			box(0.35, 5.80, -2.72, 3.80, 8.60, -2.35, "leather"),                   # 护膝
-			box(0.10, 6.40, -2.58, 4.15, 7.00, -2.30, "strap"),                      # 膝带 1
-			box(0.10, 7.60, -2.58, 4.15, 8.20, -2.30, "strap"),                      # 膝带 2
-			box(0.05, 1.20, 2.40, 4.15, 10.80, 2.55, "jacket_dark"),                 # 后缝
-		]
-
-	def boot(side):
-		cx = side * 2.0
-
-		def xr(w):
-			return (cx - w, 0.0) if side < 0 else (0.0, cx + w)
-
-		u0, u1 = xr(2.25)
-		s0, s1 = xr(2.30)
-		r0, r1 = xr(2.25)
-		t0, t1 = xr(2.00)
-		h0, h1 = xr(1.95)
-		a0, a1 = xr(2.30)
-		b0, b1 = xr(2.40)
-		return [
-			box(u0, 0.50, -2.60, u1, 2.90, 2.40, "leather"),
-			box(s0, 0.00, -2.95, s1, 0.55, 2.50, "rubber_s",
-				decals=(("bottom", "tread"),)),                                       # 软底
-			box(r0, 0.45, -2.92, r1, 0.60, 2.46, "steel_dark"),                      # 底沿
-			box(t0, 0.55, -3.00, t1, 1.90, -2.45, "leather"),                        # 鞋头包
-			box(h0, 0.60, 2.45, h1, 2.20, 2.65, "leather"),                          # 后跟
-			box(a0, 2.00, -2.30, a1, 2.75, 2.30, "jacket_dark"),                     # 踝围
-			box(b0, 1.35, -2.55, b1, 1.75, 2.35, "strap"),                           # 绑带 1
-			box(b0, 2.75, -2.20, b1, 3.10, 2.20, "strap"),                           # 绑带 2
-			box(side * 4.25, 1.40, -0.45, side * 4.40, 1.80, 0.45, "steel"),         # 外侧扣
-		]
-
-	return head, body, arm, leg, boot
-
-
-# ---------------------------------------------------------------- 零号原型战斗服
-
-def prototype():
-	head = [
-		box(-4.30, 28.80, -4.55, 4.30, 29.70, -4.15, "steel"),                      # 头环前
-		box(-4.30, 28.80, 4.15, 4.30, 29.70, 4.55, "steel"),                        # 头环后
-		box(-4.55, 28.80, -4.15, -4.15, 29.70, 4.15, "steel"),                      # 头环左
-		box(4.15, 28.80, -4.15, 4.55, 29.70, 4.15, "steel"),                        # 头环右
-		box(-1.35, 29.35, -4.68, 1.35, 30.30, -4.40, "steel"),                      # 传感器壳
-		box(-0.85, 29.50, -4.78, 0.85, 30.15, -4.55, "glow"),                       # 传感器
-		box(-4.75, 29.00, -0.60, -4.50, 30.00, 0.60, "steel"),                      # 侧节点左
-		box(-4.82, 29.25, -0.30, -4.58, 29.75, 0.30, "glow"),                       # 侧灯左
-		box(4.50, 29.00, -0.60, 4.75, 30.00, 0.60, "steel"),                        # 侧节点右
-		box(4.58, 29.25, -0.30, 4.82, 29.75, 0.30, "glow"),                         # 侧灯右
-		box(-1.00, 28.90, 4.45, 1.00, 29.80, 4.70, "steel"),                        # 后扣
-	]
-
-	body = [
-		box(-4.60, 11.90, -2.70, 4.60, 24.10, 2.70, "suit"),                        # 底衣
-		# 胸甲：左右胸板 + 中央发光缝，不再是一整块白板
-		box(0.55, 19.60, -2.96, 4.05, 23.25, -2.56, "ceramic",
-			decals=(("front", "panel"),)),                                           # 左胸板
-		box(-4.05, 19.60, -2.96, -0.55, 23.25, -2.56, "ceramic",
-			decals=(("front", "panel"),)),                                           # 右胸板
-		box(-0.55, 19.60, -2.86, 0.55, 23.25, -2.60, "suit_dark"),                  # 胸中缝
-		box(-0.16, 19.75, -2.94, 0.16, 23.10, -2.80, "glow_strip"),                 # 胸灯
-		box(-3.60, 22.85, -3.00, 3.60, 23.40, -2.55, "steel"),                      # 胸甲上缘
-		box(-4.10, 19.25, -3.02, 4.10, 19.65, -2.55, "steel"),                      # 胸甲下缘
-		box(-3.40, 16.90, -2.95, 3.40, 19.20, -2.55, "ceramic",
-			decals=(("front", "panel"),)),                                           # 腹甲 1
-		box(-3.00, 14.50, -2.90, 3.00, 16.80, -2.55, "ceramic",
-			decals=(("front", "panel"),)),                                           # 腹甲 2
-		box(-1.50, 17.40, -3.02, 1.50, 19.10, -2.90, "steel_dark"),                 # 核心座
-		box(-1.10, 17.70, -3.10, 1.10, 18.80, -2.98, "glow"),                       # 核心
-		box(-3.95, 14.60, -2.88, -3.55, 19.10, -2.68, "glow_strip"),                # 导管左
-		box(3.55, 14.60, -2.88, 3.95, 19.10, -2.68, "glow_strip"),                  # 导管右
-		box(-3.05, 23.30, -2.50, 3.05, 24.30, 2.50, "steel_dark"),                  # 颈环
-		box(-1.60, 23.90, -2.55, 1.60, 24.20, -2.40, "glow"),                       # 颈灯
-		# 肩甲：外移 + 二级台阶，和手臂之间留出结构缝
-		box(3.45, 21.80, -2.90, 4.90, 23.60, 2.90, "ceramic"),                      # 肩甲左
-		box(-4.90, 21.80, -2.90, -3.45, 23.60, 2.90, "ceramic"),                    # 肩甲右
-		box(3.70, 21.10, -2.70, 4.80, 21.85, 2.70, "ceramic"),                      # 肩甲下阶左
-		box(-4.80, 21.10, -2.70, -3.70, 21.85, 2.70, "ceramic"),                    # 肩甲下阶右
-		box(3.40, 21.55, -2.95, 4.95, 22.05, 2.95, "steel"),                        # 肩甲缘左
-		box(-4.95, 21.55, -2.95, -3.40, 22.05, 2.95, "steel"),                      # 肩甲缘右
-		box(-4.70, 12.00, -2.75, 4.70, 13.30, 2.75, "suit_dark"),                   # 腰带
-		box(-0.90, 12.10, -2.90, 0.90, 13.20, -2.70, "steel"),                      # 带扣
-		box(-1.90, 20.40, 2.70, 1.90, 23.40, 2.95, "ceramic"),                      # 背甲 1
-		box(-1.70, 17.20, 2.70, 1.70, 20.20, 2.95, "ceramic"),                      # 背甲 2
-		box(-1.50, 14.20, 2.70, 1.50, 17.00, 2.95, "ceramic"),                      # 背甲 3
-		box(-0.90, 23.40, 2.70, 0.90, 24.20, 3.00, "glow"),                         # 背节点
-	]
-
-	def arm(side):
-		return [
-			box(side * 4.0, 11.90, -2.60, side * 8.40, 24.10, 2.60, "suit"),
-			box(side * 4.0, 22.50, -2.70, side * 8.50, 23.60, 2.70, "steel"),       # 肩关节
-			box(side * 8.35, 18.60, -2.40, side * 8.62, 21.80, 2.40, "ceramic"),     # 上臂板
-			box(side * 8.30, 16.40, -2.10, side * 8.66, 18.20, 2.10, "steel_dark"),  # 肘关节
-			box(side * 8.32, 17.00, -2.15, side * 8.68, 17.60, 2.15, "glow"),        # 肘灯
-			box(side * 8.35, 13.00, -2.40, side * 8.66, 16.20, 2.40, "ceramic"),     # 前臂板
-			box(side * 8.66, 13.40, -0.30, side * 8.80, 15.80, 0.30, "glow"),        # 前臂灯
-			box(side * 4.0, 12.00, -2.65, side * 8.45, 13.00, 2.65, "steel"),       # 腕环
-			box(side * 3.95, 13.20, 2.55, side * 8.40, 23.80, 2.72, "suit_dark"),    # 后缝
-		]
-
-	def leg(side):
-		cx = side * 2.0
-		x0, x1 = (cx - 2.15, 0.0) if side < 0 else (0.0, cx + 2.15)
-		h0, h1 = (cx - 2.20, 0.0) if side < 0 else (0.0, cx + 2.20)
-		return [
-			box(x0, 0.00, -2.50, x1, 12.00, 2.50, "suit"),
-			box(h0, 10.80, -2.60, h1, 12.00, 2.60, "steel"),                         # 髋环
-			box(cx - 1.90, 7.35, -2.76, cx - 0.12, 9.80, -2.46, "ceramic",
-				decals=(("front", "panel"),)),                                        # 大腿板上左
-			box(cx + 0.12, 7.35, -2.76, cx + 1.90, 9.80, -2.46, "ceramic",
-				decals=(("front", "panel"),)),                                        # 大腿板上右
-			box(cx - 2.00, 5.75, -2.76, cx - 0.12, 7.20, -2.46, "ceramic"),          # 大腿板下左
-			box(cx + 0.12, 5.75, -2.76, cx + 2.00, 7.20, -2.46, "ceramic"),          # 大腿板下右
-			box(cx - 2.10 if side < 0 else cx, 6.65, -2.58,
-				cx if side < 0 else cx + 2.10, 7.15, 2.52, "steel_dark"),            # 腿带
-			box(cx - 1.40, 3.60, -2.95, cx + 1.40, 5.50, -2.40, "steel"),            # 膝机构
-			box(cx - 0.70, 4.10, -3.02, cx + 0.70, 4.90, -2.90, "glow"),             # 膝灯
-			box(cx - 1.90, 1.20, 2.45, cx + 1.90, 4.20, 2.70, "ceramic"),            # 腓甲
-		]
-
-	def boot(side):
-		cx = side * 2.0
-
-		def xr(w):
-			return (cx - w, 0.0) if side < 0 else (0.0, cx + w)
-
-		s0, s1 = xr(2.30)
-		b0, b1 = xr(2.20)
-		g0, g1 = (-3.90, -0.10) if side < 0 else (0.10, 3.90)
-		gl0, gl1 = (-1.10, -0.50) if side < 0 else (0.50, 1.10)
-		a0, a1 = xr(2.20)
-		k0, k1 = xr(2.25)
-		return [
-			box(b0, 0.50, -2.90, b1, 3.20, 2.50, "suit_dark"),
-			box(s0, 0.00, -3.50, s1, 0.55, 2.60, "rubber",
-				decals=(("bottom", "tread"),)),                                       # 鞋底
-			box(cx - 1.90, 0.55, -3.40, cx + 1.90, 2.40, -2.45, "ceramic"),          # 鞋头板
-			box(cx - 2.00, 0.55, -3.45, cx + 2.00, 0.95, -2.55, "steel"),            # 包头缘
-			box(cx - 0.12, 0.95, -3.42, cx + 0.12, 2.30, -3.36, "steel"),            # 鞋头中脊
-			box(cx - 1.80, 1.95, -3.47, cx + 1.80, 2.05, -3.38, "glow"),             # 鞋头灯
-			box(g0, 2.45, -3.05, g1, 3.55, -2.85, "ceramic"),                        # 靴前胫甲
-			box(gl0, 2.55, -3.08, gl1, 3.45, -2.98, "glow"),                         # 胫甲灯
-			box(cx - 1.80, 0.50, 2.00, cx + 1.80, 2.60, 2.75, "steel_dark"),         # 后跟机构
-			box(cx - 1.20, 0.90, 2.70, cx + 1.20, 2.20, 2.90, "glow"),               # 后跟灯
-			box(a0, 3.00, -2.70, a1, 3.70, 2.60, "steel"),                           # 踝环
-			box(k0, 3.15, -0.40, k1, 3.55, 0.40, "glow"),                            # 踝灯
-		]
-
-	return head, body, arm, leg, boot
-
-
 SETS = {
 	"school": (school, mats_school),
 	"sports": (sports, mats_sports),
-	"lab": (lab, mats_lab),
-	"night": (night, mats_night),
-	"prototype": (prototype, mats_prototype),
+	"lab": (lambda: lab_armor(), mats_lab),
+	"night": (lambda: night_armor(), mats_night),
+	"prototype": (lambda: prototype_armor(), mats_prototype),
 }
 
 
 def assemble(name):
 	builder, mat_fn = SETS[name]
-	head, body, arm, leg, boot = builder()
+	built = builder()
+	if len(built) == 2:
+		# 高等级套装直接返回共享底盘转换后的 (bones, mats)
+		return built
+	head, body, arm, leg, boot = built
 	bones = [
 		("armorHead", [0, 24, 0], head),
 		("armorBody", [0, 24, 0], body),
@@ -1017,30 +688,10 @@ def assemble(name):
 		("armorLeftLeg", [2, 12, 0], leg(1)),
 		("armorLeftBoot", [2, 12, 0], boot(1)),
 	]
-	# 左臂不对称件（塔徽 / 护板 / 臂章）
-	if name == "lab":
-		bones[3][2].extend(lab_arm_left_extra())
-	if name == "night":
-		bones[3][2].extend(night_arm_left_extra())
 	return bones, mat_fn()
 
 
 # 供 assemble 调用的独立件（定义在函数外，避免每次重建整个套装）
-def lab_arm_left_extra():
-	return [
-		box(8.35, 20.60, -1.40, 8.54, 22.00, 1.40, "coat_light", "tower"),
-	]
-
-
-def night_arm_left_extra():
-	return [
-		box(8.40, 13.40, -2.70, 8.76, 17.60, 2.70, "jacket_dark"),
-		box(8.36, 14.40, -2.78, 8.82, 15.00, 2.78, "strap"),
-		box(8.36, 16.20, -2.78, 8.82, 16.80, 2.78, "strap"),
-		box(8.42, 19.20, -1.50, 8.58, 20.60, 1.50, "accent", "wing"),
-	]
-
-
 def emit(name):
 	bones, mats = assemble(name)
 	return emit_bones(name, bones, mats)
@@ -1129,6 +780,127 @@ def bureau():
 							c.material, emblem, decals))
 		bones.append((name, pivot, out))
 	return bones, mats
+
+
+def _bureau_groups():
+	"""Return the validated Seventh Bureau chassis with its Z orientation fixed."""
+	sys.path.insert(0, str(Path(__file__).resolve().parent))
+	import armor_bureau as B
+
+	groups = B.build()
+	flat = [c for _, _, cs in groups for c in cs]
+	B.mirror_z(flat)
+	return groups
+
+
+def _bureau_variant(name, material_map, emblem, extras, mat_fn):
+	"""Recolour the proven chassis and bolt on faction-specific modules.
+
+	The base is deliberately shared: it is the only high-tier silhouette that has
+	already been validated for full head/chest/legs/boots rendering in-game.
+	Identity comes from materials, emblem and the extra coat/hood/thruster parts.
+	"""
+	groups = _bureau_groups()
+	bones = []
+	for bone_name, pivot, cs in groups:
+		out = []
+		for c in cs:
+			mat = material_map.get(c.material)
+			if mat is None:
+				raise SystemExit(f"{name}: 未映射 bureau 材质 {c.material}")
+			decals = ()
+			cube_emblem = None
+			if c.detail == "badge":
+				cube_emblem = emblem
+			elif c.detail == "stitch":
+				decals = (("front", "stitch"),)
+			elif c.detail == "glass":
+				decals = (("front", "lens"),)
+			o = c.origin
+			out.append(Cube((o[0], o[1], o[2]),
+							(o[0] + c.size[0], o[1] + c.size[1], o[2] + c.size[2]),
+							mat, cube_emblem, decals))
+		bones.append((bone_name, pivot, out))
+
+	for bone_name, extra in extras.items():
+		for bone in bones:
+			if bone[0] == bone_name:
+				bone[2].extend(extra)
+				break
+		else:
+			raise SystemExit(f"{name}: 找不到装饰骨骼 {bone_name}")
+	return bones, mat_fn()
+
+
+LAB_MAP = {
+	"uniform": "coat_shadow", "plate": "ceramic", "edge": "steel", "strap": "strap",
+	"buckle": "steel", "glass": "glass", "glow": "glow", "badge": "coat_light",
+	"reflect": "coat_light", "rubber": "rubber_l", "stitch": "strap", "inner": "shirt",
+}
+
+NIGHT_MAP = {
+	"uniform": "jacket", "plate": "plate", "edge": "steel_dark", "strap": "strap",
+	"buckle": "steel", "glass": "visor", "glow": "glow", "badge": "accent",
+	"reflect": "accent", "rubber": "rubber_s", "stitch": "strap", "inner": "leather",
+}
+
+PROTOTYPE_MAP = {
+	"uniform": "suit", "plate": "steel_dark", "edge": "steel", "strap": "steel_dark",
+	"buckle": "steel", "glass": "visor", "glow": "glow", "badge": "glow",
+	"reflect": "glow_strip", "rubber": "rubber", "stitch": "steel_dark", "inner": "suit_dark",
+}
+
+
+def lab_armor():
+	extras = {
+		"armorBody": [
+			# 陶瓷风衣下摆：保留白塔“外勤大衣”的轮廓，但材质是硬质装甲
+			box(-4.25, 9.60, -2.65, -0.15, 12.40, -2.40, "coat_shadow"),
+			box(0.15, 9.60, -2.65, 4.25, 12.40, -2.40, "coat_shadow"),
+			box(-4.25, 9.60, 2.40, 4.25, 12.40, 2.65, "coat"),
+			# 背部外勤扫描桅杆：和第七分局电台形成区分
+			box(-0.55, 24.00, 3.00, 0.55, 26.20, 3.40, "steel"),
+			box(-0.35, 26.20, 3.05, 0.35, 26.60, 3.35, "glow"),
+			# 胸核心：白色插板之间的青色能量核心
+			box(-1.10, 19.30, -3.12, 1.10, 20.60, -2.96, "steel_dark"),
+			box(-0.75, 19.60, -3.20, 0.75, 20.35, -3.08, "glow"),
+		],
+	}
+	return _bureau_variant("lab", LAB_MAP, "tower", extras, mats_lab)
+
+
+def night_armor():
+	extras = {
+		"armorHead": [
+			# 兜帽式外轮廓，罩住战术头盔但不遮住紫色目镜
+			box(-4.75, 28.20, -3.20, -4.45, 31.90, 3.20, "jacket_dark"),
+			box(4.45, 28.20, -3.20, 4.75, 31.90, 3.20, "jacket_dark"),
+			box(-4.45, 31.50, -3.80, 4.45, 32.60, 4.50, "jacket_dark"),
+			box(-4.50, 25.00, 4.20, 4.50, 30.50, 4.70, "jacket"),
+		],
+		"armorBody": [
+			box(-4.20, 9.20, 2.50, 4.20, 13.00, 2.80, "jacket_dark"),
+			box(-3.80, 5.50, 2.60, 3.80, 9.20, 2.90, "jacket"),
+		],
+	}
+	return _bureau_variant("night", NIGHT_MAP, "wing", extras, mats_night)
+
+
+def prototype_armor():
+	extras = {
+		"armorHead": [
+			box(-0.35, 32.30, -4.20, 0.35, 33.40, 3.30, "steel"),
+		],
+		"armorBody": [
+			box(-2.00, 18.80, 2.95, -0.90, 21.00, 3.30, "steel_dark"),
+			box(0.90, 18.80, 2.95, 2.00, 21.00, 3.30, "steel_dark"),
+			box(-1.75, 19.20, 3.30, -1.15, 20.60, 3.40, "glow"),
+			box(1.15, 19.20, 3.30, 1.75, 20.60, 3.40, "glow"),
+			box(-1.20, 19.00, -3.20, 1.20, 21.00, -3.00, "steel_dark"),
+			box(-0.80, 19.40, -3.30, 0.80, 20.60, -3.12, "glow"),
+		],
+	}
+	return _bureau_variant("prototype", PROTOTYPE_MAP, "zero", extras, mats_prototype)
 
 
 # ---------------------------------------------------------------- 预览

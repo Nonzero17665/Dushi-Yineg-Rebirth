@@ -1,12 +1,14 @@
-"""Author sharp, readable, Minecraft-style gear sprites and vanilla armor layers.
+"""Author sharp, readable, Minecraft-style gear sprites; legacy armor-layer mode is retired.
 
 Run from the project root:
     python -I tools/geargen.py
 
 All item sprites are drawn directly on their final 32x32 pixel grid (no
-fractional scaling or anti-aliasing). Armor reuses only the already-present
-alpha UV masks in textures/models/armor and paints set-specific detail inside
-the six authored 64x32 regions. Output is staged and validated before replace.
+fractional scaling or anti-aliasing). The 3D armor geometry and 256x256
+GeckoLib layer textures are owned by ``armor_sets.py``; this file's ITEMS table
+is still the canonical item sprite recipe. To refresh only the B/A/S armor
+icons use ``armor_icons.py``. Do not run geargen's old armor-layer stage against
+the current 256x256 files.
 """
 
 from __future__ import annotations
@@ -68,11 +70,12 @@ ITEMS = {
     "sports_pants": ("track_pants", "sports", "stripe"), "sports_shoes": ("runner", "sports", "sole"),
     "bureau_helmet": ("helmet", "bureau", "visor"), "bureau_vest": ("vest", "bureau", "plates"),
     "bureau_pants": ("cargo", "bureau", "pockets"), "bureau_boots": ("combat_boots", "bureau", "tread"),
-    "lab_goggles": ("goggles", "lab", "lens"), "lab_coat": ("labcoat", "lab", "pocket"),
-    "lab_pants": ("trousers", "lab", "seam"), "lab_shoes": ("shoes", "lab", "sole"),
-    "night_mask": ("mask", "night", "eyes"), "night_jacket": ("hood_jacket", "night", "zipper"),
-    "night_pants": ("cargo", "night", "pockets"), "night_boots": ("combat_boots", "night", "tread"),
-    "prototype_circlet": ("circlet", "prototype", "glow"), "prototype_suit": ("armor_suit", "prototype", "core"),
+    # B/A/S 高等级套装统一读作“装甲”：头盔、胸甲、腿甲、战靴，而不是外套/面具/头环
+    "lab_goggles": ("helmet", "lab", "visor"), "lab_coat": ("armor_suit", "lab", "core"),
+    "lab_pants": ("greaves", "lab", "glow"), "lab_shoes": ("armor_boots", "lab", "glow"),
+    "night_mask": ("helmet", "night", "visor"), "night_jacket": ("armor_suit", "night", "core"),
+    "night_pants": ("greaves", "night", "glow"), "night_boots": ("armor_boots", "night", "glow"),
+    "prototype_circlet": ("helmet", "prototype", "visor"), "prototype_suit": ("armor_suit", "prototype", "core"),
     "prototype_greaves": ("greaves", "prototype", "glow"), "prototype_boots": ("armor_boots", "prototype", "glow"),
 
     "student_id": ("id_card", "navy", "seal"), "club_card": ("card", "gold", "seal"),
