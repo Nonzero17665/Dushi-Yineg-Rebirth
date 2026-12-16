@@ -1,0 +1,15 @@
+{
+	"kind": "side",
+	"category": "errand",
+	"title": "晶体交割",
+	"description": "有人要三枚异能结晶。不问用途，只问数量。",
+	"objectives": [
+		{ "type": "item", "target": "dushiyineng:esper_crystal", "amount": 3 }
+	],
+	"rewards": [
+		{ "type": "attribute_points", "amount": 2 },
+		{ "type": "reputation", "value": "black_market", "amount": 4 }
+	],
+	"giver": "black_market",
+	"version": 1
+}

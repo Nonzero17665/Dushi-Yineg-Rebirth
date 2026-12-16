@@ -1,0 +1,15 @@
+{
+	"kind": "story",
+	"category": "bureau",
+	"title": "测定前置",
+	"description": "先把轻击打满二十次，再去找测定员。没有数据的评定只是印象。",
+	"objectives": [
+		{ "type": "talk_to", "target": "assessment_officer", "amount": 1 },
+		{ "type": "skill", "target": "dushiyineng:basic_strike", "amount": 20 }
+	],
+	"rewards": [
+		{ "type": "attribute_points", "amount": 3 }
+	],
+	"giver": "school",
+	"version": 1
+}

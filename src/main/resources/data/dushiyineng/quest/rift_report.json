@@ -1,0 +1,17 @@
+{
+	"kind": "story",
+	"category": "errand",
+	"title": "裂隙回报",
+	"description": "去裂隙入口找引路人核对一次读数，再把交接点标给分局。",
+	"objectives": [
+		{ "type": "talk_to", "target": "rift_guide", "amount": 1 },
+		{ "type": "coords", "target": "8,100,4", "radius": 6.0 }
+	],
+	"rewards": [
+		{ "type": "attribute_points", "amount": 3 },
+		{ "type": "reputation", "value": "bureau", "amount": 5 }
+	],
+	"prerequisites": { "min_assessed": 1 },
+	"giver": "bureau",
+	"version": 1
+}

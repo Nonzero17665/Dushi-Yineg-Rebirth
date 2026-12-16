@@ -1,0 +1,16 @@
+{
+	"kind": "side",
+	"category": "combat",
+	"title": "街区清扫",
+	"description": "十二只失控生物，外加四名混进来的异常体。清完再回分局销案。",
+	"objectives": [
+		{ "type": "kill", "target": "minecraft:zombie", "amount": 12 },
+		{ "type": "kill", "target": "dushiyineng:hostile_npc", "amount": 4 }
+	],
+	"rewards": [
+		{ "type": "attribute_points", "amount": 2 },
+		{ "type": "reputation", "value": "bureau", "amount": 4 }
+	],
+	"giver": "bureau",
+	"version": 1
+}

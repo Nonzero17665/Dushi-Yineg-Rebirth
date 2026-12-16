@@ -1,0 +1,15 @@
+{
+	"kind": "side",
+	"category": "training",
+	"title": "风刃节奏",
+	"description": "十二次风刃，不许乱。快不是目的，收得住才是。",
+	"objectives": [
+		{ "type": "skill", "target": "dushiyineng:gale_slash", "amount": 12 }
+	],
+	"rewards": [
+		{ "type": "grade_progress", "amount": 20 }
+	],
+	"prerequisites": { "ability": "dushiyineng:gale" },
+	"giver": "school",
+	"version": 1
+}

@@ -88,10 +88,13 @@ public final class EnemyAiSelfTest {
 		}
 		errors += conditionTest();
 		errors += threatScoreTest();
-		errors += hurtReactionTest(level, origin);
+		// 实体类测试放到高空：地面的建筑/树冠会挡住视线，而那与 AI 行为无关。
+		// 同一高度带内高度一致、无任何方块，测试结果与场地无关。
+		Vec3 sky = new Vec3(origin.x, level.getMaxBuildHeight() - 32.0D, origin.z);
+		errors += hurtReactionTest(level, sky);
 		errors += spacingTest();
-		errors += liveRangeTest(level, origin);
-		errors += defenseTest(level, origin);
+		errors += liveRangeTest(level, sky);
+		errors += defenseTest(level, sky);
 		Dushiyineng.LOGGER.info("[ai-test] 错误数={}", errors);
 		return errors;
 	}

@@ -501,6 +501,48 @@ public final class RealmService {
 	}
 
 	/** 服务端自测（无需玩家）：模板数、维度可用、场地可搭可清。 */
+	/**
+	 * 模板引用检查：波次里的敌人 id、奖励物品 id 都必须真实存在。
+	 *
+	 * <p>秘境是要真生成实体的，一个拼错的敌人 id 会在开打那一刻变成空波次 —— 提前拦掉。
+	 */
+	private static int validateTemplates() {
+		int errors = 0;
+		for (var entry : RealmTable.get().all().entrySet()) {
+			RealmTemplate template = entry.getValue();
+			if (template.waves().isEmpty()) {
+				errors++;
+				Dushiyineng.LOGGER.error("[realm-test] {} 没有任何波次", entry.getKey());
+			}
+			for (List<String> wave : template.waves()) {
+				if (wave.isEmpty()) {
+					errors++;
+					Dushiyineng.LOGGER.error("[realm-test] {} 有空波次", entry.getKey());
+				}
+				for (String raw : wave) {
+					net.minecraft.resources.ResourceLocation id = raw.contains(":")
+							? net.minecraft.resources.ResourceLocation.tryParse(raw)
+							: net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
+									Dushiyineng.MOD_ID, raw);
+					if (id == null || com.dushiyineng.npc.enemy.EnemyTable.get().get(id) == null) {
+						errors++;
+						Dushiyineng.LOGGER.error("[realm-test] {} 的波次敌人不存在：{}", entry.getKey(), raw);
+					}
+				}
+			}
+			for (RealmTemplate.ItemReward reward : template.rewards()) {
+				net.minecraft.resources.ResourceLocation item =
+						net.minecraft.resources.ResourceLocation.tryParse(reward.item());
+				if (item == null || !net.minecraft.core.registries.BuiltInRegistries.ITEM
+						.containsKey(item)) {
+					errors++;
+					Dushiyineng.LOGGER.error("[realm-test] {} 的奖励物品不存在：{}",
+							entry.getKey(), reward.item());
+				}
+			}
+		}
+		return errors;
+	}
 	public static int selftest(MinecraftServer server) {
 		int templates = RealmTable.get().all().size();
 		ServerLevel realm = server.getLevel(REALM_KEY);
@@ -515,7 +557,8 @@ public final class RealmService {
 			boolean cleared = realm.getBlockState(new BlockPos(testX, FLOOR_Y, 0)).isAir();
 			built = floor && open && cleared;
 		}
-		Dushiyineng.LOGGER.info("[realm-test] 模板={} 维度={} 场地搭清={} ", templates, dim, built);
-		return templates > 0 && dim && built ? 1 : 0;
+		int referenceErrors = validateTemplates();
+		Dushiyineng.LOGGER.info("[realm-test] 模板={} 维度={} 场地搭清={} 引用错误={}", templates, dim, built, referenceErrors);
+		return templates > 0 && dim && built && referenceErrors == 0 ? 1 : 0;
 	}
 }

@@ -1,0 +1,16 @@
+{
+	"kind": "daily",
+	"category": "patrol",
+	"title": "屋顶守望",
+	"description": "在屋顶上撑过一刻钟。看得见的地方越多，能管的越少。",
+	"objectives": [
+		{ "type": "survive", "amount": 90 }
+	],
+	"rewards": [
+		{ "type": "attribute_points", "amount": 1 }
+	],
+	"repeatable": true,
+	"repeat_cooldown_seconds": 24000,
+	"giver": "bureau",
+	"version": 1
+}

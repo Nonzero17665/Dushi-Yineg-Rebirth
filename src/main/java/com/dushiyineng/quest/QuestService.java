@@ -616,6 +616,27 @@ public final class QuestService {
 				Dushiyineng.LOGGER.error("[questtest] {} 回读失败：{}", entry.getKey(),
 						decoded.error().get().message());
 			}
+			errors += QuestReferenceCheck.run(entry.getKey(), entry.getValue());
+		}
+		// 负向对照：故意写一个不存在的技能 id，引用检查必须报出来。
+		// 没有这条，检查器本身写错也会一直"通过"。
+		var bad = com.google.gson.JsonParser.parseString("{\"title\":\"坏委托\","
+				+ "\"objectives\":[{\"type\":\"skill\",\"target\":\"dushiyineng:no_such_skill\"}],"
+				+ "\"rewards\":[{\"type\":\"attribute_points\",\"amount\":1}]}");
+		var badParsed = QuestDefinition.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, bad);
+		if (badParsed.error().isEmpty()) {
+			int badErrors = QuestReferenceCheck.run(
+					ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "negative_control"),
+					badParsed.result().orElseThrow(), false);
+			Dushiyineng.LOGGER.info("[questtest] 负向对照按预期报出 {} 条引用错误", badErrors);
+			if (badErrors == 0) {
+				errors++;
+				Dushiyineng.LOGGER.error("[questtest] 负向对照没有报错：引用检查失效");
+			}
+		} else {
+			errors++;
+			Dushiyineng.LOGGER.error("[questtest] 负向对照自身解析失败：{}",
+					badParsed.error().get().message());
 		}
 		return errors;
 	}

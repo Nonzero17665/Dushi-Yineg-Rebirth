@@ -1,0 +1,16 @@
+{
+	"kind": "side",
+	"category": "combat",
+	"title": "信号清剿",
+	"description": "旧城区连续出现异常体信号。清掉六只，别让它们把街区当成巢。",
+	"objectives": [
+		{ "type": "kill", "target": "dushiyineng:hostile_npc", "amount": 6 }
+	],
+	"rewards": [
+		{ "type": "attribute_points", "amount": 2 },
+		{ "type": "reputation", "value": "bureau", "amount": 3 }
+	],
+	"prerequisites": { "min_assessed": 0 },
+	"giver": "bureau",
+	"version": 1
+}

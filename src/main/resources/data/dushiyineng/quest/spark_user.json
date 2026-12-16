@@ -1,0 +1,15 @@
+{
+	"kind": "side",
+	"category": "training",
+	"title": "电流校准",
+	"description": "把电弧打到十五次，让身体记住出力与收力的边界。",
+	"objectives": [
+		{ "type": "skill", "target": "dushiyineng:electric_arc", "amount": 15 }
+	],
+	"rewards": [
+		{ "type": "grade_progress", "amount": 20 }
+	],
+	"prerequisites": { "ability": "dushiyineng:electricity" },
+	"giver": "school",
+	"version": 1
+}
