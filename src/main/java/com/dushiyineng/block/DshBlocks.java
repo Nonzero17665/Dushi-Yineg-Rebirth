@@ -1,6 +1,8 @@
 package com.dushiyineng.block;
 
 import com.dushiyineng.Dushiyineng;
+import com.dushiyineng.power.PowerBlock;
+import com.dushiyineng.power.PowerKind;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -87,6 +89,21 @@ public final class DshBlocks {
 					.lightLevel(state -> 11)
 					.strength(1.5F, 6.0F)
 					.noLootTable()));
+
+	public static final Block WIND_TURBINE = power(PowerKind.WIND);
+	public static final Block SOLAR_ARRAY = power(PowerKind.SOLAR);
+	public static final Block BATTERY_BANK = power(PowerKind.BATTERY);
+	public static final Block GRID_RELAY = power(PowerKind.RELAY);
+	public static final Block ABILITY_DEVELOPER = power(PowerKind.DEVELOPER);
+
+	private static Block power(PowerKind kind) {
+		return Registry.register(BuiltInRegistries.BLOCK,
+				ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, kind.id),
+				new PowerBlock(kind, BlockBehaviour.Properties.of()
+						.strength(3.0F, 6.0F)
+						.sound(net.minecraft.world.level.block.SoundType.METAL)
+						.lightLevel(state -> kind.light)));
+	}
 
 	private static Block road(String path) {
 		return Registry.register(BuiltInRegistries.BLOCK,

@@ -175,5 +175,10 @@
   "gear.material.desc.black_market_module": "黑市改装的通用接口，能装进武器或护甲。",
   "gear.passive.suppressor": "对觉醒者伤害 +8%",
   "key.dushiyineng.development": "能力开发",
-  "screen.dushiyineng.development": "能力开发"
+  "screen.dushiyineng.development": "能力开发",
+  "block.dushiyineng.wind_turbine": "风力涡轮机",
+  "block.dushiyineng.solar_array": "光伏阵列",
+  "block.dushiyineng.battery_bank": "储能电池组",
+  "block.dushiyineng.grid_relay": "城市电网中继塔",
+  "block.dushiyineng.ability_developer": "能力开发机"
 }

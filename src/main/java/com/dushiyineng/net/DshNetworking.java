@@ -81,6 +81,8 @@ public final class DshNetworking {
 		PayloadTypeRegistry.playC2S().register(ShopBuyPayload.TYPE, ShopBuyPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(DevelopmentSyncPayload.TYPE, DevelopmentSyncPayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(DevelopmentActionPayload.TYPE, DevelopmentActionPayload.CODEC);
+		PayloadTypeRegistry.playS2C().register(PowerSyncPayload.TYPE, PowerSyncPayload.CODEC);
+		PayloadTypeRegistry.playC2S().register(PowerActionPayload.TYPE, PowerActionPayload.CODEC);
 	}
 
 	/**
@@ -118,6 +120,11 @@ public final class DshNetworking {
 	/** 服务端 → 客户端：能力开发树快照（JSON，节点少，整包同步）。 */
 	public static void sendDevelopment(ServerPlayer player, String json) {
 		ServerPlayNetworking.send(player, new DevelopmentSyncPayload(json));
+	}
+
+	/** 服务端 → 客户端：一个电力设施 + 其所在电网的实时快照；open 为真时客户端打开终端界面。 */
+	public static void sendPower(ServerPlayer player, String json, boolean open) {
+		ServerPlayNetworking.send(player, new PowerSyncPayload(json, open));
 	}
 
 	/** 服务端 → 客户端：接取/放弃/交付的结果提示。 */
@@ -1432,4 +1439,37 @@ public final class DshNetworking {
 		}
 	}
 
+
+	/** S2C: power node and grid snapshot. */
+	public record PowerSyncPayload(String json, boolean open) implements CustomPacketPayload {
+		public static final Type<PowerSyncPayload> TYPE =
+				new Type<>(ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "power_sync"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, PowerSyncPayload> CODEC = StreamCodec.of(
+				(buf, payload) -> {
+					buf.writeUtf(payload.json(), 65536);
+					buf.writeBoolean(payload.open());
+				},
+				buf -> new PowerSyncPayload(buf.readUtf(65536), buf.readBoolean()));
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** C2S: action 0 = refresh, 1 = extract lab DP. */
+	public record PowerActionPayload(int action, long pos) implements CustomPacketPayload {
+		public static final Type<PowerActionPayload> TYPE =
+				new Type<>(ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "power_action"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, PowerActionPayload> CODEC = StreamCodec.of(
+				(buf, payload) -> {
+					buf.writeVarInt(payload.action());
+					buf.writeLong(payload.pos());
+				},
+				buf -> new PowerActionPayload(buf.readVarInt(), buf.readLong()));
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
 }
+

@@ -163,5 +163,10 @@
   "gear.material.desc.black_market_module": "A black-market interface module for weapons or armor.",
   "gear.passive.suppressor": "+8% damage against awakened targets",
   "key.dushiyineng.development": "Ability Development",
-  "screen.dushiyineng.development": "Ability Development"
+  "screen.dushiyineng.development": "Ability Development",
+  "block.dushiyineng.wind_turbine": "Wind Turbine",
+  "block.dushiyineng.solar_array": "Solar Array",
+  "block.dushiyineng.battery_bank": "Battery Bank",
+  "block.dushiyineng.grid_relay": "City Grid Relay",
+  "block.dushiyineng.ability_developer": "Ability Developer"
 }

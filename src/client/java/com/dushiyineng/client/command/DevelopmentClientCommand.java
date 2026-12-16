@@ -46,6 +46,14 @@ public final class DevelopmentClientCommand {
 							return 1;
 						}
 						return 0;
+					}))
+					.then(ClientCommandManager.literal("power").executes(context -> {
+						ClientPlayNetworking.send(new DshNetworking.PowerActionPayload(3, 0L));
+						return 1;
+					}))
+					.then(ClientCommandManager.literal("powerdev").executes(context -> {
+						ClientPlayNetworking.send(new DshNetworking.PowerActionPayload(4, 0L));
+						return 1;
 					})));
 		});
 	}

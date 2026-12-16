@@ -22,7 +22,8 @@ public final class DevelopmentState {
 			Codec.INT.optionalFieldOf("respec_count", 0).forGetter(s -> s.respecCount),
 			Codec.LONG.optionalFieldOf("last_respec_at", 0L).forGetter(s -> s.lastRespecAt),
 			Codec.STRING.listOf().optionalFieldOf("mastery_awarded", List.of())
-					.forGetter(s -> List.copyOf(s.masteryAwarded))
+					.forGetter(s -> List.copyOf(s.masteryAwarded)),
+			Codec.INT.optionalFieldOf("lab_dp_count", 0).forGetter(s -> s.labDpCount)
 	).apply(instance, DevelopmentState::fromCodec));
 
 	private boolean initialized;
@@ -33,12 +34,14 @@ public final class DevelopmentState {
 	private int respecCount;
 	private long lastRespecAt;
 	private final Set<String> masteryAwarded = new LinkedHashSet<>();
+	private int labDpCount;
 
 	public DevelopmentState() {
 	}
 
 	private static DevelopmentState fromCodec(boolean initialized, int dp, int spent, List<String> learned,
-			int masteryBonus, int respecCount, long lastRespecAt, List<String> masteryAwarded) {
+			int masteryBonus, int respecCount, long lastRespecAt, List<String> masteryAwarded,
+			int labDpCount) {
 		DevelopmentState state = new DevelopmentState();
 		state.initialized = initialized;
 		state.dp = Math.max(0, dp);
@@ -48,6 +51,7 @@ public final class DevelopmentState {
 		state.respecCount = Math.max(0, respecCount);
 		state.lastRespecAt = Math.max(0L, lastRespecAt);
 		state.masteryAwarded.addAll(masteryAwarded);
+		state.labDpCount = Math.max(0, labDpCount);
 		return state;
 	}
 
@@ -137,5 +141,13 @@ public final class DevelopmentState {
 		}
 		masteryBonus++;
 		return true;
+	}
+
+	public int labDpCount() {
+		return labDpCount;
+	}
+
+	public void setLabDpCount(int value) {
+		this.labDpCount = Math.max(0, value);
 	}
 }

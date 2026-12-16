@@ -31,6 +31,11 @@ public final class DshItems {
 	public static final Item CITY_NEON_YELLOW = blockItem("city_neon_yellow", DshBlocks.CITY_NEON_YELLOW);
 	public static final Item CITY_NEON_RED = blockItem("city_neon_red", DshBlocks.CITY_NEON_RED);
 	public static final Item CITY_LIT_WINDOW = blockItem("city_lit_window", DshBlocks.CITY_LIT_WINDOW);
+	public static final Item WIND_TURBINE = blockItem("wind_turbine", DshBlocks.WIND_TURBINE);
+	public static final Item SOLAR_ARRAY = blockItem("solar_array", DshBlocks.SOLAR_ARRAY);
+	public static final Item BATTERY_BANK = blockItem("battery_bank", DshBlocks.BATTERY_BANK);
+	public static final Item GRID_RELAY = blockItem("grid_relay", DshBlocks.GRID_RELAY);
+	public static final Item ABILITY_DEVELOPER = blockItem("ability_developer", DshBlocks.ABILITY_DEVELOPER);
 
 	public static final CreativeModeTab CITY_TAB = FabricItemGroup.builder()
 			.title(Component.literal("都市异能 · 城市方块"))
@@ -82,6 +87,18 @@ public final class DshItems {
 			})
 			.build();
 
+	public static final CreativeModeTab POWER_TAB = FabricItemGroup.builder()
+			.title(Component.literal("都市异能 · 城市电网"))
+			.icon(() -> new ItemStack(DshItems.GRID_RELAY))
+			.displayItems((parameters, output) -> {
+				output.accept(WIND_TURBINE);
+				output.accept(SOLAR_ARRAY);
+				output.accept(BATTERY_BANK);
+				output.accept(GRID_RELAY);
+				output.accept(ABILITY_DEVELOPER);
+			})
+			.build();
+
 	private DshItems() {
 	}
 
@@ -94,5 +111,7 @@ public final class DshItems {
 	public static void init() {
 		Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB,
 				ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "city_blocks"), CITY_TAB);
+		Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB,
+				ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "power_grid"), POWER_TAB);
 	}
 }

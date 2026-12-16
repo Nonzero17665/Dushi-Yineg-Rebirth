@@ -2,6 +2,7 @@
 
 日期：2026-12-17
 状态：设计提案，未开始实现
+更新：用户随后要求按最高标准开发电力系统；发电/储能/中继/能力开发机已实装，见 [power-system-implementation.md](power-system-implementation.md) 与本文件的历史取舍记录。
 参考：
 
 - [MohistMC/AcademyCraft](https://github.com/MohistMC/AcademyCraft)（1.21.1 分支）

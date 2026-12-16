@@ -188,6 +188,12 @@ public final class DshCommands {
 						.then(Commands.literal("learn")
 								.then(Commands.argument("node", StringArgumentType.greedyString())
 										.executes(DshCommands::devLearn))))
+				.then(Commands.literal("power")
+						.executes(DshCommands::powerInfo)
+						.then(Commands.literal("open").executes(DshCommands::powerOpen))
+						.then(Commands.literal("charge")
+								.then(Commands.argument("amount", IntegerArgumentType.integer(1, 1_000_000))
+										.executes(DshCommands::powerCharge))))
 				.then(Commands.literal("stats").executes(DshCommands::statsQuery))
 				.then(Commands.literal("stat")
 						.then(Commands.argument("stat", StringArgumentType.word())
@@ -592,6 +598,43 @@ public final class DshCommands {
 		}
 		ctx.getSource().sendFailure(Component.literal("重置失败：" + result));
 		return 0;
+	}
+
+	private static int powerInfo(CommandContext<CommandSourceStack> ctx) {
+		ServerPlayer player = CommandSupport.playerOrFail(ctx);
+		if (player == null) {
+			return 0;
+		}
+		ctx.getSource().sendSuccess(() -> Component.literal(
+				"城市电网：右键任意电力设施打开终端；/dsh power open 最近设施；/dsh power charge <IF> 充能"), false);
+		return 1;
+	}
+
+	private static int powerOpen(CommandContext<CommandSourceStack> ctx) {
+		ServerPlayer player = CommandSupport.playerOrFail(ctx);
+		if (player == null) {
+			return 0;
+		}
+		if (!com.dushiyineng.power.PowerGridService.openNearest(player)) {
+			ctx.getSource().sendFailure(Component.literal("16 格内没有电力设施"));
+			return 0;
+		}
+		return 1;
+	}
+
+	private static int powerCharge(CommandContext<CommandSourceStack> ctx) {
+		ServerPlayer player = CommandSupport.playerOrFail(ctx);
+		if (player == null) {
+			return 0;
+		}
+		int amount = IntegerArgumentType.getInteger(ctx, "amount");
+		long added = com.dushiyineng.power.PowerGridService.debugCharge(player, amount);
+		if (added <= 0L) {
+			ctx.getSource().sendFailure(Component.literal("附近没有可充电的电力设施"));
+			return 0;
+		}
+		ctx.getSource().sendSuccess(() -> Component.literal("已注入 " + added + " IF"), false);
+		return 1;
 	}
 
 	private static int statsQuery(CommandContext<CommandSourceStack> ctx) {

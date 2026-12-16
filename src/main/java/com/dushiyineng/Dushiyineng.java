@@ -17,6 +17,7 @@ import com.dushiyineng.core.AbilityTable;
 import com.dushiyineng.core.AwakeningService;
 import com.dushiyineng.core.DshAttachments;
 import com.dushiyineng.core.DevelopmentService;
+import com.dushiyineng.power.PowerGridService;
 import com.dushiyineng.core.DshParticles;
 import com.dushiyineng.core.DshSounds;
 import com.dushiyineng.gear.DshGear;
@@ -182,6 +183,15 @@ public final class Dushiyineng implements ModInitializer {
 					DevelopmentService.sync(player);
 				}
 			});
+		});
+
+		ServerPlayNetworking.registerGlobalReceiver(DshNetworking.PowerActionPayload.TYPE, (payload, context) -> {
+			ServerPlayer player = context.player();
+			MinecraftServer server = player.getServer();
+			if (server == null) {
+				return;
+			}
+			server.execute(() -> PowerGridService.handleAction(player, payload.action(), payload.pos()));
 		});
 
 		ServerPlayNetworking.registerGlobalReceiver(DshNetworking.CastActivePayload.TYPE, (payload, context) -> {
@@ -409,6 +419,7 @@ public final class Dushiyineng implements ModInitializer {
 		});
 
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
+			PowerGridService.tickAll(server);
 			for (ServerLevel level : server.getAllLevels()) {
 				SkillCaster.tickLevel(level);
 				TimeDomain.tickLevel(level);

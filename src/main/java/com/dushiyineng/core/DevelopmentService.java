@@ -22,6 +22,9 @@ import org.jetbrains.annotations.Nullable;
 public final class DevelopmentService {
 	public static final int INITIAL_DP = 2;
 	public static final int MAX_MASTERY_BONUS = 4;
+	/** 能力开发机：每 4800 IF 研究进度可提取 1 DP；每个角色最多 6 点，避免电力被无限刷成开发点。 */
+	public static final long RESEARCH_COST = 4800L;
+	public static final int LAB_DP_CAP = 6;
 	public static final long RESPEC_COOLDOWN_TICKS = 2400L;
 	private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
 
@@ -431,5 +434,32 @@ public final class DevelopmentService {
 		DevelopmentState state = ensureInitialized(player);
 		state.addDp(amount);
 		sync(player);
+	}
+
+	public static int labDpCount(ServerPlayer player) {
+		return ensureInitialized(player).labDpCount();
+	}
+
+	/**
+	 * 从能力开发机提取研究进度对应的 DP。
+	 *
+	 * @param availableResearch 开发机当前累计的研究点（IF）
+	 * @return 本次实际发放并消耗的 DP 数
+	 */
+	public static int claimLabDp(ServerPlayer player, long availableResearch) {
+		if (!player.getAttachedOrCreate(DshAttachments.ABILITY).isAwakened()) {
+			return 0;
+		}
+		DevelopmentState state = ensureInitialized(player);
+		int remaining = Math.max(0, LAB_DP_CAP - state.labDpCount());
+		int affordable = (int) Math.min(Integer.MAX_VALUE, Math.max(0L, availableResearch) / RESEARCH_COST);
+		int granted = Math.min(remaining, affordable);
+		if (granted <= 0) {
+			return 0;
+		}
+		state.addDp(granted);
+		state.setLabDpCount(state.labDpCount() + granted);
+		sync(player);
+		return granted;
 	}
 }
