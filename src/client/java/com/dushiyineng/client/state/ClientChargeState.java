@@ -33,6 +33,19 @@ public final class ClientChargeState {
 		return charging;
 	}
 
+	/** 满蓄所需 tick（StageStats.chargeTicks 下发）；HUD 用来按比例标出 I / II / MAX 档位。 */
+	public static int maxTicks() {
+		return maxTicks;
+	}
+
+	public static float minorRatio() {
+		return Math.min(1.0F, 12.0F / Math.max(1, maxTicks));
+	}
+
+	public static float majorRatio() {
+		return Math.min(1.0F, 28.0F / Math.max(1, maxTicks));
+	}
+
 	/** 0 = 刚按下，1 = 满蓄力。 */
 	public static float ratio() {
 		if (!charging) {

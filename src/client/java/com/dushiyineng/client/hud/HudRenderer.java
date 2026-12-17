@@ -1,35 +1,58 @@
 package com.dushiyineng.client.hud;
 
 import com.dushiyineng.client.menu.Palette;
-import com.dushiyineng.client.menu.Chrome;
 import com.dushiyineng.client.menu.Txt;
+import com.dushiyineng.client.state.ClientCastState;
 import com.dushiyineng.client.state.ClientChargeState;
 import com.dushiyineng.client.state.ClientCooldowns;
 import com.dushiyineng.client.state.ClientLoadout;
 import com.dushiyineng.client.state.ClientProfile;
+import com.dushiyineng.client.state.ClientTimeState;
 import com.dushiyineng.client.vfx.ScreenFlash;
+import java.util.Locale;
+import java.util.Objects;
+import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.Nullable;
 
 /**
- * 第一人称 HUD。
+ * 第一人称 HUD —— 左上角只显示「当前选中的技能」（HUD v2.2）。
  *
- * <p>三条硬规则：
- * <ol>
- *   <li>准星 32 像素内不放任何东西 —— 这是第一人称唯一的硬约束。</li>
- *   <li>只显示能量与装填，不显示伤害、冷却秒数、等级。</li>
- *   <li>脱战后淡出，不常驻占视野。</li>
- * </ol>
+ * <p>按用户验收意见连续收敛：中下方六格技能栏、选中的底部技能卡、右上角地点 / 状态芯片、
+ * 屏幕四角刻度与自绘准星全部移除；HUD 仅保留左上角这一块，框内只显示当前选中的技能：
+ * 图标、名称、槽位 / 施放键提示，以及轻量的 READY / CHARGE / GUARD / CAST / TEMPORAL 状态标签。
+ * 能量、个人评定等其它信息留给档案面板，不再占用第一人称视野。
+ *
+ * <p>视觉参考 AcademyCraft-Reborn：深色半透明平面 + 细白线做结构，青色只表示在线 /
+ * 就绪，琥珀只表示蓄力，品红只表示告急，紫色只表示时缓 / 加速；方形 + 1px 切角，
+ * 不使用圆角卡片与大块发光。技能名称与图标走客户端已有数据（{@link ClientLoadout}），
+ * 不改动任何服务端协议。
  */
 public final class HudRenderer {
-	private static final int HOLD_MS = 3000;
-	private static final int FADE_MS = 400;
+	private static final int HOLD_MS = 3200;
+	private static final int FADE_MS = 480;
+	private static final float IDLE_ALPHA = 0.72F;
+
+	private static final int TEXT = 0xFFF2FAFF;
+	private static final int TEXT_DIM = 0xB8FFFFFF;
+	private static final int CYAN = 0xFF52E6FF;
+	private static final int AMBER = 0xFFFFB454;
+	private static final int GOLD = 0xFFFFD37A;
+	private static final int ROSE = 0xFFFF6C8A;
+	private static final int VIOLET = 0xFFB7A4FF;
+	private static final int COOLDOWN = 0xFFC9D6E2;
 
 	private static long lastActiveAt;
-	private static float lastEnergy = -1.0F;
+	private static int lastActiveSlot = -1;
+	private static ResourceLocation lastSkill;
+	private static boolean lastCharging;
+	private static boolean lastGuarding;
+	private static boolean lastCasting;
+	private static boolean lastTemporal;
+	private static boolean lastHaste;
 
 	private HudRenderer() {
 	}
@@ -49,156 +72,220 @@ public final class HudRenderer {
 			return;
 		}
 
-		float energy = ClientProfile.energy();
-		if (lastEnergy < 0.0F || Math.abs(energy - lastEnergy) >= 1.0F) {
+		// ---- 状态边沿：换槽 / 蓄力 / 防御 / 施法 / 时缓 任一变化都把面板唤醒 ----
+		int active = ClientLoadout.active();
+		ResourceLocation skill = ClientLoadout.slot(active);
+		boolean charging = ClientChargeState.charging();
+		boolean guarding = ClientProfile.guarding();
+		boolean casting = ClientCastState.isCasting();
+		boolean temporal = ClientTimeState.active();
+		boolean haste = ClientTimeState.hasting();
+		if (active != lastActiveSlot || !Objects.equals(skill, lastSkill) || charging != lastCharging
+				|| guarding != lastGuarding || casting != lastCasting || temporal != lastTemporal
+				|| haste != lastHaste) {
 			pulse();
-			lastEnergy = energy;
+			lastActiveSlot = active;
+			lastSkill = skill;
+			lastCharging = charging;
+			lastGuarding = guarding;
+			lastCasting = casting;
+			lastTemporal = temporal;
+			lastHaste = haste;
+		}
+		if (charging || guarding || casting || temporal || haste) {
+			pulse();
 		}
 
 		int screenWidth = graphics.guiWidth();
 		int screenHeight = graphics.guiHeight();
 		float scale = HudLayout.scale(screenHeight);
-		float alpha = alpha();
+		float alpha = currentAlpha();
 
-		// 重击的屏幕闪光铺在最底下：它是身体感受，不是信息，不参与 HUD 的淡出
+		// 重击的屏幕闪光铺在最底下：它是身体感受，不是信息，不参与 HUD 的淡出。
 		int flash = ScreenFlash.color(delta.getGameTimeDeltaPartialTick(true));
 		if (flash != 0) {
 			graphics.fill(0, 0, screenWidth, screenHeight, flash);
 		}
 
-		renderCharge(graphics, screenWidth, screenHeight, scale);
-		renderEnergy(graphics, screenWidth, screenHeight, scale, alpha);
-		renderSlots(graphics, screenWidth, screenHeight, scale, alpha);
+		// 唯一的常驻 HUD：左上角「当前选中技能」面板。
+		drawSkillPanel(graphics, scale, alpha, active, skill, charging, guarding, casting, temporal, haste);
 	}
 
-	/** 蓄力条：在能量条上方，只在按住施法键时出现。 */
-	private static void renderCharge(GuiGraphics graphics, int screenWidth, int screenHeight, float scale) {
-		if (!ClientChargeState.charging()) {
-			return;
-		}
-		float ratio = ClientChargeState.ratio();
-		HudLayout.Box box = HudLayout.bottomRightPixels(screenWidth, screenHeight, scale,
-				100.0F, 4.0F, 60.0F + 30.0F * scale, 8.0F * scale);
-		int x = (int) box.x();
-		int y = (int) box.y();
-		int w = (int) box.width();
-		int h = Math.max(3, (int) box.height());
+	// ------------------------------------------------------------------
+	// 左上角：当前选中的技能
+	// ------------------------------------------------------------------
 
-		Chrome.rounded(graphics, x, y, w, h, h / 2, 0xE6071522);
-		Chrome.rounded(graphics, x, y, w, 1, 0, 0x8852E6FF);
-		int filled = Math.round((w - 4) * ratio);
-		if (filled > 0) {
-			int color = ratio >= 1.0F ? Palette.CYAN : Palette.BLOOD;
-			Chrome.rounded(graphics, x + 2, y + 1, filled, h - 2, Math.max(1, (h - 2) / 2), color);
+	private static void drawSkillPanel(GuiGraphics g, float s, float alpha, int active, @Nullable ResourceLocation skill,
+			boolean charging, boolean guarding, boolean casting, boolean temporal, boolean haste) {
+		int x = Math.round(18.0F * s);
+		int y = Math.round(16.0F * s);
+		int w = Math.round(208.0F * s);
+		int h = Math.round(62.0F * s);
+		int cut = Math.max(2, Math.round(5.0F * s));
+		float micro = Math.max(0.55F, Math.min(0.86F, s * 0.78F));
+		float title = Math.max(0.84F, Math.min(1.24F, s * 1.06F));
+
+		boolean filled = skill != null;
+		float chargeRatio = ClientChargeState.ratio();
+		int stateColor = charging ? (chargeRatio >= 1.0F ? CYAN : AMBER)
+				: guarding ? CYAN : (temporal || haste) ? VIOLET : casting ? TEXT : CYAN;
+		float statePulse = charging ? 0.82F + 0.18F * (float) Math.sin(Util.getMillis() / 120.0) : 1.0F;
+
+		// 柔光 + 主体玻璃板（方形小切角，AcademyCraft 式结构层）
+		HoloUi.chamfer(g, x - 1, y - 1, w + 2, h + 2, cut + 1,
+				HoloUi.mul(Palette.alpha(stateColor, 0.18F * statePulse), alpha));
+		HoloUi.plate(g, x, y, w, h, cut, HoloUi.mul(0x66FFFFFF, alpha), HoloUi.mul(0xD208121B, alpha));
+		HoloUi.corner(g, x + 1, y + 1, Math.max(5, Math.round(8.0F * s)), 1,
+				HoloUi.mul(stateColor, alpha * 0.9F), 0);
+		HoloUi.corner(g, x + w - 2, y + h - 2, Math.max(5, Math.round(8.0F * s)), 1,
+				HoloUi.mul(TEXT_DIM, alpha * 0.55F), 3);
+
+		int pad = Math.round(10.0F * s);
+		int topY = y + Math.round(5.0F * s);
+		HoloUi.text(g, Txt.tracked("ACTIVE SKILL"), x + pad, topY, micro, HoloUi.mul(TEXT_DIM, alpha));
+
+		// 右上角状态：READY / CHARGE LV.X / GUARD / CAST / TEMPORAL / HASTE
+		String tag;
+		if (charging) {
+			float major = ClientChargeState.majorRatio();
+			float minor = ClientChargeState.minorRatio();
+			String tier = chargeRatio >= 1.0F ? "MAX" : chargeRatio >= major ? "II" : chargeRatio >= minor ? "I" : "0";
+			tag = "CHARGE LV." + tier;
+		} else if (guarding) {
+			tag = "GUARD";
+		} else if (temporal) {
+			tag = "TEMPORAL";
+		} else if (haste) {
+			tag = "HASTE";
+		} else if (casting) {
+			tag = "CAST";
+		} else {
+			tag = filled ? "READY" : "IDLE";
+		}
+		int tagColor = charging || guarding || casting || temporal || haste ? stateColor
+				: filled ? CYAN : 0x99FFFFFF;
+		int tagW = HoloUi.width(tag, micro);
+		int tagX = x + w - pad - tagW;
+		HoloUi.text(g, tag, tagX, topY, micro, HoloUi.mul(tagColor, alpha * statePulse));
+		HoloUi.diamond(g, tagX - Math.round(6.0F * s), topY + Math.round(4.0F * s),
+				Math.max(1, Math.round(2.0F * s)), HoloUi.mul(tagColor, alpha * statePulse));
+
+		int lineY = y + Math.round(17.0F * s);
+		g.fill(x + pad, lineY, x + w - pad, lineY + 1, HoloUi.mul(0x40FFFFFF, alpha));
+
+		// 图标 + 名称 + 槽位 / 按键提示
+		int iconSize = Math.round(26.0F * s);
+		int iconX = x + pad;
+		int iconY = y + Math.round(22.0F * s);
+		int accent = filled ? stateColor : 0x66FFFFFF;
+		drawSkillIcon(g, skill, iconX, iconY, iconSize, alpha, accent);
+
+		int tx = iconX + iconSize + Math.round(9.0F * s);
+		int maxTextW = x + w - pad - tx;
+		String name = filled ? ClientLoadout.name(skill) : "NO SKILL";
+		HoloUi.text(g, HoloUi.clip(name, maxTextW, title), tx, iconY + Math.round(1.0F * s), title,
+				HoloUi.mul(filled ? TEXT : TEXT_DIM, alpha));
+		String sub;
+		if (!filled) {
+			sub = "EMPTY SLOT  ·  G WHEEL";
+		} else if (charging) {
+			sub = String.format(Locale.ROOT, "SLOT %02d / 06  ·  RELEASE R", active + 1);
+		} else {
+			sub = String.format(Locale.ROOT, "SLOT %02d / 06  ·  R CAST  ·  G WHEEL", active + 1);
+		}
+		HoloUi.text(g, HoloUi.clip(sub, maxTextW, micro), tx, iconY + Math.round(15.0F * s), micro,
+				HoloUi.mul(TEXT_DIM, alpha));
+
+		// 底部细轨：蓄力时是琥珀→金→青的三档条；冷却时是恢复进度；平时只是一根发丝线。
+		int bx = iconX;
+		int bw = w - pad * 2;
+		int bh = Math.max(2, Math.round(4.0F * s));
+		int by = y + h - Math.round(8.0F * s);
+		float cooldown = filled ? ClientCooldowns.ratio(skill) : 0.0F;
+		if (charging) {
+			drawSegmentedBar(g, bx, by, bw, bh, chargeRatio, stateColor, alpha * statePulse, 0.78F);
+		} else if (cooldown > 0.0F) {
+			drawSegmentedBar(g, bx, by, bw, bh, 1.0F - cooldown, COOLDOWN, alpha, 0.45F);
+		} else {
+			g.fill(bx, by + bh / 2, bx + bw, by + bh / 2 + 1, HoloUi.mul(0x2EFFFFFF, alpha));
+			HoloUi.vTick(g, bx, by, by + bh, 1, HoloUi.mul(accent, alpha * 0.7F));
+			HoloUi.vTick(g, bx + bw - 1, by, by + bh, 1, HoloUi.mul(accent, alpha * 0.7F));
+			HoloUi.diamond(g, bx + bw / 2, by + bh / 2, Math.max(1, Math.round(1.4F * s)),
+					HoloUi.mul(accent, alpha * 0.6F));
 		}
 	}
 
-	private static float alpha() {
+	private static void drawSkillIcon(GuiGraphics g, @Nullable ResourceLocation id, int x, int y, int size,
+			float alpha, int accent) {
+		int cut = Math.max(2, Math.round(4.0F * size / 26.0F));
+		HoloUi.plate(g, x, y, size, size, cut, HoloUi.mul(Palette.alpha(accent, 0.72F), alpha),
+				HoloUi.mul(0xF00A141E, alpha));
+		if (id != null) {
+			int pad = Math.max(2, Math.round(size * 0.12F));
+			SkillIcons.draw(g, id, x + pad, y + pad, size - pad * 2, alpha);
+		} else {
+			HoloUi.diamond(g, x + size / 2, y + size / 2, Math.max(2, size / 5),
+					HoloUi.mul(0x66FFFFFF, alpha));
+		}
+	}
+
+	/**
+	 * 分段全息条。{@code filledFraction} 取 0..1；{@code minSegmentPx} 是每段最小可读宽度。
+	 * 用于左上技能卡的蓄力 / 冷却细轨，不再显示任何数值。
+	 */
+	private static void drawSegmentedBar(GuiGraphics g, int x, int y, int w, int h, float ratio, int color,
+			float alpha, float segmentRatio) {
+		g.fill(x - 1, y - 1, x + w + 1, y + h + 1, HoloUi.mul(0x40FFFFFF, alpha));
+		g.fill(x, y, x + w, y + h, HoloUi.mul(0xB008111A, alpha));
+		int n = Math.max(8, Math.min(28, Math.round(w / Math.max(3.0F, 6.0F * segmentRatio))));
+		int gapPx = 1;
+		int segW = Math.max(2, (w - gapPx * (n - 1)) / n);
+		int used = n * segW + (n - 1) * gapPx;
+		int start = x + (w - used) / 2;
+		float filled = Math.max(0.0F, Math.min(1.0F, ratio)) * n;
+		for (int i = 0; i < n; i++) {
+			int sx = start + i * (segW + gapPx);
+			g.fill(sx, y + 1, sx + segW, y + h - 1, HoloUi.mul(0x38FFFFFF, alpha));
+			if (filled > i) {
+				float f = Math.min(1.0F, filled - i);
+				int fw = Math.max(1, Math.round(segW * f));
+				g.fill(sx, y + 1, sx + fw, y + h - 1, HoloUi.mul(color, alpha));
+				g.fill(sx, y + 1, sx + fw, y + 1 + Math.max(1, (h - 2) / 3), HoloUi.mul(0x55FFFFFF, alpha));
+			}
+		}
+		if (ratio > 0.0F && ratio < 1.0F) {
+			int head = x + Math.round(w * ratio);
+			HoloUi.vTick(g, Math.max(x, head - 1), y - 1, y + h + 1, 1, HoloUi.mul(0xD8FFFFFF, alpha));
+		}
+	}
+
+	// ------------------------------------------------------------------
+	// 工具
+	// ------------------------------------------------------------------
+
+	/** 待机时降到 72% 亮度；任何技能动作期间保持全亮；结束后 480ms 平滑回落。 */
+	private static float currentAlpha() {
+		if (ClientChargeState.charging() || ClientProfile.guarding() || ClientCastState.isCasting()
+				|| ClientTimeState.active() || ClientTimeState.hasting()) {
+			return 1.0F;
+		}
 		long since = Util.getMillis() - lastActiveAt;
 		if (since <= HOLD_MS) {
 			return 1.0F;
 		}
-		float fade = (since - HOLD_MS) / (float) FADE_MS;
-		return 1.0F - Math.min(1.0F, fade) * 0.82F;
+		float fade = Math.min(1.0F, (since - HOLD_MS) / (float) FADE_MS);
+		return 1.0F - fade * (1.0F - IDLE_ALPHA);
 	}
 
-	private static void renderEnergy(GuiGraphics graphics, int screenWidth, int screenHeight,
-			float scale, float alpha) {
-		// 右下角，纵向用 GUI 像素：垫在技能栏上方、血条/饱食度之上。
-		HudLayout.Box box = HudLayout.bottomRightPixels(screenWidth, screenHeight, scale,
-				135.0F, 10.0F, 52.0F + 20.0F * scale + 4.0F, 8.0F * scale);
-		int x = (int) box.x();
-		int y = (int) box.y();
-		int w = (int) box.width();
-		int h = (int) Math.max(6, (int) box.height());
-
-		// 玻璃胶囊条：外描边 + 圆角底色 + 圆角填充
-		Chrome.rounded(graphics, x - 1, y - 1, w + 2, h + 2, (h + 2) / 2, withAlpha(Palette.alpha(Palette.CYAN, 0.55F), alpha));
-		Chrome.rounded(graphics, x, y, w, h, h / 2, withAlpha(0xE6071522, alpha));
-
-		int filled = Math.round((w - 6) * ClientProfile.energyRatio());
-		if (filled > 0) {
-			int fx = x + 3;
-			int fy = y + 2;
-			int fh = Math.max(2, h - 4);
-			Chrome.rounded(graphics, fx, fy, filled, fh, fh / 2, withAlpha(0xFF52E6FF, alpha));
-			Chrome.rounded(graphics, fx, fy, filled, Math.max(1, fh / 2), Math.max(1, fh / 4), withAlpha(0x66FFFFFF, alpha));
-		}
-
-		// 参考模组的 HUD 直接给数值。画在条内右侧，不再另开一行。
-		String value = String.format("%d / %d",
-				(int) Math.round(ClientProfile.energy()),
-				(int) Math.round(ClientProfile.max()));
-		float textScale = scale;
-		int textW = (int) Math.ceil(Txt.width(value) * textScale);
-		int textH = (int) Math.ceil(9 * textScale);
-		int textX = x + w - textW - (int) (3 * scale);
-		int textY = y + (h - textH) / 2;
-		int textColor = ClientProfile.energyRatio() < 0.3F ? 0xFFFFB8C8 : 0xFFEAF8FF;
-		int shadow = Math.max(1, (int) scale);
-		Txt.scaled(graphics, value, textX + shadow, textY + shadow, textScale, withAlpha(0xD9000000, alpha));
-		Txt.scaled(graphics, value, textX, textY, textScale, withAlpha(textColor, alpha));
+	/** 兼容旧调用方（技能轮盘 / 面板过渡）。 */
+	public static int alpha(int color) {
+		return HoloUi.mul(color, currentAlpha());
 	}
 
-	private static void renderSlots(GuiGraphics graphics, int screenWidth, int screenHeight,
-			float scale, float alpha) {
-		int active = ClientLoadout.active();
-		float cell = 20.0F;
-		float gap = 3.0F;
-		float totalWidth = 6 * cell + 5 * gap;
-		// 放在快捷栏正上方居中：右下角会被第一人称右手/武器遮住，造成图标缺角。
-		HudLayout.Box row = HudLayout.bottomCenterPixels(screenWidth, screenHeight, scale,
-				totalWidth, cell, 56.0F);
-
-		for (int i = 0; i < 6; i++) {
-			ResourceLocation id = ClientLoadout.slot(i);
-			boolean filled = id != null;
-			boolean selected = i == active;
-			float x = row.x() + i * (cell + gap) * scale;
-			float y = row.y();
-			int px = (int) x;
-			int py = (int) y;
-			int size = (int) (cell * scale);
-
-			// 圆角槽位：空槽暗边，实槽青色，当前槽品红
-			int border = selected ? Palette.BLOOD : (filled ? Palette.CYAN : Palette.LINE);
-			Chrome.rounded(graphics, px, py + 2, size, size, 5, withAlpha(0x55000000, alpha));
-			Chrome.rounded(graphics, px, py, size, size, 5, withAlpha(border, alpha));
-			int inset = Math.max(1, (int) (2 * scale));
-			Chrome.rounded(graphics, px + inset, py + inset, size - inset * 2, size - inset * 2, 4,
-					withAlpha(filled ? 0xFF0B1A29 : 0xFF07121D, alpha));
-
-			int inner = size - inset * 2;
-			if (filled) {
-				// 铁魔法式：方框里放 16×16 技能图标，不再是文字首字
-				SkillIcons.draw(graphics, id, px + inset, py + inset, inner, alpha);
-
-				// 冷却从下往上退：只表现节奏，不显示秒数
-				float cooldown = ClientCooldowns.ratio(id);
-				if (cooldown > 0.0F) {
-					int covered = Math.max(1, (int) (inner * cooldown));
-					graphics.fill(px + inset, py + size - inset - covered,
-							px + size - inset, py + size - inset,
-							withAlpha(0xB8000000, alpha));
-				}
-			}
-		}
-	}
-
-	/** 准星中心再往外 32 像素的禁区，任何 HUD 都不该进来。 */
+	/** 准星中心再往外 32 像素的禁区，任何信息型 HUD 都不该进来。 */
 	public static boolean insideCrosshairSafeZone(int screenWidth, int screenHeight, int x, int y) {
 		float dx = x - screenWidth / 2.0F;
 		float dy = y - screenHeight / 2.0F;
 		return dx * dx + dy * dy < 32 * 32;
-	}
-
-	private static int withAlpha(int argb, float alpha) {
-		int a = (int) (((argb >>> 24) & 0xFF) * alpha);
-		return (a << 24) | (argb & 0x00FFFFFF);
-	}
-
-	/** 供轮盘绘制时复用。 */
-	public static int alpha(int color) {
-		return withAlpha(color, alpha());
 	}
 }

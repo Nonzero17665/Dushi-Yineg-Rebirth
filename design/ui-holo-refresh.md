@@ -2,6 +2,10 @@
 
 日期：2026-12-17
 
+> 后续：第一人称 HUD 已按用户验收意见单独重做为「左上角只显示当前选中技能」的 v2.2 面板，
+> 旧 HUD（六格技能栏 / 右下能量条 / 右上状态）已停用；其他 Screen 保持本文记录。见
+> [hud-v2-hologram.md](hud-v2-hologram.md)。
+
 ## 0. 参考与目标
 
 参考：AcademyCraft-Reborn 的 `AbilityDeveloperScreen` / `AbilityDeveloperLayoutEditor` / GUI 贴图资源。
