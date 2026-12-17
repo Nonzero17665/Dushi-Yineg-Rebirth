@@ -30,7 +30,8 @@ public final class OldTownEventService {
 	private static final int WAVE_COUNT = 3;
 	private static final long COOLDOWN_TICKS = 12_000L;
 	private static final long EVENT_TIMEOUT = 6_000L;
-	private static final AABB AREA = new AABB(384.0, 60.0, 768.0, 768.0, 90.0, 896.0);
+	/** 河埠东 · 旧城废墟（v2）：三座废墟在 (58,450) / (160,450) / (222,490) 一带。 */
+	private static final AABB AREA = new AABB(0.0, 60.0, 380.0, 300.0, 90.0, 560.0);
 	private static final Map<UUID, ActiveEvent> ACTIVE = new ConcurrentHashMap<>();
 	private static final Map<UUID, Long> LAST_COMPLETED = new ConcurrentHashMap<>();
 
@@ -42,16 +43,16 @@ public final class OldTownEventService {
 
 	private static final WaveEnemy[][] WAVES = {
 			{
-					new WaveEnemy(id("wild_thug_e"), new Vec3Position(450.5, 834.5)),
-					new WaveEnemy(id("wild_thug_e"), new Vec3Position(500.5, 840.5))
+					new WaveEnemy(id("wild_thug_e"), new Vec3Position(60.5, 452.5)),
+					new WaveEnemy(id("wild_thug_e"), new Vec3Position(100.5, 470.5))
 			},
 			{
-					new WaveEnemy(id("gale_c"), new Vec3Position(578.5, 834.5)),
-					new WaveEnemy(id("wild_thug_e"), new Vec3Position(600.5, 840.5))
+					new WaveEnemy(id("gale_c"), new Vec3Position(162.5, 452.5)),
+					new WaveEnemy(id("wild_thug_e"), new Vec3Position(196.5, 470.5))
 			},
 			{
-					new WaveEnemy(id("electric_d"), new Vec3Position(706.5, 834.5)),
-					new WaveEnemy(id("wild_thug_e"), new Vec3Position(720.5, 840.5))
+					new WaveEnemy(id("electric_d"), new Vec3Position(224.5, 492.5)),
+					new WaveEnemy(id("wild_thug_e"), new Vec3Position(252.5, 480.5))
 			}
 	};
 

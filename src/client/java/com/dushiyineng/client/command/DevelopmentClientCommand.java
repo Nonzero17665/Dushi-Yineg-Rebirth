@@ -1,6 +1,7 @@
 package com.dushiyineng.client.command;
 
 import com.dushiyineng.client.menu.AbilityTreeScreen;
+import com.dushiyineng.client.menu.CityMapScreen;
 import com.dushiyineng.client.menu.DshScreen;
 import com.dushiyineng.client.state.ClientDevelopment;
 import com.dushiyineng.net.DshNetworking;
@@ -58,6 +59,14 @@ public final class DevelopmentClientCommand {
 					.then(ClientCommandManager.literal("travel").executes(context -> {
 						ClientPlayNetworking.send(new DshNetworking.CityTravelActionPayload(4));
 						return 1;
+					}))
+					.then(ClientCommandManager.literal("map").executes(context -> {
+						Minecraft client = Minecraft.getInstance();
+						if (client.player != null) {
+							client.execute(() -> client.setScreen(new CityMapScreen()));
+							return 1;
+						}
+						return 0;
 					})));
 		});
 	}

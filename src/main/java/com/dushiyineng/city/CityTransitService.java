@@ -12,29 +12,68 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 城市公交/地铁的最小可用线路。
+ * 湾岸都心（v2）的公交 / 地铁 / 观光电车线路。
  *
- * <p>每个站点是一个可右键的 transit 方块；右键按线路顺序前往下一站。
- * 这是“真实运营线路”的服务器端骨架，后续可以把方块换成公交站/地铁闸机模型，
- * 并加候车时间、票价、车辆实体。
+ * <p>线路与站点按 design/city-map-v2-proposal.md：
+ * M1 学园线 / M2 中央线 / M3 湾环线 / T1 滨海观光电车。
+ * 每个站点是一个可右键的 transit 方块；右键按线路顺序前往下一站。
+ * 站位会在蓝图里自动吸附到最近的可走地面（人行道 / 广场 / 公园步道），
+ * 不会落在建筑或水里。
  */
 public final class CityTransitService {
 	private record Stop(String line, String label, Vec3 pos, boolean shelter) {
 	}
 
-	private static final List<Stop> STOPS = List.of(
-			// 公交环线
-			new Stop("公交 1 号线", "公交总站", new Vec3(69.5, 65.0, 185.5), false),
-			new Stop("公交 1 号线", "中央广场", new Vec3(32.5, 65.0, 30.5), true),
-			new Stop("公交 1 号线", "蓝马商城", new Vec3(641.5, 65.0, -128.5), false),
-			new Stop("公交 1 号线", "中心医院", new Vec3(324.5, 65.0, -585.5), false),
-			new Stop("公交 1 号线", "学院", new Vec3(-571.5, 65.0, -201.5), false),
-			new Stop("公交 1 号线", "住宅区", new Vec3(-187.5, 65.0, 438.5), false),
-			// 地铁线
-			new Stop("地铁 1 号线", "地铁入口", new Vec3(325.5, 65.0, 185.5), false),
-			new Stop("地铁 1 号线", "中央广场", new Vec3(40.5, 65.0, 30.5), true),
-			new Stop("地铁 1 号线", "旧城区站", new Vec3(451.5, 65.0, 834.5), false),
-			new Stop("地铁 1 号线", "银行站", new Vec3(-571.5, 65.0, -585.5), false));
+	private static final List<Stop> STOPS = buildStops();
+
+	private static Stop stop(String line, String label, double x, double z, boolean shelter) {
+		// 站位只吸附到 roadside（人行道/路面/桥面）：公园小径等孤立地面会让车辆线路断开。
+		int[] snapped = BayfrontPlan.get().nearestRoadside((int) Math.round(x), (int) Math.round(z), 300);
+		if (snapped == null) {
+			return new Stop(line, label, new Vec3(x, 65.0, z), shelter);
+		}
+		return new Stop(line, label, new Vec3(snapped[0] + 0.5, 65.0, snapped[1] + 0.5), shelter);
+	}
+
+	private static List<Stop> buildStops() {
+		List<Stop> stops = new java.util.ArrayList<>();
+		// M1 学园线：中央车站 — 市民中心 — 中央公园 — 云湾站 — 星海广场 — 国际会展 — 潮汐湾
+		stops.add(stop("M1 学园线", "中央车站", 251, -702, true));
+		stops.add(stop("M1 学园线", "市民中心", 60, -300, false));
+		stops.add(stop("M1 学园线", "中央公园", -100, -110, true));
+		stops.add(stop("M1 学园线", "云湾站", 480, -80, false));
+		stops.add(stop("M1 学园线", "星海广场", 600, 300, false));
+		stops.add(stop("M1 学园线", "国际会展", 556, 474, true));
+		stops.add(stop("M1 学园线", "潮汐湾", 600, 830, true));
+		// M2 中央线：学园城北 — 学园城 — 中央车站 — 学园大道 — 中央公园南 — 河埠 — 梧桐里 — 南城
+		stops.add(stop("M2 中央线", "学园城北", -640, -880, false));
+		stops.add(stop("M2 中央线", "学园城", -728, -620, true));
+		stops.add(stop("M2 中央线", "中央车站", 251, -702, true));
+		stops.add(stop("M2 中央线", "学园大道", 190, -300, false));
+		stops.add(stop("M2 中央线", "中央公园南", 190, 60, false));
+		stops.add(stop("M2 中央线", "河埠", -420, 360, false));
+		stops.add(stop("M2 中央线", "梧桐里", 60, 800, true));
+		stops.add(stop("M2 中央线", "南城", 60, 980, false));
+		// M3 湾环线：中央车站 — 学园城 — 光子谷 — 河埠 — 梧桐里西 — 梧桐里 — 潮汐湾 — 国际会展 — 星海广场 — 云湾站 — 中央车站
+		stops.add(stop("M3 湾环线", "中央车站", 251, -702, true));
+		stops.add(stop("M3 湾环线", "学园城", -728, -620, true));
+		stops.add(stop("M3 湾环线", "光子谷", -600, -80, false));
+		stops.add(stop("M3 湾环线", "河埠", -420, 360, false));
+		stops.add(stop("M3 湾环线", "梧桐里西", -420, 800, false));
+		stops.add(stop("M3 湾环线", "梧桐里", 60, 800, true));
+		stops.add(stop("M3 湾环线", "潮汐湾", 600, 830, true));
+		stops.add(stop("M3 湾环线", "国际会展", 556, 474, true));
+		stops.add(stop("M3 湾环线", "星海广场", 600, 300, false));
+		stops.add(stop("M3 湾环线", "云湾站", 480, -80, false));
+		// T1 滨海观光电车：滨海公园北 — 星海广场 — 游艇码头 — 国际会展 — 渔人码头 — 潮汐湾
+		stops.add(stop("T1 滨海观光电车", "滨海公园北", 642, 150, false));
+		stops.add(stop("T1 滨海观光电车", "星海广场", 600, 300, false));
+		stops.add(stop("T1 滨海观光电车", "游艇码头", 682, 388, false));
+		stops.add(stop("T1 滨海观光电车", "国际会展", 556, 474, true));
+		stops.add(stop("T1 滨海观光电车", "渔人码头", 560, 640, false));
+		stops.add(stop("T1 滨海观光电车", "潮汐湾", 600, 830, true));
+		return java.util.List.copyOf(stops);
+	}
 
 	private static final Map<UUID, Long> COOLDOWN = new ConcurrentHashMap<>();
 

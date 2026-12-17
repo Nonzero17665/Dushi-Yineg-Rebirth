@@ -26,16 +26,18 @@ import org.joml.Vector3f;
  * 同一条线路投放多辆，错开初始节点，路面才不会只有一辆孤车。
  */
 public final class CityTransitVehicleService {
-	private static final String BUS_LINE = "公交 1 号线";
+	private static final String BUS_LINE = "M1 学园线";
+	private static final String TRAIN_LINE = "M3 湾环线";
 	private static final String BUS_TAG = "dsh_city_bus";
 	private static final String TRAIN_TAG = "dsh_city_train";
 	private static final int BUS_COUNT = 4;
 	private static final int TRAIN_COUNT = 2;
-	private static final List<BlockPos> TRAIN_PATH = List.of(
-			new BlockPos(319, 47, 184), new BlockPos(319, 47, 196));
 	private static final Vector3f BUS_SCALE = new Vector3f(2.0F, 1.5F, 4.0F);
 	private static final Vector3f TRAIN_SCALE = new Vector3f(2.0F, 1.5F, 5.0F);
 	private static final Map<String, Vehicle> VEHICLES = new HashMap<>();
+	private static ServerLevel cachedLevel;
+	private static List<BlockPos> cachedBusPath = List.of();
+	private static List<BlockPos> cachedTrainPath = List.of();
 
 	private static final class Vehicle {
 		private final UUID id;
@@ -64,9 +66,16 @@ public final class CityTransitVehicleService {
 		if (city.players().isEmpty()) {
 			return;
 		}
-		List<BlockPos> busPath = route(city);
+		if (cachedLevel != city) {
+			cachedLevel = city;
+			cachedBusPath = route(city, BUS_LINE);
+			cachedTrainPath = route(city, TRAIN_LINE);
+			VEHICLES.clear();
+		}
+		List<BlockPos> busPath = cachedBusPath;
+		List<BlockPos> trainPath = cachedTrainPath;
 		tickLine(city, BUS_TAG, DshBlocks.CITY_BUS, busPath, BUS_COUNT, 0.18, BUS_SCALE, 0.1F);
-		tickLine(city, TRAIN_TAG, DshBlocks.CITY_TRAIN, TRAIN_PATH, TRAIN_COUNT, 0.12, TRAIN_SCALE,
+		tickLine(city, TRAIN_TAG, DshBlocks.CITY_TRAIN, trainPath, TRAIN_COUNT, 0.12, TRAIN_SCALE,
 				0.0F);
 	}
 
@@ -214,8 +223,8 @@ public final class CityTransitVehicleService {
 		return best;
 	}
 
-	private static List<BlockPos> route(ServerLevel city) {
-		List<Vec3> stops = CityTransitService.linePositions(BUS_LINE);
+	private static List<BlockPos> route(ServerLevel city, String lineName) {
+		List<Vec3> stops = CityTransitService.linePositions(lineName);
 		if (stops.size() < 2) {
 			return List.of();
 		}

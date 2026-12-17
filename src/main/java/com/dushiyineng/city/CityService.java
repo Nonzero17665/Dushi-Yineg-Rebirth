@@ -34,39 +34,48 @@ public final class CityService {
 	public static final Vec3 CITY_SPAWN = new Vec3(0.5, CityBuilder.GROUND_Y + 1.0, 20.5);
 
 	private static final List<Anchor> ANCHORS = List.of(
-			// 管理局总部：cell (-2,-5)，32×32 建筑，街区中心
-			new Anchor("bureau_receptionist", new Vec3(-201.5, 65.0, -585.5), false, 180.0F),
-			new Anchor("bureau_quartermaster", new Vec3(-183.5, 65.0, -585.5), false, 180.0F),
-			new Anchor("bureau_captain", new Vec3(-189.5, 65.0, -587.5), false, 180.0F),
-			new Anchor("bureau_envoy", new Vec3(-205.5, 65.0, -585.5), false, 180.0F),
-			// 学院
-			new Anchor("school_instructor", new Vec3(-573.5, 65.0, -201.5), false, 180.0F),
-			// 黑市
-			new Anchor("black_market_broker", new Vec3(578.5, 65.0, 54.5), false, 180.0F),
-			// 住宅区
-			new Anchor("street_vendor", new Vec3(-189.5, 65.0, 438.5), false, 180.0F),
-			// 中央广场
-			new Anchor("bureau_guard", new Vec3(0.5, 65.0, 20.5), false, 180.0F),
-			// 中央广场东侧：能力测定员
-			new Anchor("assessment_officer", new Vec3(8.5, 65.0, 20.5), false, 180.0F),
-			// 中央广场东侧：裂隙引导员
-			new Anchor("rift_guide", new Vec3(16.5, 65.0, 20.5), false, 180.0F),
-			// 医院
-			new Anchor("hospital_doctor", new Vec3(322.5, 65.0, -585.5), false, 180.0F),
-			// 图书馆
-			new Anchor("library_keeper", new Vec3(-573.5, 65.0, 54.5), false, 180.0F),
-			// 银行
-			new Anchor("bank_teller", new Vec3(-573.5, 65.0, -585.5), false, 180.0F),
-			// 商场
-			new Anchor("mall_clerk", new Vec3(639.5, 65.0, -128.5), false, 180.0F),
-			// 公交总站
-			new Anchor("bus_driver", new Vec3(66.5, 65.0, 194.5), false, 180.0F),
-			// 地铁口
-			new Anchor("subway_attendant", new Vec3(322.5, 65.0, 194.5), false, 180.0F),
-			// 旧城区
-			new Anchor("wild_thug_e", new Vec3(450.5, 65.0, 834.5), true, 180.0F),
-			new Anchor("electric_d", new Vec3(578.5, 65.0, 834.5), true, 180.0F),
-			new Anchor("gale_c", new Vec3(706.5, 65.0, 834.5), true, 180.0F));
+			// 管理局总部（中央车站 · 枢纽新城西侧）
+			new Anchor("bureau_receptionist", new Vec3(354.5, 65.0, -701.5), false, 180.0F),
+			new Anchor("bureau_quartermaster", new Vec3(372.5, 65.0, -701.5), false, 180.0F),
+			new Anchor("bureau_captain", new Vec3(366.5, 65.0, -703.5), false, 180.0F),
+			new Anchor("bureau_envoy", new Vec3(350.5, 65.0, -701.5), false, 180.0F),
+			// 学园都市大学（学园城）
+			new Anchor("school_instructor", new Vec3(-725.5, 65.0, -629.5), false, 180.0F),
+			// 河埠市场（老城）
+			new Anchor("black_market_broker", new Vec3(-317.5, 65.0, 270.5), false, 180.0F),
+			// 梧桐里 · 梧桐商店街
+			new Anchor("street_vendor", new Vec3(-151.5, 65.0, 702.5), false, 180.0F),
+			// 市民广场（中央公园北）
+			new Anchor("bureau_guard", new Vec3(-105.5, 65.0, -232.5), false, 180.0F),
+			new Anchor("assessment_officer", new Vec3(-97.5, 65.0, -232.5), false, 180.0F),
+			new Anchor("rift_guide", new Vec3(-89.5, 65.0, -232.5), false, 180.0F),
+			// 中心医院（中央公园北侧）
+			new Anchor("hospital_doctor", new Vec3(274.5, 65.0, -425.5), false, 180.0F),
+			// 市立图书馆 · 博物馆（文化区）
+			new Anchor("library_keeper", new Vec3(226.5, 65.0, -149.5), false, 180.0F),
+			// 学园都市银行（云湾 CBD）
+			new Anchor("bank_teller", new Vec3(644.5, 65.0, -197.5), false, 180.0F),
+			// 蓝马商城（云湾 CBD）
+			new Anchor("mall_clerk", new Vec3(389.5, 65.0, -171.5), false, 180.0F),
+			// 公交总站（中央车站西）
+			new Anchor("bus_driver", new Vec3(237.0, 65.0, -605.0), false, 180.0F),
+			// 中央车站 · 地铁站厅
+			new Anchor("subway_attendant", new Vec3(252.5, 65.0, -661.5), false, 180.0F),
+			// 旧城废墟（河埠东）
+			new Anchor("wild_thug_e", new Vec3(61.0, 65.0, 453.0), true, 180.0F),
+			new Anchor("electric_d", new Vec3(163.0, 65.0, 453.0), true, 180.0F),
+			new Anchor("gale_c", new Vec3(225.0, 65.0, 493.0), true, 180.0F),
+			// 十二景讲解员 / 工作人员
+			new Anchor("clock_guide", new Vec3(-533.5, 65.0, 434.5), false, 180.0F),
+			new Anchor("gym_coach", new Vec3(-787.5, 65.0, -509.5), false, 180.0F),
+			new Anchor("expo_host", new Vec3(558.5, 65.0, 464.5), false, 180.0F),
+			new Anchor("tv_host", new Vec3(658.5, 65.0, 54.5), false, 180.0F),
+			new Anchor("observatory_guide", new Vec3(-757.5, 65.0, -103.5), false, 180.0F),
+			new Anchor("institute_researcher", new Vec3(-773.5, 65.0, -245.5), false, 180.0F),
+			new Anchor("health_nurse", new Vec3(-97.5, 65.0, 862.5), false, 180.0F),
+			new Anchor("hub_attendant", new Vec3(161.5, 65.0, -489.5), false, 180.0F),
+			new Anchor("forest_ranger", new Vec3(-120.5, 65.0, -234.5), false, 180.0F),
+			new Anchor("gate_guard", new Vec3(-358.5, 65.0, -292.5), false, 180.0F));
 
 	/** key -> 下一次允许补生成的时间。只在本次服务器运行内有效。 */
 	private static final Map<String, Long> RESPAWN_AT = new ConcurrentHashMap<>();
@@ -227,10 +236,11 @@ public final class CityService {
 	public static List<String> info(ServerLevel city) {
 		List<String> lines = new ArrayList<>();
 		lines.add("城市维度：" + CITY_KEY.location());
-		lines.add("已搭建：" + CityBuilder.isBuilt(city));
+		BayfrontPlan plan = BayfrontPlan.get();
+		lines.add("湾岸蓝图：建筑 " + plan.buildings().size() + " 栋 · 12 景 · 9 片区");
 		lines.add("锚点：" + ANCHORS.size());
 		lines.add("城市出生点：" + CITY_SPAWN);
-		lines.add("公交/地铁：" + CityTransitService.lines().size() + " 个站点");
+		lines.add("公交/地铁/电车：" + CityTransitService.lines().size() + " 个站点（4 条线）");
 		lines.add("旧城区事件：" + OldTownEventService.activeCount() + " 个进行中");
 		return lines;
 	}

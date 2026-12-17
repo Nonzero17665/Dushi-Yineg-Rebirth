@@ -3,7 +3,7 @@ package com.dushiyineng.command;
 import com.dushiyineng.Dushiyineng;
 import com.dushiyineng.city.CityService;
 import com.dushiyineng.city.CityGridFeature;
-import com.dushiyineng.city.CityLayoutTable;
+import com.dushiyineng.city.BayfrontPlan;
 import com.dushiyineng.city.CityPedestrianManager;
 import com.dushiyineng.city.CityTransitService;
 import com.dushiyineng.city.OldTownEventService;
@@ -726,29 +726,66 @@ public final class SelfTestCommands {
 	}
 
 	/**
-	 * 城市不变量：路网几何、主建筑数量、行人上限、亮窗方块与环境音注册。
-	 * 这些是城市现代化的"地基数据"，改生成参数时最容易被悄悄改坏。
+	 * 城市不变量（v2 湾岸都心）：蓝图数据、水系/绿地/道路比例、关键点位、建筑数量、
+	 * 行人上限、亮窗、环境音与 4 条轨道线路。
+	 * 这些是城市现代化的"地基数据"，改蓝图生成参数时最容易被悄悄改坏。
 	 */
 	private static int cityTest(CommandContext<CommandSourceStack> ctx) {
 		int errors = 0;
-		int avenueWidth = CityGridFeature.roadWidth(0, 0);
-		if (avenueWidth != 24) {
+		ServerLevel overworld = ctx.getSource().getServer().overworld();
+		BayfrontPlan plan = BayfrontPlan.get();
+		// 1) 蓝图基本盘：一湾一河 + 中央公园 + 密集路网 + 人行道
+		int water = plan.count(BayfrontPlan.S_WATER) + plan.count(BayfrontPlan.S_BRIDGE)
+				+ plan.count(BayfrontPlan.S_BRIDGE_RAIL);
+		if (water < 450_000) {
 			errors++;
-			Dushiyineng.LOGGER.error("[city-test] 中央大道宽度应为 24，实际 {}", avenueWidth);
+			Dushiyineng.LOGGER.error("[city-test] 水域过小：{} 格（澄湾 + 澄川应 >= 450000）", water);
 		}
-		if (!CityGridFeature.isRoad(0, 0)) {
+		int park = plan.count(BayfrontPlan.S_PARK);
+		if (park < 200_000) {
 			errors++;
-			Dushiyineng.LOGGER.error("[city-test] (0,0) 应在道路上");
+			Dushiyineng.LOGGER.error("[city-test] 公园绿地过小：{} 格（应 >= 200000）", park);
 		}
-		if (!CityGridFeature.isSidewalk(15, 70)) {
+		int sidewalk = plan.count(BayfrontPlan.S_SIDEWALK);
+		if (sidewalk < 400_000) {
 			errors++;
-			Dushiyineng.LOGGER.error("[city-test] (15,70) 应在人行道上");
+			Dushiyineng.LOGGER.error("[city-test] 人行道过少：{} 格（应 >= 400000）", sidewalk);
 		}
-		int buildings = CityLayoutTable.get().buildings().size();
-		if (buildings < 30) {
+		int roadCells = 0;
+		for (int code = BayfrontPlan.S_ROAD_LOCAL; code <= BayfrontPlan.S_BRIDGE_RAIL; code++) {
+			roadCells += plan.count(code);
+		}
+		if (roadCells < 800_000) {
 			errors++;
-			Dushiyineng.LOGGER.error("[city-test] 主建筑只有 {} 栋，预期 >= 30", buildings);
+			Dushiyineng.LOGGER.error("[city-test] 道路面积过小：{} 格（应 >= 800000）", roadCells);
 		}
+		// 2) 关键点位：澄湾、学园大道、环海高速、河埠老城
+		if (plan.surface(900, -500) != BayfrontPlan.S_WATER) {
+			errors++;
+			Dushiyineng.LOGGER.error("[city-test] (900,-500) 应在澄湾水面上，实际码 {}",
+					plan.surface(900, -500));
+		}
+		if (!plan.isRoad(500, -300) || !plan.isRoad(0, 930)) {
+			errors++;
+			Dushiyineng.LOGGER.error("[city-test] 学园大道 (500,-300) 或环海高速 (0,930) 不在路面");
+		}
+		if (plan.surface(100, 300) != BayfrontPlan.S_OLD_STONE) {
+			errors++;
+			Dushiyineng.LOGGER.error("[city-test] 河埠老城 (100,300) 铺地应为石砖，实际码 {}",
+					plan.surface(100, 300));
+		}
+		// 3) 建筑 & 地标：515 栋、12 景里 11 座是建筑 + 中央公园（地形）
+		int buildings = plan.buildings().size();
+		if (buildings < 480) {
+			errors++;
+			Dushiyineng.LOGGER.error("[city-test] 蓝图建筑只有 {} 栋，预期 >= 480", buildings);
+		}
+		int landmarks = plan.landmarkBuildings();
+		if (landmarks < 11) {
+			errors++;
+			Dushiyineng.LOGGER.error("[city-test] 建筑型地标只有 {} 座，预期 >= 11（+ 中央公园=12景）", landmarks);
+		}
+		// 4) 行人、亮窗、环境音
 		int pedestrianCap = CityPedestrianManager.pedestrianCap();
 		if (pedestrianCap < 40) {
 			errors++;
@@ -766,22 +803,29 @@ public final class SelfTestCommands {
 			errors++;
 			Dushiyineng.LOGGER.error("[city-test] 城市环境音未注册");
 		}
-		int exposedWindows = CityGridFeature.exposedWindowCount(ctx.getSource().getServer().overworld(),
+		int exposedWindows = CityGridFeature.exposedWindowCount(overworld,
 				ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "city/tower_a"));
 		if (exposedWindows <= 0) {
 			errors++;
 			Dushiyineng.LOGGER.error("[city-test] tower_a 的朝外玻璃数为 {}，亮窗替换会失效", exposedWindows);
 		}
-		int templateErrors = CityGridFeature.validateAllTemplates(
-				ctx.getSource().getServer().overworld());
+		int templateErrors = CityGridFeature.validateAllTemplates(overworld);
 		errors += templateErrors;
+		// 5) 交通：4 条线（M1/M2/M3/T1）≥ 30 个站点
+		var lines = CityTransitService.lines();
+		long distinctLines = lines.stream().map(s -> s.substring(0, s.indexOf(" · "))).distinct().count();
+		if (distinctLines < 4 || lines.size() < 30) {
+			errors++;
+			Dushiyineng.LOGGER.error("[city-test] 交通线路异常：{} 条线 / {} 站（应 >= 4 线 / 30 站）",
+					distinctLines, lines.size());
+		}
 		Dushiyineng.LOGGER.info(
-				"[city-test] 中央大道={} 人行道=true 主建筑={} 行人上限={} 亮窗={} 环境音={} tower_a 外窗={} 模板错误={} 错误={}",
-				avenueWidth, buildings, pedestrianCap, legacyLitWindow, ambience, exposedWindows,
-				templateErrors, errors);
+				"[city-test] 水={} 绿地={} 人行道={} 道路={} 建筑={} 地标={} 线路={}条/{}站 行人上限={} 亮窗={} 环境音={} tower_a 外窗={} 模板错误={} 错误={}",
+				water, park, sidewalk, roadCells, buildings, landmarks, distinctLines, lines.size(),
+				pedestrianCap, legacyLitWindow, ambience, exposedWindows, templateErrors, errors);
 		final int errorCount = errors;
 		ctx.getSource().sendSuccess(() -> Component.literal(errorCount == 0
-				? "[city-test] 城市不变量通过" : "[city-test] 失败，看日志"), false);
+				? "[city-test] 湾岸都心不变量通过" : "[city-test] 失败，看日志"), false);
 		return errors == 0 ? 1 : 0;
 	}
 

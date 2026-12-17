@@ -1415,6 +1415,15 @@ BUILDING_LABELS = {
     "warehouse": "仓储中心",
     "shop": "街角商店",
     "clinic": "社区诊所",
+    "clock_tower": "学舍之门·钟楼",
+    "gymnasium": "学园体育馆",
+    "expo_center": "国际会展中心",
+    "tv_station": "学园都市电视台",
+    "observatory": "学园天文台",
+    "hub": "中央换乘枢纽",
+    "old_town_gate": "旧城闸门",
+    "institute": "素粒子研究所",
+    "health_station": "社区卫生站",
 }
 
 
@@ -2007,3 +2016,1083 @@ def build_construction():
 
 if __name__ == "__main__":
     build_construction()
+
+
+# ==========================================================================
+# 城市总体规划 v1.0 的新增地标与公共空间模板
+# 坐标与名称见 design/city-map-masterplan.md；所有方块均为原版。
+# ==========================================================================
+
+def _tree(c: Canvas, cx: int, cz: int, base_y: int = 0, trunk: int = 5, rad: int = 2,
+          wood: str = "minecraft:oak_log", leaf: str = "minecraft:oak_leaves"):
+    """一棵方块树：树干 + 近球形树冠。越界由 Canvas.set 自己忽略。"""
+    for i in range(trunk):
+        c.set(cx, base_y + i + 1, cz, wood)
+    top = base_y + trunk + 2
+    for dy in range(-2, 3):
+        r = rad if dy == 0 else (rad if dy == -1 else max(1, rad - 1))
+        for dx in range(-r, r + 1):
+            for dz in range(-r, r + 1):
+                if dx * dx + dz * dz > r * r + 1:
+                    continue
+                if dy == 2 and abs(dx) + abs(dz) > 1:
+                    continue
+                c.set(cx + dx, top + dy, cz + dz, leaf, {"persistent": "true"})
+
+
+def _lamp(c: Canvas, x: int, z: int, base_y: int = 0, height: int = 3):
+    for i in range(height):
+        c.set(x, base_y + 1 + i, z, "minecraft:polished_blackstone")
+    c.set(x, base_y + 1 + height, z, "minecraft:sea_lantern")
+
+
+def build_clock_tower():
+    """学舍之门 · 钟楼：跨在学园大道西入口的拱门钟楼（32×32×30）。"""
+    st = style_variant("civic", wall="minecraft:quartz_block",
+                       mullion="minecraft:polished_blackstone",
+                       spandrel="minecraft:polished_andesite",
+                       accent="minecraft:gold_block")
+    c = Canvas(32, 32, 30, st)
+    c.fill(0, 0, 0, 31, 0, 31, "minecraft:polished_andesite")
+    c.fill(13, 0, 3, 18, 0, 28, "minecraft:smooth_quartz")
+    # 两侧门墩
+    for x0, x1 in ((6, 11), (20, 25)):
+        c.fill(x0, 1, 8, x1, 15, 23, "minecraft:quartz_block")
+        c.fill(x0, 6, 8, x1, 6, 23, "minecraft:polished_blackstone")
+        c.fill(x0, 13, 8, x1, 13, 23, "minecraft:polished_blackstone")
+        for z in (11, 20):
+            c.fill(x0 + 1, 8, z, x1 - 1, 11, z + 1, "minecraft:light_blue_stained_glass")
+        c.set(x0, 1, 8, "minecraft:sea_lantern")
+        c.set(x1, 1, 23, "minecraft:sea_lantern")
+    # 门洞上方的过梁
+    c.fill(12, 12, 8, 19, 15, 23, "minecraft:quartz_block")
+    c.fill(12, 15, 8, 19, 15, 23, "minecraft:polished_deepslate")
+    c.fill(12, 12, 8, 19, 12, 8, "minecraft:polished_blackstone")
+    c.fill(12, 12, 23, 19, 12, 23, "minecraft:polished_blackstone")
+    for x in range(13, 19, 2):
+        c.set(x, 11, 8, "minecraft:sea_lantern")
+        c.set(x, 11, 23, "minecraft:sea_lantern")
+    # 上部钟楼
+    c.fill(10, 16, 10, 21, 25, 21, "minecraft:quartz_block")
+    for z in (10, 21):
+        c.fill(10, 16, z, 21, 16, z, "minecraft:polished_blackstone")
+    # 四面钟盘
+    for y in range(18, 25):
+        for x in range(12, 20):
+            edge = x in (12, 19) or y in (18, 24)
+            c.set(x, y, 10, "minecraft:polished_blackstone" if edge else "minecraft:light_blue_stained_glass")
+            c.set(x, y, 21, "minecraft:polished_blackstone" if edge else "minecraft:light_blue_stained_glass")
+        for z in range(12, 20):
+            edge = z in (12, 19) or y in (18, 24)
+            c.set(10, y, z, "minecraft:polished_blackstone" if edge else "minecraft:light_blue_stained_glass")
+            c.set(21, y, z, "minecraft:polished_blackstone" if edge else "minecraft:light_blue_stained_glass")
+    for face in ((15, 10, 15), (15, 21, 15)):
+        for y in range(19, 24):
+            c.set(face[0], y, face[1], "minecraft:gold_block")
+        c.set(16, 21, face[1], "minecraft:gold_block")
+        c.set(17, 21, face[1], "minecraft:gold_block")
+    for y in range(19, 24):
+        c.set(10, y, 15, "minecraft:gold_block")
+        c.set(21, y, 15, "minecraft:gold_block")
+    c.set(10, 21, 16, "minecraft:gold_block")
+    c.set(21, 21, 16, "minecraft:gold_block")
+    # 冠顶
+    c.fill(9, 26, 9, 22, 26, 22, "minecraft:polished_deepslate")
+    c.fill(12, 27, 12, 19, 27, 19, "minecraft:polished_deepslate")
+    c.fill(14, 28, 14, 17, 28, 17, "minecraft:polished_deepslate")
+    c.set(15, 29, 15, "minecraft:gold_block")
+    c.set(16, 29, 16, "minecraft:gold_block")
+    c.sign(15, 12, 8, ["学舍之门", "ACADEMY GATE"], 8)
+    # 两侧花池与长椅
+    for x, z in ((3, 3), (28, 3), (3, 28), (28, 28)):
+        c.set(x, 1, z, "minecraft:polished_blackstone")
+        c.set(x, 2, z, "minecraft:oak_leaves", {"persistent": "true"})
+    c.export(os.path.join(OUT, "clock_tower.nbt"))
+
+
+def build_gymnasium():
+    """学园体育馆：玻璃幕墙球馆 + 室内木地板球场（32×32×17）。"""
+    st = style_variant("transit", wall="minecraft:quartz_block",
+                       mullion="minecraft:polished_blackstone",
+                       spandrel="minecraft:light_blue_concrete",
+                       glass="minecraft:light_blue_stained_glass",
+                       accent="minecraft:cyan_concrete",
+                       roof="minecraft:polished_andesite")
+    c = Canvas(32, 32, 18, st)
+    c.fill(0, 0, 0, 31, 0, 31, "minecraft:polished_andesite")
+    c.fill(4, 0, 4, 27, 0, 27, "minecraft:birch_planks")
+    for i in range(5, 27):
+        for z in (5, 26):
+            c.set(i, 0, z, "minecraft:white_concrete")
+        for x in (5, 26):
+            c.set(x, 0, i, "minecraft:white_concrete")
+    for z in range(6, 26):
+        c.set(15, 0, z, "minecraft:white_concrete")
+        c.set(16, 0, z, "minecraft:white_concrete")
+    for dx in range(-4, 5):
+        for dz in range(-4, 5):
+            d2 = dx * dx + dz * dz
+            if 13 <= d2 <= 26:
+                c.set(15 + dx, 0, 15 + dz, "minecraft:white_concrete")
+    # 两侧篮架
+    for hx in (4, 27):
+        c.set(hx, 1, 15, "minecraft:polished_blackstone")
+        c.set(hx, 2, 15, "minecraft:polished_blackstone")
+        c.set(hx, 3, 15, "minecraft:white_concrete")
+        c.set(hx, 4, 15, "minecraft:iron_bars")
+    # 玻璃幕墙（北侧正中留门）
+    for y in range(1, 10):
+        for x in range(32):
+            for z in (0, 31):
+                if z == 0 and 13 <= x <= 18 and y <= 4:
+                    continue
+                if y in (4, 9):
+                    c.set(x, y, z, st["spandrel"])
+                elif x % 4 == 0:
+                    c.set(x, y, z, st["mullion"])
+                else:
+                    c.set(x, y, z, st["glass"])
+        for z in range(1, 31):
+            for x in (0, 31):
+                if y in (4, 9):
+                    c.set(x, y, z, st["spandrel"])
+                elif z % 4 == 0:
+                    c.set(x, y, z, st["mullion"])
+                else:
+                    c.set(x, y, z, st["glass"])
+    # 门头
+    c.fill(11, 5, 0, 20, 6, 1, "minecraft:quartz_block")
+    c.fill(11, 6, 0, 20, 6, 0, "minecraft:cyan_concrete")
+    c.sign(15, 5, 0, ["学园体育馆", "GYMNASIUM"], 8)
+    for x in (11, 20):
+        c.set(x, 1, 1, "minecraft:sea_lantern")
+    roof(c, 10, 0, 0, 31, 31, "transit")
+    # 中央天窗（盖掉一部分屋面）
+    for x in range(10, 22):
+        for z in range(14, 20):
+            c.set(x, 11, z, "minecraft:light_blue_stained_glass")
+    for x in (10, 16, 21):
+        for z in range(14, 20):
+            c.set(x, 11, z, "minecraft:polished_blackstone")
+    c.export(os.path.join(OUT, "gymnasium.nbt"))
+
+
+def build_expo_center():
+    """国际会展中心：2×2 街区的玻璃展馆（64×64×24），占 (6,-3) footprint 2。"""
+    st = style_variant("transit", wall="minecraft:quartz_block",
+                       mullion="minecraft:polished_blackstone",
+                       spandrel="minecraft:light_blue_concrete",
+                       glass="minecraft:light_blue_stained_glass",
+                       accent="minecraft:cyan_concrete",
+                       roof="minecraft:polished_andesite")
+    c = Canvas(64, 64, 24, st)
+    c.fill(0, 0, 0, 63, 0, 63, "minecraft:polished_andesite")
+    c.fill(4, 0, 4, 59, 0, 59, "minecraft:smooth_quartz")
+    c.fill(24, 0, 2, 39, 0, 12, "minecraft:light_gray_concrete")
+    for y in range(1, 16):
+        for x in range(64):
+            for z in (0, 63):
+                if z == 0 and 26 <= x <= 37 and y <= 5:
+                    continue
+                if y in (8, 15):
+                    c.set(x, y, z, st["spandrel"])
+                elif x % 4 == 0:
+                    c.set(x, y, z, st["mullion"])
+                else:
+                    c.set(x, y, z, st["glass"])
+        for z in range(1, 63):
+            for x in (0, 63):
+                if y in (8, 15):
+                    c.set(x, y, z, st["spandrel"])
+                elif z % 4 == 0:
+                    c.set(x, y, z, st["mullion"])
+                else:
+                    c.set(x, y, z, st["glass"])
+    # 入口雨棚 + 灯带
+    c.fill(22, 7, 0, 41, 7, 5, "minecraft:polished_deepslate")
+    c.fill(22, 8, 0, 41, 8, 0, "minecraft:cyan_concrete")
+    for x in range(22, 42, 2):
+        c.set(x, 6, 5, "minecraft:sea_lantern")
+    for x in (22, 41):
+        c.fill(x, 1, 4, x, 6, 4, "minecraft:polished_blackstone")
+    c.sign(31, 9, 0, ["国际会展中心", "INTERNATIONAL EXPO CENTER"], 8)
+    # 室内柱网
+    for x in range(10, 60, 10):
+        for z in range(12, 60, 10):
+            for y in range(1, 15):
+                c.set(x, y, z, "minecraft:quartz_block")
+            c.set(x, 14, z, "minecraft:sea_lantern")
+    roof(c, 16, 0, 0, 63, 63, "transit")
+    # 中央抬升天窗
+    c.fill(22, 17, 22, 41, 17, 41, "minecraft:light_blue_stained_glass")
+    c.fill(26, 18, 26, 37, 18, 37, "minecraft:light_blue_stained_glass")
+    c.fill(30, 19, 30, 33, 19, 33, "minecraft:light_blue_stained_glass")
+    for v in (22, 41):
+        c.fill(v, 17, 22, v, 17, 41, "minecraft:polished_blackstone")
+        c.fill(22, 17, v, 41, 17, v, "minecraft:polished_blackstone")
+    for x in (26, 37):
+        c.fill(x, 18, 26, x, 18, 37, "minecraft:polished_blackstone")
+        c.fill(26, 18, x, 37, 18, x, "minecraft:polished_blackstone")
+    c.export(os.path.join(OUT, "expo_center.nbt"))
+
+
+def build_tv_station():
+    """学园都市电视台：11 层塔楼 + 红色识别灯带 + 天线桅杆（32×32×56）。"""
+    st = style_variant("office", accent="minecraft:red_concrete",
+                       glass="minecraft:light_blue_stained_glass")
+    c = Canvas(32, 32, 56, st)
+    c.seed = 42
+    floors = 11
+    for level in range(floors):
+        y = level * 4
+        floor_slab(c, y, 0, 0, 31, 31)
+        facade(c, y, 0, 0, 31, 31, ground=(level == 0), level=level)
+        if level == 0:
+            compact_lobby(c, y, "office")
+            c.sign(16, y + 1, 2, ["学园都市电视台", "ACADEMY TV"], 8)
+        else:
+            compact_floor(c, y, 0, 0, 31, 31, st, level, "office")
+        stairs(c, y)
+    roof(c, floors * 4, 0, 0, 31, 31, "office")
+    for y in range(46, 53):
+        c.set(15, y, 15, "minecraft:iron_block" if y % 3 == 0 else "minecraft:polished_blackstone")
+    c.set(15, 53, 15, "minecraft:red_concrete")
+    c.set(15, 54, 15, "minecraft:redstone_lamp", {"lit": "true"})
+    for d in range(-3, 4):
+        c.set(15 + d, 49, 15, "minecraft:iron_bars")
+    for x in range(2, 30, 4):
+        c.building_neon(x, floors * 4 + 1, 0, x)
+    c.billboard(16, 8, 0, 1, "north")
+    c.export(os.path.join(OUT, "tv_station.nbt"))
+
+
+def build_observatory():
+    """学园天文台：圆形观测大厅 + 阶梯穹顶 + 望远镜（32×32×22）。"""
+    st = style_variant("lab", wall="minecraft:quartz_block",
+                       mullion="minecraft:polished_blackstone",
+                       spandrel="minecraft:light_blue_concrete",
+                       glass="minecraft:light_blue_stained_glass",
+                       accent="minecraft:cyan_concrete",
+                       roof="minecraft:polished_andesite")
+    c = Canvas(32, 32, 22, st)
+    c.fill(0, 0, 0, 31, 0, 31, "minecraft:polished_andesite")
+    c.fill(14, 0, 0, 17, 0, 8, "minecraft:smooth_quartz")
+    for x in range(6, 26):
+        for z in range(7, 25):
+            edge = x in (6, 25) or z in (7, 24)
+            for y in range(1, 8):
+                if edge:
+                    if y in (4, 7):
+                        c.set(x, y, z, st["spandrel"])
+                    elif (x + z + y) % 5 == 0:
+                        c.set(x, y, z, st["glass"])
+                    elif x % 4 == 0 or z % 4 == 0:
+                        c.set(x, y, z, st["mullion"])
+                    else:
+                        c.set(x, y, z, "minecraft:quartz_block")
+    c.fill(7, 0, 8, 24, 0, 23, "minecraft:smooth_quartz")
+    c.fill(7, 7, 8, 24, 7, 23, "minecraft:polished_andesite")
+    for x in range(14, 18):
+        for y in range(1, 4):
+            c.set(x, y, 7, AIR)
+    c.sign(13, 5, 7, ["学园天文台", "OBSERVATORY"], 8)
+    # 室内展台与星空灯
+    c.fill(14, 1, 12, 17, 1, 13, "minecraft:polished_blackstone")
+    c.set(15, 2, 12, "minecraft:sea_lantern")
+    c.set(16, 2, 13, "minecraft:sea_lantern")
+    # 阶梯穹顶
+    for i in range(10, 0, -1):
+        y = 8 + (10 - i)
+        x0, x1 = 16 - i, 15 + i
+        z0, z1 = 16 - i, 15 + i
+        for x in range(x0, x1 + 1):
+            for z in range(z0, z1 + 1):
+                if i in (10, 6):
+                    c.set(x, y, z, st["mullion"])
+                elif i in (8, 4):
+                    c.set(x, y, z, st["glass"])
+                else:
+                    c.set(x, y, z, "minecraft:smooth_quartz")
+    # 星空灯
+    for x, z in ((10, 14), (21, 17), (14, 22), (17, 9)):
+        c.set(x, 9, z, "minecraft:sea_lantern")
+    # 望远镜
+    for y in range(18, 21):
+        c.set(15, y, 15, "minecraft:polished_blackstone")
+    c.set(15, 21, 15, "minecraft:gold_block")
+    c.set(16, 21, 15, "minecraft:gold_block")
+    c.set(15, 20, 16, "minecraft:light_blue_stained_glass")
+    # 外部花池与长椅
+    for x, z in ((3, 4), (28, 4), (3, 27), (28, 27)):
+        c.set(x, 1, z, "minecraft:polished_blackstone")
+        c.set(x, 2, z, "minecraft:sea_lantern")
+    chair(c, 12, 1, 4, "south")
+    chair(c, 19, 1, 4, "south")
+    c.export(os.path.join(OUT, "observatory.nbt"))
+
+
+def build_hub():
+    """中央换乘枢纽：玻璃换乘大厅 + 公交/地铁双标识（32×32×15）。"""
+    st = style_variant("transit", wall="minecraft:quartz_block",
+                       mullion="minecraft:polished_blackstone",
+                       spandrel="minecraft:polished_deepslate",
+                       glass="minecraft:light_blue_stained_glass",
+                       accent="minecraft:cyan_concrete",
+                       roof="minecraft:polished_deepslate")
+    c = Canvas(32, 32, 15, st)
+    c.fill(0, 0, 0, 31, 0, 31, "minecraft:polished_andesite")
+    c.fill(4, 0, 4, 27, 0, 27, "minecraft:polished_diorite")
+    c.fill(10, 0, 10, 21, 0, 21, "minecraft:light_gray_carpet")
+    for y in range(1, 9):
+        for x in range(32):
+            for z in (0, 31):
+                if 12 <= x <= 19 and y <= 5:
+                    continue
+                if y == 8:
+                    c.set(x, y, z, st["spandrel"])
+                elif x % 4 == 0:
+                    c.set(x, y, z, st["mullion"])
+                else:
+                    c.set(x, y, z, st["glass"])
+        for z in range(1, 31):
+            for x in (0, 31):
+                if 12 <= z <= 19 and y <= 5:
+                    continue
+                if y == 8:
+                    c.set(x, y, z, st["spandrel"])
+                elif z % 4 == 0:
+                    c.set(x, y, z, st["mullion"])
+                else:
+                    c.set(x, y, z, st["glass"])
+    # 顶棚
+    c.fill(0, 9, 0, 31, 9, 31, "minecraft:polished_deepslate")
+    c.fill(4, 10, 4, 27, 10, 27, "minecraft:light_blue_stained_glass")
+    for x in range(4, 28, 6):
+        c.fill(x, 10, 4, x, 10, 27, "minecraft:polished_blackstone")
+    for z in range(4, 28, 6):
+        c.fill(4, 10, z, 27, 10, z, "minecraft:polished_blackstone")
+    c.fill(4, 11, 4, 27, 11, 4, "minecraft:cyan_concrete")
+    # 标识
+    c.sign(15, 6, 0, ["中央换乘枢纽", "TRANSFER HUB"], 8)
+    c.sign(9, 7, 0, ["公交 BUS"], 8)
+    c.sign(22, 7, 0, ["地铁 METRO"], 8)
+    # 闸机
+    for x in range(8, 24, 3):
+        c.fill(x, 1, 12, x, 2, 12, "minecraft:polished_blackstone")
+        c.set(x, 3, 12, "minecraft:sea_lantern")
+    # 候车长椅
+    for z in (4, 24):
+        chair(c, 4, 1, z, "east" if z == 4 else "west")
+        chair(c, 27, 1, z, "west" if z == 4 else "east")
+    for x in (6, 14, 18, 26):
+        c.set(x, 1, 28, "minecraft:sea_lantern")
+    c.export(os.path.join(OUT, "hub.nbt"))
+
+
+def build_old_town_gate():
+    """旧城闸门：黄黑警示门架 + 登记岗亭（32×32×15）。"""
+    st = style_variant("transit", wall="minecraft:polished_deepslate",
+                       mullion="minecraft:polished_blackstone",
+                       spandrel="minecraft:polished_blackstone",
+                       glass="minecraft:light_blue_stained_glass",
+                       accent="minecraft:yellow_concrete",
+                       roof="minecraft:polished_deepslate")
+    c = Canvas(32, 32, 15, st)
+    c.fill(0, 0, 0, 31, 0, 31, "minecraft:polished_andesite")
+    c.fill(14, 0, 11, 17, 0, 20, "minecraft:gray_concrete")
+    # 双门墩（沿 z 方向留出中间 8 格通道）
+    for z0, z1 in ((3, 11), (20, 28)):
+        c.fill(12, 1, z0, 19, 9, z1, "minecraft:polished_deepslate")
+        c.fill(12, 5, z0, 19, 5, z1, "minecraft:yellow_concrete")
+        c.fill(12, 10, z0, 19, 10, z1, "minecraft:polished_blackstone")
+        c.fill(12, 11, z0 + 1, 19, 11, z1 - 1, "minecraft:polished_deepslate")
+        c.set(12, 2 + 4, z0 + 1, "minecraft:sea_lantern")
+        c.set(19, 7, z1 - 1, "minecraft:sea_lantern")
+    # 过梁
+    c.fill(12, 8, 11, 19, 13, 20, "minecraft:polished_deepslate")
+    c.fill(12, 13, 11, 19, 13, 20, "minecraft:polished_blackstone")
+    c.fill(14, 10, 11, 17, 11, 11, "minecraft:yellow_concrete")
+    c.sign(15, 11, 11, ["旧城管制区", "B 级登记"], 8)
+    # 登记岗亭
+    c.fill(3, 1, 3, 10, 4, 10, "minecraft:quartz_block")
+    for x in range(4, 10):
+        c.set(x, 2, 3, "minecraft:polished_blackstone" if x % 2 == 0 else "minecraft:light_blue_stained_glass")
+    c.fill(3, 5, 3, 10, 5, 10, "minecraft:polished_deepslate")
+    c.set(6, 6, 6, "minecraft:sea_lantern")
+    c.sign(6, 1, 2, ["登记处", "CHECK-IN"], 8)
+    # 路障
+    for x in (8, 23):
+        c.set(x, 1, 16, "minecraft:polished_blackstone")
+        c.set(x, 2, 16, "minecraft:yellow_concrete")
+    for x, z in ((2, 15), (29, 15), (2, 24), (29, 24)):
+        c.set(x, 1, z, "minecraft:polished_blackstone")
+        c.set(x, 2, z, "minecraft:redstone_lamp", {"lit": "true"})
+    c.export(os.path.join(OUT, "old_town_gate.nbt"))
+
+
+def build_central_park():
+    """中央公园：环形步道 + 喷泉 + 花坛 + 树阵（100×100）。"""
+    c = Canvas(100, 100, 10, "apartment")
+    cx = cz = 49.5
+    for x in range(100):
+        for z in range(100):
+            dx, dz = x - cx, z - cz
+            d = math.hypot(dx, dz)
+            if abs(dx) <= 2.5 or abs(dz) <= 2.5:
+                c.set(x, 0, z, "minecraft:polished_andesite")
+            if 29.0 <= d <= 33.5:
+                c.set(x, 0, z, "minecraft:polished_andesite")
+            if 37.0 <= d <= 38.2 and (int(dx * dx + dz * dz) % 7 < 4):
+                c.set(x, 0, z, "minecraft:polished_diorite")
+    for x in range(100):
+        for z in range(100):
+            dx, dz = x - cx, z - cz
+            d = math.hypot(dx, dz)
+            if d <= 4.2:
+                c.set(x, 0, z, "minecraft:water")
+            elif d <= 5.6:
+                c.set(x, 0, z, "minecraft:smooth_quartz")
+    c.fill(49, 1, 49, 50, 1, 50, "minecraft:smooth_quartz")
+    c.set(49, 2, 49, "minecraft:sea_lantern")
+    c.set(50, 2, 50, "minecraft:sea_lantern")
+    for i in range(12):
+        a = math.radians(15 + i * 30)
+        tx = int(round(cx + math.cos(a) * 43))
+        tz = int(round(cz + math.sin(a) * 43))
+        _tree(c, tx, tz, 0, 4 + (i % 2), 2)
+    for a in (45, 135, 225, 315):
+        ar = math.radians(a)
+        px = int(round(cx + math.cos(ar) * 27))
+        pz = int(round(cz + math.sin(ar) * 27))
+        for dx in range(-1, 2):
+            for dz in range(-1, 2):
+                c.set(px + dx, 1, pz + dz, "minecraft:poppy" if (dx + dz) % 2 == 0 else "minecraft:dandelion")
+    for facing, x, z in (("south", 49, 16), ("north", 49, 83), ("west", 16, 49), ("east", 83, 49)):
+        chair(c, x, 1, z, facing)
+        chair(c, x + (1 if facing in ("north", "south") else 0), 1, z + (1 if facing in ("east", "west") else 0), facing)
+    for a in (45, 135, 225, 315):
+        ar = math.radians(a)
+        _lamp(c, int(round(cx + math.cos(ar) * 35)), int(round(cz + math.sin(ar) * 35)), 0, 3)
+    c.export(os.path.join(OUT, "central_park.nbt"))
+
+
+def build_forest_glade():
+    """学园之森中心林间空地：池塘 + 栈桥 + 环湖步道 + 密林（100×100）。"""
+    c = Canvas(100, 100, 14, "apartment")
+    cx = cz = 49.5
+    for x in range(100):
+        for z in range(100):
+            dx, dz = x - cx, z - cz
+            d = math.hypot(dx, dz)
+            if 21.0 <= d <= 25.5:
+                c.set(x, 0, z, "minecraft:gravel")
+            if abs(dx) <= 1.5 and dz > 24:
+                c.set(x, 0, z, "minecraft:gravel")
+            if 14.0 <= d <= 17.0:
+                c.set(x, 0, z, "minecraft:andesite")
+    for x in range(100):
+        for z in range(100):
+            dx, dz = x - cx, z - cz
+            d = math.hypot(dx, dz)
+            if d <= 14.0:
+                c.set(x, 0, z, "minecraft:water")
+    # 木栈桥
+    c.fill(46, 1, 64, 53, 1, 70, "minecraft:oak_planks")
+    for x in (46, 53):
+        for z in (66, 69):
+            c.set(x, 2, z, "minecraft:oak_fence")
+            c.set(x, 3, z, "minecraft:sea_lantern")
+    for i in range(16):
+        a = math.radians(i * 22.5 + 10)
+        r = 33 + (i % 3) * 4
+        tx = int(round(cx + math.cos(a) * r))
+        tz = int(round(cz + math.sin(a) * r))
+        _tree(c, tx, tz, 0, 5 + (i % 3), 3 if i % 3 == 0 else 2)
+    for a in (30, 150, 270):
+        ar = math.radians(a)
+        px = int(round(cx + math.cos(ar) * 28))
+        pz = int(round(cz + math.sin(ar) * 28))
+        chair(c, px, 1, pz, "north" if a == 270 else "south")
+    for a in (90, 180, 0, 270):
+        ar = math.radians(a)
+        _lamp(c, int(round(cx + math.cos(ar) * 29)), int(round(cz + math.sin(ar) * 29)), 0, 3)
+    # 林间石块与蘑菇
+    for i in range(18):
+        a = math.radians(i * 37 + 11)
+        r = 27 + (i % 4) * 5
+        c.set(int(round(cx + math.cos(a) * r)), 1, int(round(cz + math.sin(a) * r)),
+              "minecraft:mossy_cobblestone" if i % 2 == 0 else "minecraft:poppy")
+    c.export(os.path.join(OUT, "forest_glade.nbt"))
+
+
+def build_sports_field():
+    """学园操场：4 道红色跑道 + 草地足球场 + 角旗（100×100，落在 128 格地块内）。"""
+    c = Canvas(100, 100, 10, "transit")
+    cx = cz = 49.5
+    for x in range(100):
+        for z in range(100):
+            dx, dz = x - cx, z - cz
+            d = max(abs(dx), abs(dz))
+            if 29.5 < d <= 47.0:
+                line = abs(d - 47.0) < 0.6 or abs(d - 42.5) < 0.6 or abs(d - 38.0) < 0.6 or abs(d - 33.5) < 0.6 or abs(d - 29.5) < 0.6
+                c.set(x, 0, z, "minecraft:white_concrete" if line else "minecraft:red_concrete")
+            elif d <= 29.5:
+                c.set(x, 0, z, "minecraft:grass_block")
+                rr = math.hypot(dx, dz)
+                if abs(rr - 8.5) < 0.8:
+                    c.set(x, 0, z, "minecraft:white_concrete")
+                if (x == 49 or x == 50) and 29 <= z <= 70:
+                    c.set(x, 0, z, "minecraft:white_concrete")
+                if 20 <= abs(dx) <= 29 and abs(dz) <= 10:
+                    if abs(abs(dz) - 10) < 0.8 or abs(abs(dx) - 20) < 0.8:
+                        c.set(x, 0, z, "minecraft:white_concrete")
+    for x, z in ((4, 4), (95, 4), (4, 95), (95, 95)):
+        c.fill(x, 1, z, x, 3, z, "minecraft:polished_blackstone")
+        c.set(x, 4, z, "minecraft:yellow_concrete")
+    c.sign(48, 1, 2, ["学园操场", "SPORTS FIELD"], 8)
+    for x in (30, 69):
+        chair(c, x, 1, 3, "south")
+    c.export(os.path.join(OUT, "sports_field.nbt"))
+
+
+def build_forecourt():
+    """行政前庭：行政大道东侧的仪式广场（96×96）。"""
+    c = Canvas(96, 96, 10, "civic")
+    cx = cz = 47.5
+    for x in range(96):
+        for z in range(96):
+            dx, dz = x - cx, z - cz
+            d = math.hypot(dx, dz)
+            if abs(dx) <= 2.5 or abs(dz) <= 2.5:
+                c.set(x, 0, z, "minecraft:smooth_quartz")
+            if abs(abs(dx) - abs(dz)) <= 1.0 and 12 <= d <= 34:
+                c.set(x, 0, z, "minecraft:smooth_quartz")
+            if 19.0 <= d <= 23.0:
+                c.set(x, 0, z, "minecraft:smooth_quartz")
+            if d <= 6.5:
+                c.set(x, 0, z, "minecraft:smooth_quartz")
+            if 2.0 <= d <= 3.5:
+                c.set(x, 0, z, "minecraft:gold_block")
+            if 4.5 <= d <= 6.0:
+                c.set(x, 0, z, "minecraft:polished_blackstone")
+    c.fill(47, 1, 47, 48, 1, 48, "minecraft:polished_blackstone")
+    c.set(47, 2, 47, "minecraft:sea_lantern")
+    c.set(48, 2, 48, "minecraft:sea_lantern")
+    for a in (45, 135, 225, 315):
+        ar = math.radians(a)
+        px = int(round(cx + math.cos(ar) * 33))
+        pz = int(round(cz + math.sin(ar) * 33))
+        _tree(c, px, pz, 0, 3, 1)
+    for a in (0, 90, 180, 270):
+        ar = math.radians(a)
+        _lamp(c, int(round(cx + math.cos(ar) * 26)), int(round(cz + math.sin(ar) * 26)), 0, 3)
+    for a in (0, 90, 180, 270):
+        ar = math.radians(a)
+        px = int(round(cx + math.cos(ar) * 12))
+        pz = int(round(cz + math.sin(ar) * 12))
+        chair(c, px, 1, pz, {0: "west", 90: "north", 180: "east", 270: "south"}[a])
+    c.export(os.path.join(OUT, "forecourt.nbt"))
+
+
+# ==========================================================================
+# 城市总体规划 v2「湾岸都心」的 6 个新地标模板
+# 对应 design/city-map-v2-proposal.md 的十二景：
+#   yunta 云塔 / central_station 中央车站 / grand_theater 滨海大剧院
+#   ferris_wheel 星海摩天轮 / lighthouse 潮汐灯塔 / academy_gate 学园之门
+# ==========================================================================
+
+
+def _ring(c: Canvas, x0, z0, x1, z1, y, block):
+    for x in range(x0, x1 + 1):
+        c.set(x, y, z0, block)
+        c.set(x, y, z1, block)
+    for z in range(z0, z1 + 1):
+        c.set(x0, y, z, block)
+        c.set(x1, y, z, block)
+
+
+def _glass_shell(c: Canvas, x0, z0, x1, z1, y0, y1, wall, glass, mullion,
+                 bay=5, band_every=8):
+    """矩形玻璃幕墙外壳：角柱、竖梃、每 N 层腰线、其余玻璃。内部保持空。"""
+    for y in range(y0, y1 + 1):
+        for x in range(x0, x1 + 1):
+            for z in range(z0, z1 + 1):
+                if x not in (x0, x1) and z not in (z0, z1):
+                    continue
+                corner = x in (x0, x1) and z in (z0, z1)
+                if corner:
+                    c.set(x, y, z, mullion)
+                    continue
+                if y == y0 or y == y1:
+                    c.set(x, y, z, wall)
+                    continue
+                along = (z - z0) if x in (x0, x1) else (x - x0)
+                if along % bay == 0:
+                    c.set(x, y, z, mullion)
+                elif y % band_every == 0:
+                    c.set(x, y, z, wall)
+                else:
+                    c.set(x, y, z, glass)
+
+
+def _disc(c: Canvas, cx: float, cz: float, radius: float, y: int, block: str,
+          hollow: bool = False, inner: float = -1.0):
+    for x in range(int(math.floor(cx - radius)) - 1, int(math.ceil(cx + radius)) + 2):
+        for z in range(int(math.floor(cz - radius)) - 1, int(math.ceil(cz + radius)) + 2):
+            d = math.hypot(x - cx, z - cz)
+            if d <= radius and (not hollow or d >= inner):
+                c.set(x, y, z, block)
+
+
+def build_yunta():
+    """云塔 · 观景台：170 格高的阶梯玻璃塔（32×32×170），湾岸天际线的主峰。"""
+    st = style_variant("transit", wall="minecraft:smooth_quartz",
+                       mullion="minecraft:polished_blackstone",
+                       glass="minecraft:light_blue_stained_glass",
+                       accent="minecraft:cyan_concrete", roof="minecraft:polished_andesite")
+    c = Canvas(32, 32, 170, st)
+    W, G, M = "minecraft:smooth_quartz", "minecraft:light_blue_stained_glass", "minecraft:polished_blackstone"
+    CY, GD, SL = "minecraft:cyan_concrete", "minecraft:gold_block", "minecraft:sea_lantern"
+    # 基座广场 + 裙楼大厅
+    c.fill(0, 0, 0, 31, 0, 31, "minecraft:polished_andesite")
+    c.fill(7, 0, 2, 24, 0, 3, "minecraft:smooth_quartz")
+    _glass_shell(c, 4, 4, 27, 27, 1, 10, W, G, M, bay=4, band_every=5)
+    _ring(c, 4, 4, 27, 27, 1, M)
+    # 入口（北侧 z=4）
+    for x in range(13, 19):
+        for y in range(1, 5):
+            c.set(x, y, 4, AIR)
+    c.fill(12, 6, 1, 19, 6, 4, "minecraft:polished_blackstone")
+    c.set(13, 6, 2, SL)
+    c.set(18, 6, 2, SL)
+    c.sign(15, 7, 4, ["云塔", "YUNTA TOWER", "观景台 · OBSERVATION"], 8)
+    # 裙楼顶：退台过渡层
+    _glass_shell(c, 5, 5, 26, 26, 11, 14, W, G, M, bay=4, band_every=4)
+    _ring(c, 5, 5, 26, 26, 14, M)
+    # 主塔身 20×20，y15..94
+    _glass_shell(c, 6, 6, 25, 25, 15, 94, W, G, M, bay=4, band_every=10)
+    for y in range(16, 94):
+        c.set(15, y, 6, CY)
+        c.set(15, y, 25, CY)
+        c.set(6, y, 15, CY)
+        c.set(25, y, 15, CY)
+    for y in (24, 44, 64, 84):
+        _ring(c, 6, 6, 25, 25, y, SL)
+    # 观景层（26×26）y95..106
+    _glass_shell(c, 3, 3, 28, 28, 95, 106, W, G, M, bay=4, band_every=6)
+    _ring(c, 3, 3, 28, 28, 95, M)
+    _ring(c, 3, 3, 28, 28, 96, SL)
+    _ring(c, 3, 3, 28, 28, 105, SL)
+    _ring(c, 3, 3, 28, 28, 106, M)
+    for x, z in ((0, 15), (31, 15), (15, 0), (15, 31)):
+        c.set(x, 96, z, SL)
+    # 冠部 18×18 → 12×12 → 8×8
+    _glass_shell(c, 7, 7, 24, 24, 107, 122, W, G, M, bay=4, band_every=8)
+    _ring(c, 7, 7, 24, 24, 122, M)
+    _glass_shell(c, 10, 10, 21, 21, 123, 136, W, G, M, bay=4, band_every=7)
+    _ring(c, 10, 10, 21, 21, 136, M)
+    _glass_shell(c, 12, 12, 19, 19, 137, 146, W, G, M, bay=4, band_every=5)
+    c.fill(12, 147, 12, 19, 147, 19, M)
+    c.fill(14, 148, 14, 17, 157, 17, "minecraft:polished_blackstone")
+    c.fill(15, 158, 15, 16, 164, 16, "minecraft:iron_bars")
+    c.set(15, 165, 15, "minecraft:redstone_lamp", {"lit": "true"})
+    c.set(16, 165, 16, "minecraft:redstone_lamp", {"lit": "true"})
+    c.set(15, 166, 15, "minecraft:gold_block")
+    # 塔基四角花池与灯柱
+    for x, z in ((1, 1), (30, 1), (1, 30), (30, 30)):
+        c.set(x, 1, z, M)
+        c.set(x, 2, z, SL)
+    c.export(os.path.join(OUT, "yunta.nbt"))
+
+
+def build_central_station():
+    """中央车站：石英大拱厅 + 玻璃穹顶 + 双钟楼（64×64×32）。"""
+    st = style_variant("transit", wall="minecraft:quartz_block",
+                       mullion="minecraft:polished_blackstone",
+                       spandrel="minecraft:light_blue_concrete",
+                       glass="minecraft:light_blue_stained_glass",
+                       accent="minecraft:gold_block", roof="minecraft:polished_andesite")
+    c = Canvas(64, 64, 32, st)
+    W, G, M = "minecraft:quartz_block", "minecraft:light_blue_stained_glass", "minecraft:polished_blackstone"
+    SL, GD = "minecraft:sea_lantern", "minecraft:gold_block"
+    # 站前广场铺地
+    c.fill(0, 0, 0, 63, 0, 63, "minecraft:polished_andesite")
+    c.fill(0, 0, 0, 63, 0, 9, "minecraft:smooth_stone")
+    for x in range(2, 62, 6):
+        c.set(x, 0, 4, "minecraft:polished_blackstone")
+        c.set(x, 0, 6, "minecraft:polished_blackstone")
+    # 大厅：x8..55, z14..52；墙 y1..18
+    c.fill(8, 0, 14, 55, 0, 52, "minecraft:smooth_stone")
+    _glass_shell(c, 8, 14, 55, 52, 1, 18, W, G, M, bay=6, band_every=6)
+    _ring(c, 8, 14, 55, 52, 1, M)
+    # 北入口：x26..37, y1..5
+    for x in range(26, 38):
+        for y in range(1, 6):
+            c.set(x, y, 14, AIR)
+    for x in (25, 38):
+        for y in range(1, 7):
+            c.set(x, y, 14, M)
+    c.fill(24, 6, 12, 39, 6, 14, M)
+    c.set(25, 6, 12, SL)
+    c.set(38, 6, 12, SL)
+    # 山花 + 大钟
+    c.fill(22, 19, 14, 41, 28, 16, W)
+    c.fill(22, 19, 14, 41, 19, 14, M)
+    cx, cy = 31.5, 23.5
+    for x in range(26, 38):
+        for y in range(18, 29):
+            d = math.hypot(x - cx, y - cy)
+            if d <= 5.2:
+                if d > 4.0:
+                    c.set(x, y, 14, GD)
+                else:
+                    c.set(x, y, 14, "minecraft:light_blue_stained_glass")
+    for i in range(4):
+        c.set(int(round(cx)), 20 + i, 14, M)
+        c.set(int(round(cx)) + 1, 23, 14, M)
+    c.set(int(round(cx)), 24, 14, GD)
+    # 站名
+    c.sign(30, 8, 14, ["中央车站", "CENTRAL STATION"], 8)
+    c.sign(33, 8, 14, ["CENTRAL STATION", "学园都市 · 湾岸都心"], 8)
+    c.billboard(31, 10, 14, 0, "north")
+    c.billboard(40, 10, 14, 1, "north")
+    c.billboard(23, 10, 14, 2, "north")
+    # 前部双钟楼：x2..12 & 51..61, z8..18, y1..26
+    for xa, xb in ((2, 12), (51, 61)):
+        c.fill(xa, 1, 8, xb, 25, 18, W)
+        c.fill(xa, 1, 8, xb, 3, 18, M)
+        c.fill(xa, 25, 8, xb, 25, 18, M)
+        for y in (8, 12, 16, 20):
+            c.fill(xa, y, 8, xb, y, 8, M)
+            c.fill(xa, y, 18, xb, y, 18, M)
+            c.fill(xa, y, 8, xa, y, 18, M)
+            c.fill(xb, y, 8, xb, y, 18, M)
+        for y in (5, 6, 10, 11, 14, 15, 18, 19, 22, 23):
+            for x in range(xa + 2, xb - 1, 3):
+                c.set(x, y, 8, G)
+                c.set(x, y, 18, G)
+            for z in range(10, 18, 3):
+                c.set(xa, y, z, G)
+                c.set(xb, y, z, G)
+        c.fill(xa + 1, 26, 9, xb - 1, 26, 17, M)
+        # 钟面（朝北 z=8）
+        for x in range(xa + 2, xb - 1):
+            for y in range(20, 25):
+                c.set(x, y, 8, GD if (x + y) % 3 else "minecraft:light_blue_stained_glass")
+            c.set(x, 23, 8, M)
+    # 玻璃桶拱屋顶：沿 z 方向起拱，跨 x9..54
+    for z in range(15, 52):
+        t = (z - 33.0) / 18.5
+        if abs(t) >= 1.0:
+            continue
+        h = 7.0 * math.sqrt(max(0.0, 1.0 - t * t))
+        yy = 18 + int(round(h))
+        for x in range(9, 55):
+            if (x - 9) % 5 == 0:
+                c.set(x, yy, z, M)
+            elif z == 33:
+                c.set(x, yy, z, "minecraft:cyan_concrete")
+            else:
+                c.set(x, yy, z, G)
+    # 端墙封边
+    for xx in (9, 54):
+        for z in range(15, 52):
+            t = (z - 33.0) / 18.5
+            if abs(t) < 1.0:
+                h = 18 + int(round(7.0 * math.sqrt(1.0 - t * t)))
+                c.set(xx, h + 1, z, W)
+    # 屋顶脊灯与入口灯柱
+    for x in range(14, 52, 6):
+        c.set(x, 26, 33, SL)
+    for x in (24, 39):
+        c.set(x, 1, 11, M)
+        c.set(x, 2, 11, SL)
+        c.set(x, 3, 11, M)
+    c.export(os.path.join(OUT, "central_station.nbt"))
+
+
+def build_grand_theater():
+    """滨海大剧院：玻璃门厅 + 椭圆壳体穹顶 + 金色雨棚（48×48×28）。"""
+    st = style_variant("transit", wall="minecraft:smooth_quartz",
+                       mullion="minecraft:polished_blackstone",
+                       glass="minecraft:light_blue_stained_glass",
+                       accent="minecraft:gold_block")
+    c = Canvas(48, 48, 28, st)
+    Q, G, M = "minecraft:smooth_quartz", "minecraft:light_blue_stained_glass", "minecraft:polished_blackstone"
+    GD, SL = "minecraft:gold_block", "minecraft:sea_lantern"
+    c.fill(0, 0, 0, 47, 0, 47, "minecraft:polished_andesite")
+    c.fill(0, 0, 0, 47, 0, 12, "minecraft:smooth_stone")
+    _glass_shell(c, 8, 14, 39, 43, 1, 16, Q, G, M, bay=5, band_every=8)
+    _ring(c, 8, 14, 39, 43, 1, M)
+    for x in range(21, 27):
+        for y in range(1, 6):
+            c.set(x, y, 14, AIR)
+    c.fill(18, 6, 12, 29, 6, 14, GD)
+    c.sign(23, 7, 14, ["滨海大剧院", "GRAND THEATER"], 8)
+    c.billboard(32, 9, 14, 3, "north")
+    c.billboard(15, 9, 14, 4, "north")
+    # 壳形穹顶
+    for x in range(8, 40):
+        for z in range(14, 44):
+            nx = (x - 23.5) / 16.0
+            nz = (z - 28.5) / 15.0
+            d = nx * nx + nz * nz
+            if d > 1.0:
+                continue
+            y = 16 + int(round(9.0 * math.sqrt(1.0 - d)))
+            if (x - 8) % 5 == 0:
+                col = M
+            elif abs(nx) < 0.18:
+                col = GD if z % 4 == 0 else G
+            elif d > 0.78:
+                col = "minecraft:quartz_block"
+            else:
+                col = Q
+            c.set(x, y, z, col)
+            if d > 0.68:
+                for yy in range(17, y):
+                    c.set(x, yy, z, Q)
+    # 穹顶脊灯 / 入口灯
+    for z in range(16, 44, 3):
+        c.set(23, 26, z, SL)
+        c.set(24, 26, z, SL)
+    for x in (20, 27):
+        c.set(x, 1, 11, M)
+        c.set(x, 2, 11, SL)
+    # 两侧金色立柱
+    for z in (14, 43):
+        for x in (8, 39):
+            c.set(x, 1, z, GD)
+            c.set(x, 2, z, GD)
+    c.export(os.path.join(OUT, "grand_theater.nbt"))
+
+
+def build_ferris_wheel():
+    """星海摩天轮 · 游艇码头：48×48 木栈台 + 20 格半径的观景轮（48×48×68）。"""
+    st = style_variant("transit", accent="minecraft:gold_block")
+    c = Canvas(48, 48, 68, st)
+    WH, CY, IR, GD, SL = ("minecraft:white_concrete", "minecraft:cyan_concrete",
+                          "minecraft:iron_bars", "minecraft:gold_block", "minecraft:sea_lantern")
+    G = "minecraft:light_blue_stained_glass"
+    M = "minecraft:polished_blackstone"
+    DECK = "minecraft:dark_oak_planks"
+    c.fill(0, 0, 0, 47, 0, 47, DECK)
+    _ring(c, 0, 0, 47, 47, 1, "minecraft:polished_blackstone")
+    # 码头边缘系缆桩
+    for x in range(4, 47, 6):
+        c.set(x, 1, 1, "minecraft:polished_blackstone")
+        c.set(x, 1, 46, "minecraft:polished_blackstone")
+    cx, cy, zc, R = 24.0, 38.0, 24, 20.0
+    # 轮缘（两层厚）
+    for x in range(0, 48):
+        for y in range(0, 68):
+            d = math.hypot(x - cx, y - cy)
+            if abs(d - R) < 0.9:
+                ang = math.atan2(y - cy, x - cx)
+                col = CY if int(math.floor((ang + math.pi) / (math.pi / 10))) % 2 == 0 else WH
+                c.set(x, y, 23, col)
+                c.set(x, y, 24, col)
+    # 辐条
+    for k in range(12):
+        ang = k * math.pi / 6.0
+        for t in range(1, int(R)):
+            x = int(round(cx + math.cos(ang) * t))
+            y = int(round(cy + math.sin(ang) * t))
+            c.set(x, y, 23, IR)
+            c.set(x, y, 24, IR)
+    # 轮毂
+    for dx in range(-2, 3):
+        for dy in range(-2, 3):
+            if dx * dx + dy * dy <= 5:
+                for z in (22, 23, 24, 25):
+                    c.set(int(cx) + dx, int(cy) + dy, z, GD)
+    # 8 个观景舱（悬在轮缘外侧）
+    cabin_cols = ["minecraft:red_concrete", "minecraft:yellow_concrete", "minecraft:cyan_concrete",
+                  "minecraft:lime_concrete", "minecraft:orange_concrete", "minecraft:light_blue_concrete",
+                  "minecraft:magenta_concrete", "minecraft:white_concrete"]
+    for k in range(8):
+        ang = k * math.pi / 4.0 + math.pi / 8.0
+        px = int(round(cx + math.cos(ang) * (R + 2.5)))
+        py = int(round(cy + math.sin(ang) * (R + 2.5)))
+        col = cabin_cols[k]
+        for dx in range(-1, 2):
+            for dy in range(-1, 2):
+                for dz in range(22, 27):
+                    c.set(px + dx, py + 1 + dy, dz, SL if dz in (22, 26) else G)
+        c.fill(px - 1, py + 2, 22, px + 1, py + 2, 26, col)
+        c.set(px, py + 3, 24, col)
+    # A 字支架（沿 x 方向两条腿，z=22/26 各一组）
+    for zz in (22, 26):
+        for t in range(0, 101, 2):
+            f = t / 100.0
+            x = int(round(cx + (16 - cx) * f))
+            y = int(round(cy * (1 - f)))
+            c.set(x, y, zz, WH)
+            c.set(x, y + 1, zz, WH)
+            c.set(x, y + 2, zz, WH)
+            x2 = int(round(cx + (32 - cx) * f))
+            c.set(x2, y, zz, WH)
+            c.set(x2, y + 1, zz, WH)
+            c.set(x2, y + 2, zz, WH)
+    # 底座基脚
+    for x in (16, 32):
+        c.fill(x - 2, 1, 21, x + 2, 2, 27, "minecraft:polished_blackstone")
+    # 售票亭
+    c.fill(2, 1, 2, 8, 5, 8, "minecraft:smooth_quartz")
+    c.fill(3, 2, 2, 7, 4, 2, G)
+    c.fill(2, 6, 2, 8, 6, 8, M)
+    c.set(5, 7, 5, SL)
+    c.sign(5, 2, 1, ["星海摩天轮", "STARSEA WHEEL"], 8)
+    c.sign(24, 2, 5, ["游艇码头", "YACHT PIER"], 8)
+    for x in (22, 26):
+        c.set(x, 1, 5, M)
+        c.set(x, 2, 5, SL)
+    c.export(os.path.join(OUT, "ferris_wheel.nbt"))
+
+
+def build_lighthouse():
+    """潮汐灯塔：红白相间圆塔 + 玻璃灯室 + 海晶灯（34×34×48）。"""
+    st = style_variant("transit", accent="minecraft:gold_block")
+    c = Canvas(34, 34, 48, st)
+    WH, RD, M = "minecraft:white_concrete", "minecraft:red_concrete", "minecraft:polished_blackstone"
+    SL, GD, G = "minecraft:sea_lantern", "minecraft:gold_block", "minecraft:light_blue_stained_glass"
+    # 礁石基座
+    c.fill(0, 0, 0, 33, 0, 33, "minecraft:stone_bricks")
+    for x in range(34):
+        for z in range(34):
+            if (x + z) % 4 == 0:
+                c.set(x, 0, z, "minecraft:polished_andesite")
+    c.fill(4, 1, 4, 29, 1, 29, "minecraft:polished_andesite")
+    cx = cz = 16.5
+    for y in range(2, 36):
+        radius = 10.5 - 5.5 * (y - 2) / 33.0
+        for x in range(34):
+            for z in range(34):
+                d = math.hypot(x - cx, z - cz)
+                if abs(d - radius) <= 0.8:
+                    c.set(x, y, z, RD if (y // 6) % 2 == 0 else WH)
+    # 塔门（北侧）
+    for x in range(15, 19):
+        for y in range(2, 6):
+            c.set(x, y, 6, AIR)
+    c.fill(14, 6, 6, 19, 6, 7, M)
+    c.sign(16, 4, 5, ["潮汐灯塔", "TIDE LIGHTHOUSE"], 8)
+    # 观景台 y36..38
+    for y, rad, col in ((36, 7.2, WH), (37, 7.2, WH), (38, 7.2, M)):
+        for x in range(34):
+            for z in range(34):
+                if math.hypot(x - cx, z - cz) <= rad:
+                    c.set(x, y, z, col)
+    _ring(c, 10, 10, 23, 23, 39, M)
+    # 玻璃灯室 y39..44
+    for y in range(39, 45):
+        for x in range(10, 24):
+            for z in range(10, 24):
+                boundary = x in (10, 23) or z in (10, 23)
+                if boundary:
+                    c.set(x, y, z, M if (x + z) % 3 == 0 else G)
+    c.fill(15, 40, 15, 17, 43, 17, SL)
+    # 穹顶 + 风标
+    for i, rad in enumerate((6.5, 5.2, 3.7, 2.1, 0.9)):
+        y = 45 + i
+        for x in range(34):
+            for z in range(34):
+                if math.hypot(x - cx, z - cz) <= rad:
+                    c.set(x, y, z, RD if i % 2 == 0 else M)
+    c.set(16, 50 - 1, 16, GD)
+    # 灯室外的 8 盏警示灯
+    for x, z in ((10, 10), (23, 10), (10, 23), (23, 23)):
+        c.set(x, 39, z, SL)
+    c.export(os.path.join(OUT, "lighthouse.nbt"))
+
+
+def build_academy_gate():
+    """学园之门：跨在学园大道上的 20×44 拱门钟楼（20×24×44）。"""
+    st = style_variant("civic", wall="minecraft:smooth_quartz",
+                       mullion="minecraft:polished_blackstone",
+                       spandrel="minecraft:light_blue_concrete",
+                       accent="minecraft:gold_block")
+    c = Canvas(20, 44, 24, st)
+    Q, M, G, GD, SL = ("minecraft:smooth_quartz", "minecraft:polished_blackstone",
+                       "minecraft:light_blue_stained_glass", "minecraft:gold_block",
+                       "minecraft:sea_lantern")
+    c.fill(0, 0, 0, 19, 0, 43, "minecraft:polished_andesite")
+    # 两侧门墩：z 0..6 与 37..43，x 0..19，y1..18
+    for z0, z1 in ((0, 6), (37, 43)):
+        c.fill(0, 1, z0, 19, 18, z1, Q)
+        c.fill(0, 1, z0, 19, 3, z1, M)
+        c.fill(0, 17, z0, 19, 18, z1, M)
+        # 竖窗
+        for zz in (z0 + 2, z1 - 2):
+            for y in range(6, 16, 4):
+                for x in range(2, 18, 4):
+                    c.fill(x, y, zz, x + 1, y + 2, zz, G)
+        # 墩顶灯
+        for x in (4, 15):
+            c.set(x, 19, (z0 + z1) // 2, SL)
+    # 过梁：y19..23 横跨整座门（z0..43）
+    c.fill(0, 19, 0, 19, 23, 43, Q)
+    c.fill(0, 19, 0, 19, 19, 43, M)
+    c.fill(0, 23, 0, 19, 23, 43, M)
+    for x in range(20):
+        for z in range(0, 44, 4):
+            c.set(x, 22, z, SL if (x + z) % 8 == 0 else "minecraft:cyan_concrete")
+    # 朝东 / 朝西的大钟（x=0 与 x=19 面，z 中心 22，y 中心 21）
+    for xf in (0, 19):
+        for dz in range(-4, 5):
+            for dy in range(-3, 4):
+                d = math.hypot(dz, dy)
+                if d <= 4.2:
+                    col = GD if d > 3.2 else "minecraft:light_blue_stained_glass"
+                    c.set(xf, 21 + dy, 22 + dz, col)
+        for i in range(3):
+            c.set(xf, 21 + i, 22, M)
+        c.set(xf, 21, 23, M)
+        c.set(xf, 21, 24, GD)
+        c.set(xf, 22, 22, GD)
+    # 朝北 / 朝南的小钟
+    for zf, rot in ((0, 8), (43, 0)):
+        for dx in range(-3, 4):
+            for dy in range(-3, 4):
+                d = math.hypot(dx, dy)
+                if d <= 3.2:
+                    c.set(9 + dx, 14 + dy, zf, GD if d > 2.2 else "minecraft:light_blue_stained_glass")
+        c.set(9, 14, zf, M)
+        c.sign(9, 5, zf, ["学园之门", "ACADEMY GATE"], rot)
+    # 顶部中央金冠
+    c.fill(8, 24, 21, 11, 24, 23, GD)
+    c.set(9, 25, 22, SL)
+    # 门前花池灯
+    for x in (2, 17):
+        for z in (8, 35):
+            c.set(x, 1, z, M)
+            c.set(x, 2, z, SL)
+    c.export(os.path.join(OUT, "academy_gate.nbt"))
+
+
+def build_landmarks():
+    build_yunta()
+    build_central_station()
+    build_grand_theater()
+    build_ferris_wheel()
+    build_lighthouse()
+    build_academy_gate()
+    build_clock_tower()
+    build_gymnasium()
+    build_expo_center()
+    build_tv_station()
+    build_observatory()
+    build_hub()
+    build_old_town_gate()
+    build_central_park()
+    build_forest_glade()
+    build_sports_field()
+    build_forecourt()
+    add_standard("institute", style_variant("lab", accent="minecraft:cyan_concrete"),
+                 floors=8, seed=43, interior="lab")
+    add_standard("health_station", style_variant("hospital", accent="minecraft:lime_concrete"),
+                 floors=3, seed=44, interior="hospital")
+
+
+if __name__ == "__main__":
+    build_landmarks()
