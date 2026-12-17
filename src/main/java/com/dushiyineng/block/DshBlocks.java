@@ -64,6 +64,24 @@ public final class DshBlocks {
 					.noLootTable()));
 
 	public static final Block WIND_TURBINE = power(PowerKind.WIND);
+	/** 风力涡轮机的 3 节塔杆占位（由底座放置自动补齐，不能单独放置）。 */
+	public static final Block WIND_TOWER = Registry.register(
+			BuiltInRegistries.BLOCK,
+			ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "wind_turbine_tower"),
+			new WindPartBlock(false, BlockBehaviour.Properties.of()
+					.strength(2.0F, 6.0F)
+					.sound(net.minecraft.world.level.block.SoundType.METAL)
+					.noOcclusion()
+					.noLootTable()));
+	/** 风力涡轮机顶舱占位（模型由底座 BER 绘制）。 */
+	public static final Block WIND_TOP = Registry.register(
+			BuiltInRegistries.BLOCK,
+			ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "wind_turbine_top"),
+			new WindPartBlock(true, BlockBehaviour.Properties.of()
+					.strength(2.0F, 6.0F)
+					.sound(net.minecraft.world.level.block.SoundType.METAL)
+					.noOcclusion()
+					.noLootTable()));
 	public static final Block SOLAR_ARRAY = power(PowerKind.SOLAR);
 	public static final Block BATTERY_BANK = power(PowerKind.BATTERY);
 	public static final Block GRID_RELAY = power(PowerKind.RELAY);

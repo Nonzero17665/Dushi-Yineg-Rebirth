@@ -28,7 +28,7 @@ import os
 import random
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSETS = os.path.join(ROOT, "src", "main", "resources", "assets", "dushiyineng")
@@ -290,11 +290,11 @@ class PowerGeo:
             border(fx, fy, fw, fh, (112, 146, 174), (20, 32, 48), w=1)
             return
         if tone == "blade":
-            vgrad(fx, fy, fw, fh, (234, 250, 255), (148, 204, 226))
+            vgrad(fx, fy, fw, fh, (232, 250, 255), (112, 190, 216))
             if fw >= 4:
-                d.line([(fx + fw // 2, fy + 1), (fx + fw // 2, fy + fh - 2)], fill=(190, 236, 250), width=1)
+                d.line([(fx + fw // 2, fy + 1), (fx + fw // 2, fy + fh - 2)], fill=(184, 236, 250), width=1)
             d.line([(fx + 1, fy + 1), (fx + max(1, fw - 2), fy + 1)], fill=(252, 255, 255), width=1)
-            border(fx, fy, fw, fh, (254, 255, 255), (70, 126, 152), w=1)
+            border(fx, fy, fw, fh, (254, 255, 255), (48, 112, 140), w=1)
             return
 
         # ---- flat clean materials: body / metal / light / dark ----
@@ -319,8 +319,9 @@ class PowerGeo:
 # 五台设备的简洁全息造型（坐标：x/z 以方块中心为 0，范围 -8..8；y 0..16）
 # ---------------------------------------------------------------------------
 def build_wind():
+    """五格高多块风机（底座 + 3 节塔杆 + 顶舱）的整体模型，由底座 BER 一次渲染。"""
     m = PowerGeo("wind_turbine")
-    m.bone("rotor", "root", [0, 11, 4.8])
+    m.bone("rotor", "root", [0, 71.5, 6.3])
     # 底座：深色基座 → 拉丝钢台 → 浅钢顶层 + 细全息环
     m.cube("root", [-8, 0, -8], [16, 1, 16], "dark")
     m.cube("root", [-6, 1, -6], [12, 2, 12], "body")
@@ -329,25 +330,35 @@ def build_wind():
     m.cube("root", [-4, 4, 3], [8, 1, 1], "holo")
     m.cube("root", [-4, 4, -3], [1, 1, 6], "holo")
     m.cube("root", [3, 4, -3], [1, 1, 6], "holo")
-    # 细塔杆：拉丝钢 + 浅钢抱箍 + 极细冷青导光条
-    m.cube("root", [-1, 4, -1], [2, 5, 2], "metal")
-    m.cube("root", [-2, 8, -2], [4, 1, 4], "light")
-    m.cube("root", [-1, 9, -1], [2, 1, 2], "metal")
-    m.cube("root", [0, 4.5, 0.8], [1, 4, 1], "holo_dim")  # 导光条（偏右，融入塔杆前面）
-    # 机舱：简洁圆角方块 + 顶盖 + 后罩 + 前法兰（压低到 y9.5..13.5，让转子有完整轮廓）
-    m.cube("root", [-2.5, 9.5, -3], [5, 3, 6], "body")
-    m.cube("root", [-2, 12.5, -2.5], [4, 1, 5], "metal")
-    m.cube("root", [-1.5, 10, -4], [3, 2, 2], "metal")
-    m.cube("root", [-1.5, 10, 3], [3, 2, 1], "dark")
-    # 转子（rotor 骨骼，绕 Z 转）—— 三叶 120°，叶片半径约 5 格单位，白青渐变
-    m.cube("rotor", [-1.5, 9.5, 4], [3, 3, 2], "metal")
-    m.cube("rotor", [-1, 10, 6], [2, 2, 1], "light")
-    m.cube("rotor", [-0.5, 10.5, 7], [1, 1, 1], "holo_soft")
+    # ---- 三节塔杆（y5..64，对应 3 个 wind_turbine_tower 方块）：拉丝钢 + 浅钢抱箍
+    #      每 16 单位一圈抱箍，正好落在结构方块边界；正面贯穿一条极细冷青导光条
+    m.cube("root", [-1.5, 5, -1.5], [3, 11, 3], "metal")
+    m.cube("root", [-2, 16, -2], [4, 1, 4], "light")
+    m.cube("root", [-1.5, 17, -1.5], [3, 15, 3], "metal")
+    m.cube("root", [-2, 32, -2], [4, 1, 4], "light")
+    m.cube("root", [-1.5, 33, -1.5], [3, 15, 3], "metal")
+    m.cube("root", [-2, 48, -2], [4, 1, 4], "light")
+    m.cube("root", [-1, 49, -1], [2, 15, 2], "body")
+    m.cube("root", [-2, 64, -2], [4, 1, 4], "light")
+    m.cube("root", [-0.5, 5.5, 1.5], [1, 10, 1], "holo_dim")
+    m.cube("root", [-0.5, 17.5, 1.5], [1, 14, 1], "holo_dim")
+    m.cube("root", [-0.5, 33.5, 1.5], [1, 14, 1], "holo_dim")
+    m.cube("root", [-0.5, 49.5, 1], [1, 14, 1], "holo_dim")
+    # ---- 顶舱（y64..80，对应 wind_turbine_top 方块）：与短版同语言的放大机舱
+    m.cube("root", [-4, 68, -4], [8, 6, 8], "body")
+    m.cube("root", [-3.5, 74, -3.5], [7, 2, 7], "metal")
+    m.cube("root", [-2.5, 76, -0.5], [5, 1, 1], "holo_dim")
+    m.cube("root", [-2, 69, -6], [4, 4, 2], "metal")
+    m.cube("root", [-2, 69, 3], [4, 4, 1], "dark")
+    # ---- 转子：轮毂中心 y71.5，z≈6；三片 1×15×1 白青细长叶，120° 分布
+    #      转子半径 ≈ 0.94 格（比 V4 的 0.31 格大 3 倍），整体结构 5.4 格高
+    m.cube("rotor", [-2.5, 68.5, 4], [5, 6, 3], "metal")
+    m.cube("rotor", [-1.5, 70, 7], [3, 3, 2], "light")
+    m.cube("rotor", [-0.5, 71, 9], [1, 1, 1], "holo_soft")
     for ang in (0, 120, -120):
         rot = [0, 0, ang]
-        pv = [0, 11, 4.8]
-        # 细长单片白青叶片（1×5×1），比“粗根 + 发光尖端”更干净，三叶轮廓一目了然
-        m.cube("rotor", [-0.5, 11, 4.4], [1, 5, 1], "blade", rot=rot, pivot=pv)
+        pv = [0, 71.5, 6.3]
+        m.cube("rotor", [-1, 71.5, 5.8], [2, 15, 1], "blade", rot=rot, pivot=pv)
     return m
 
 
@@ -553,6 +564,82 @@ def blockstate_json(name):
     }}
 
 
+def make_wind_icon():
+    """64×64 物品图标：五格高多块风机的 2D 全息徽标（item/generated）。"""
+    S = 256
+    ss = 4
+    W = S * ss
+    im = Image.new("RGBA", (W, W), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    # 圆角深蓝玻璃底
+    def rrect(box, r, fill=None, outline=None, width=1):
+        d.rounded_rectangle([v * ss for v in box], radius=r * ss, fill=fill, outline=outline, width=width * ss)
+    rrect([8, 8, 248, 248], 44, fill=(10, 22, 36, 255))
+    # 内层渐变（逐行）
+    for yy in range(28, 232, 4):
+        t = (yy - 28) / 204.0
+        col = lerp((18, 40, 62), (7, 16, 28), t)
+        d.rectangle([28 * ss, yy * ss, 228 * ss, (yy + 4) * ss], fill=col + (255,))
+    rrect([8, 8, 248, 248], 44, outline=(86, 214, 236, 235), width=4)
+    rrect([18, 18, 238, 238], 36, outline=(36, 92, 118, 190), width=2)
+    # 背后冷青圆环
+    cx, cy = 128 * ss, 112 * ss
+    for r, col, w in ((96, (44, 170, 198, 180), 3), (80, (92, 224, 244, 120), 2)):
+        d.ellipse([cx - r * ss, cy - r * ss, cx + r * ss, cy + r * ss], outline=col, width=w * ss)
+    # 三叶转子：白青渐变叶片
+    hubx, huby = 128.0, 112.0
+    for ang in (-90, 30, 150):
+        rad = math.radians(ang)
+        # 叶片局部坐标：从轮毂向上（长度 82、根宽 16、尖宽 5）
+        def P(px, py):
+            return (hubx + px * math.cos(rad) - py * math.sin(rad),
+                    huby + px * math.sin(rad) + py * math.cos(rad))
+        poly = [P(-8, 0), P(-9, 28), P(-5, 62), P(0, 88), P(5, 62), P(9, 28), P(8, 0)]
+        d.polygon([(x * ss, y * ss) for x, y in poly], fill=(222, 245, 253, 255))
+        # 青边 / 暗面
+        d.line([(P(-8, 0)[0] * ss, P(-8, 0)[1] * ss), (P(-5, 62)[0] * ss, P(-5, 62)[1] * ss),
+                (P(0, 88)[0] * ss, P(0, 88)[1] * ss)], fill=(132, 228, 246, 255), width=3 * ss)
+        d.line([(P(8, 0)[0] * ss, P(8, 0)[1] * ss), (P(5, 62)[0] * ss, P(5, 62)[1] * ss),
+                (P(0, 88)[0] * ss, P(0, 88)[1] * ss)], fill=(84, 164, 190, 255), width=3 * ss)
+        d.line([(P(-2, 18)[0] * ss, P(-2, 18)[1] * ss), (P(-1, 62)[0] * ss, P(-1, 62)[1] * ss)],
+               fill=(156, 232, 248, 255), width=2 * ss)
+    # 轮毂
+    for r, col in ((21, (56, 118, 140, 255)), (16, (190, 232, 242, 255)), (9, (255, 255, 255, 255)),
+                   (5, (255, 210, 120, 255))):
+        d.ellipse([hubx * ss - r * ss, huby * ss - r * ss, hubx * ss + r * ss, huby * ss + r * ss], fill=col)
+    # 塔杆（细长）+ 浅钢抱箍 + 冷青导光
+    d.polygon([(120 * ss, 204 * ss), (136 * ss, 204 * ss), (132 * ss, 118 * ss), (124 * ss, 118 * ss)],
+              fill=(82, 108, 130, 255))
+    d.line([(123 * ss, 118 * ss), (121 * ss, 204 * ss)], fill=(190, 230, 242, 255), width=3 * ss)
+    for yy in (148, 175, 200):
+        d.rectangle([115 * ss, yy * ss, 141 * ss, (yy + 5) * ss], fill=(222, 240, 248, 255),
+                    outline=(86, 118, 140, 255), width=1 * ss)
+    d.line([(128 * ss, 132 * ss), (128 * ss, 196 * ss)], fill=(122, 234, 250, 240), width=2 * ss)
+    # 底座 + 冷青环
+    d.polygon([(96 * ss, 208 * ss), (160 * ss, 208 * ss), (174 * ss, 226 * ss), (82 * ss, 226 * ss)],
+              fill=(34, 60, 82, 255), outline=(130, 206, 226, 255))
+    d.rectangle([92 * ss, 226 * ss, 164 * ss, 237 * ss], fill=(14, 28, 44, 255),
+                outline=(70, 138, 164, 255), width=1 * ss)
+    d.line([(104 * ss, 213 * ss), (152 * ss, 213 * ss)], fill=(122, 234, 250, 255), width=3 * ss)
+    d.line([(112 * ss, 230 * ss), (144 * ss, 230 * ss)], fill=(122, 234, 250, 200), width=2 * ss)
+    # 高光
+    d.arc([36 * ss, 36 * ss, 220 * ss, 220 * ss], 200, 250, fill=(200, 248, 255, 120), width=2 * ss)
+    out = im.resize((64, 64), Image.LANCZOS)
+    return out
+
+
+WIND_PARTICLE_MODEL = {
+    "textures": {"particle": f"{NS}:item/wind_turbine_icon"},
+}
+
+
+def wind_blockstates():
+    base = {"variants": {f"facing={f}": {"model": f"{NS}:block/wind_turbine"} for f in
+                         ("south", "east", "north", "west")}}
+    part = {"variants": {"": {"model": f"{NS}:block/wind_turbine"}}}
+    return base, part
+
+
 BUILDERS = {
     "wind_turbine": build_wind,
     "solar_array": build_solar,
@@ -578,6 +665,29 @@ def main():
         with open(os.path.join(ANIM_DIR, name + ".animation.json"), "w", encoding="utf-8", newline="\n") as f:
             json.dump(anim, f, ensure_ascii=False, indent="\t")
             f.write("\n")
+        if name == "wind_turbine":
+            # 五格高多块风机：物品用 64×64 全息徽标（item/generated），
+            # 原版方块模型只保留 particle 贴图；世界渲染完全由 geo + BER 负责。
+            item_dir = os.path.join(ASSETS, "textures", "item")
+            os.makedirs(item_dir, exist_ok=True)
+            make_wind_icon().save(os.path.join(item_dir, "wind_turbine_icon.png"))
+            for fname, data in (("models/block/wind_turbine.json", WIND_PARTICLE_MODEL),
+                                ("models/item/wind_turbine.json",
+                                 {"parent": "minecraft:item/generated",
+                                  "textures": {"layer0": f"{NS}:item/wind_turbine_icon"}})):
+                with open(os.path.join(ASSETS, fname), "w", encoding="utf-8", newline="\n") as f:
+                    json.dump(data, f, ensure_ascii=False, indent="\t")
+                    f.write("\n")
+            base_bs, part_bs = wind_blockstates()
+            for fname, data in (("blockstates/wind_turbine.json", base_bs),
+                                ("blockstates/wind_turbine_tower.json", part_bs),
+                                ("blockstates/wind_turbine_top.json", part_bs)):
+                with open(os.path.join(ASSETS, fname), "w", encoding="utf-8", newline="\n") as f:
+                    json.dump(data, f, ensure_ascii=False, indent="\t")
+                    f.write("\n")
+            atlas_preview.append((name, tex))
+            print(f"{name}: {len(m.cubes)} cubes, atlas {m.tex_size}, tall multi-block (5 high)")
+            continue
         item = to_item_json(m)
         with open(os.path.join(MODEL_DIR, name + ".json"), "w", encoding="utf-8", newline="\n") as f:
             json.dump(item, f, ensure_ascii=False, indent="\t")

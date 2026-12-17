@@ -4,16 +4,13 @@
 			"model": "dushiyineng:block/wind_turbine"
 		},
 		"facing=east": {
-			"model": "dushiyineng:block/wind_turbine",
-			"y": 90
+			"model": "dushiyineng:block/wind_turbine"
 		},
 		"facing=north": {
-			"model": "dushiyineng:block/wind_turbine",
-			"y": 180
+			"model": "dushiyineng:block/wind_turbine"
 		},
 		"facing=west": {
-			"model": "dushiyineng:block/wind_turbine",
-			"y": 270
+			"model": "dushiyineng:block/wind_turbine"
 		}
 	}
 }
