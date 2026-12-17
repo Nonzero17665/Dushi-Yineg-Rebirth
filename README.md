@@ -46,4 +46,14 @@
 
 灵感来自 AcademyCraft / AcademyCraft-Reborn 等经典学园都市异能模组，以及《一拳超人》的
 英雄 / 怪人与灾害等级设定。本项目为独立原创作品，与上述项目及原作无关联或官方背书。
-All Rights Reserved · lzy_6
+
+## 许可协议
+
+本项目采用 **GNU General Public License v3.0（GPL-3.0）** 发布，完整条款见根目录
+[LICENSE](LICENSE)。你可以自由使用、修改、分发与再分发本模组（包括商业用途与整合包收录）；
+若分发修改版本或衍生作品，必须以相同许可开源，并保留版权与许可声明。
+
+音效为 CC0 1.0 公共领域素材，来源记录在 [tools/sfx-credits/](tools/sfx-credits/)；
+其余代码、模型、贴图、城市蓝图与文档均为项目原创，同样按 GPL-3.0 发布。
+
+Copyright (c) 2026 lzy_6

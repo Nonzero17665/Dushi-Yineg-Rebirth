@@ -10,7 +10,7 @@
 	"contact": {
 		"homepage": "https://space.bilibili.com/286427557"
 	},
-	"license": "ARR",
+	"license": "GPL-3.0-only",
 	"icon": "assets/dushiyineng/icon.png",
 	"environment": "*",
 	"entrypoints": {
