@@ -175,7 +175,7 @@ public final class DevelopmentTree {
 			ResourceLocation skill = starters.get(i);
 			String id = "active:" + skill.getPath();
 			float y = (i - (starters.size() - 1) / 2.0F) * 0.8F;
-			nodes.add(new Node(id, "active", skill.toString(), "", "",
+			nodes.add(new Node(id, "active", skill.toString(), "", activeDesc(skill),
 					0, 0.0F, y, 0, true, List.of(), null, List.of(), PAGE_ABILITY));
 			if (root == null) {
 				root = id;
@@ -190,7 +190,7 @@ public final class DevelopmentTree {
 				List<String> requires = lastLink == null ? List.of() : List.of(lastLink);
 				float y = ui == 0 ? -0.35F : (ui == 1 ? 0.75F : 1.55F);
 				int cost = grade >= 5 ? 2 : 1;
-				nodes.add(new Node(id, "active", skill.toString(), "", "",
+				nodes.add(new Node(id, "active", skill.toString(), "", activeDesc(skill),
 						grade, grade, y, cost, false, requires, null, List.of(), PAGE_ABILITY));
 				lastLink = id;
 			}
@@ -265,6 +265,41 @@ public final class DevelopmentTree {
 			out.append(String.format(java.util.Locale.ROOT, "%+.0f%%", percent));
 		}
 		return out.toString();
+	}
+
+	/**
+	 * 主动节点档案里的一行速览：伤害、射程、消耗、冷却与动作时长。
+	 * 玩家点亮「光点」前能先确认这到底是不是自己想要的异能。
+	 */
+	private static String activeDesc(ResourceLocation skill) {
+		com.dushiyineng.combat.SkillType type = SkillTable.get().get(skill);
+		if (type == null) {
+			return "";
+		}
+		StringBuilder line = new StringBuilder();
+		if (type.damage() > 0.0) {
+			line.append("伤害 ").append(number(type.damage()));
+		} else {
+			line.append("功能 / 辅助");
+		}
+		if (type.range() > 0.0) {
+			line.append(" · 射程 ").append(number(type.range()));
+		}
+		if (type.cost() > 0.0) {
+			line.append(" · 消耗 ").append(number(type.cost()));
+		}
+		if (type.cooldown() > 0) {
+			line.append(" · 冷却 ").append(type.cooldown()).append("t");
+		}
+		line.append(" · 动作 ").append(number(type.total() / 20.0)).append("s");
+		return line.toString();
+	}
+
+	private static String number(double value) {
+		if (Math.abs(value - Math.rint(value)) < 0.001) {
+			return Long.toString(Math.round(value));
+		}
+		return String.format(java.util.Locale.ROOT, "%.1f", value);
 	}
 
 	public static String modifierName(String type) {

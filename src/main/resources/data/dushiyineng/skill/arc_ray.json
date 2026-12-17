@@ -6,11 +6,15 @@
 	"range": 14.0,
 	"angle": 20.0,
 	"damage": 16.0,
-	"hit_ticks": [0],
+	"hit_ticks": [
+		0
+	],
 	"cost": 42.0,
 	"cooldown": 22,
 	"knockback": 0.2,
 	"launch": 0.1,
 	"fx": "electric",
-	"animations": ["dushiyineng:electric_lance"]
+	"animations": [
+		"dushiyineng:arc_ray"
+	]
 }

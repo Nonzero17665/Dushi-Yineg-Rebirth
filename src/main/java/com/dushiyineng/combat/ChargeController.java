@@ -1,5 +1,6 @@
 package com.dushiyineng.combat;
 
+import com.dushiyineng.Dushiyineng;
 import com.dushiyineng.core.DshAttachments;
 import com.dushiyineng.core.DshSounds;
 import com.dushiyineng.core.LoadoutState;
@@ -28,7 +29,8 @@ import net.minecraft.world.entity.LivingEntity;
 public final class ChargeController {
 	public static final int MAX_TICKS = 40;
 
-	private record Charge(long startTick, ResourceLocation skill, int maxTicks) {
+	private record Charge(long startTick, ResourceLocation skill, int maxTicks,
+			ResourceLocation chargeAnimation) {
 	}
 
 	private static final Map<UUID, Charge> CHARGING = new ConcurrentHashMap<>();
@@ -76,8 +78,11 @@ public final class ChargeController {
 		GuardController.stop(player);
 		ProfileState profile = player.getAttachedOrCreate(DshAttachments.PROFILE);
 		int maxTicks = StageStats.chargeTicks(profile);
-		CHARGING.put(player.getUUID(), new Charge(now, skill, maxTicks));
-		DshNetworking.sendChargeState(level, player, true, maxTicks);
+		ResourceLocation stance = SkillAnimationCatalog.chargeStance(skill);
+		CHARGING.put(player.getUUID(), new Charge(now, skill, maxTicks, stance));
+		DshNetworking.sendChargeState(level, player, true, maxTicks, stance.toString());
+		Dushiyineng.LOGGER.info("[charge] {} 开始蓄力 {} · 姿态 {}", player.getGameProfile().getName(),
+				skill, stance.getPath());
 		level.playSound(null, player.getX(), player.getY(), player.getZ(),
 				DshSounds.CHARGE_1, SoundSource.PLAYERS, 0.65F, 1.0F);
 		return true;
@@ -89,8 +94,10 @@ public final class ChargeController {
 		if (charge == null) {
 			return;
 		}
-		DshNetworking.sendChargeState(level, player, false, charge.maxTicks());
+		DshNetworking.sendChargeState(level, player, false, charge.maxTicks(), "");
 		int ticks = (int) Math.min(charge.maxTicks(), Math.max(0L, level.getGameTime() - charge.startTick()));
+		Dushiyineng.LOGGER.info("[charge] {} 松开 {} · {} tick → {}", player.getGameProfile().getName(),
+				charge.skill(), ticks, ChargeTier.fromTicks(ticks));
 		if (ticks >= charge.maxTicks()) {
 			level.playSound(null, player.getX(), player.getY(), player.getZ(),
 					DshSounds.CHARGE_3, SoundSource.PLAYERS, 0.80F, 1.0F);
@@ -105,7 +112,9 @@ public final class ChargeController {
 	public static void cancel(ServerLevel level, LivingEntity entity) {
 		Charge charge = CHARGING.remove(entity.getUUID());
 		if (charge != null) {
-			DshNetworking.sendChargeState(level, entity, false, charge.maxTicks());
+			DshNetworking.sendChargeState(level, entity, false, charge.maxTicks(), "");
+			Dushiyineng.LOGGER.info("[charge] {} 取消 {}（{} tick）", entity.getName().getString(),
+					charge.skill(), Math.max(0L, level.getGameTime() - charge.startTick()));
 		}
 	}
 

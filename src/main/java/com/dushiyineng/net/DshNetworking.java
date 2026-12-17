@@ -190,9 +190,11 @@ public final class DshNetworking {
 				new AbilitySyncPayload(state.abilityId(), rarity, state.grade(), state.assessedGrade()));
 	}
 
-	/** 蓄力状态广播：开始、松手、取消/打断都走这一条。 */
-	public static void sendChargeState(ServerLevel level, LivingEntity entity, boolean charging, int maxTicks) {
-		ChargeStatePayload payload = new ChargeStatePayload(entity.getId(), charging, maxTicks);
+	/** 蓄力状态广播：开始、松手、取消/打断都走这一条。chargeAnimation 只在开始时非空。 */
+	public static void sendChargeState(ServerLevel level, LivingEntity entity, boolean charging, int maxTicks,
+			String chargeAnimation) {
+		ChargeStatePayload payload = new ChargeStatePayload(entity.getId(), charging, maxTicks,
+				chargeAnimation == null ? "" : chargeAnimation);
 		for (ServerPlayer player : level.players()) {
 			if (player.distanceToSqr(entity) <= 64.0 * 64.0) {
 				ServerPlayNetworking.send(player, payload);
@@ -553,8 +555,9 @@ public final class DshNetworking {
 		}
 	}
 
-	/** 某实体的蓄力状态；客户端据此画蓄力条与循环动作。 */
-	public record ChargeStatePayload(int entityId, boolean charging, int maxTicks) implements CustomPacketPayload {
+	/** 某实体的蓄力状态；客户端据此画蓄力条，并播放按本源区分的循环蓄力动作。 */
+	public record ChargeStatePayload(int entityId, boolean charging, int maxTicks, String chargeAnimation)
+			implements CustomPacketPayload {
 		public static final Type<ChargeStatePayload> TYPE =
 				new Type<>(ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "charge_state"));
 
@@ -563,8 +566,10 @@ public final class DshNetworking {
 					buf.writeVarInt(payload.entityId());
 					buf.writeBoolean(payload.charging());
 					buf.writeVarInt(payload.maxTicks());
+					buf.writeUtf(payload.chargeAnimation(), 96);
 				},
-				buf -> new ChargeStatePayload(buf.readVarInt(), buf.readBoolean(), buf.readVarInt()));
+				buf -> new ChargeStatePayload(buf.readVarInt(), buf.readBoolean(), buf.readVarInt(),
+						buf.readUtf(96)));
 
 		@Override
 		public Type<? extends CustomPacketPayload> type() {

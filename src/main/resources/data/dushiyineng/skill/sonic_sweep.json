@@ -6,11 +6,15 @@
 	"range": 5.0,
 	"angle": 180.0,
 	"damage": 17.0,
-	"hit_ticks": [0],
+	"hit_ticks": [
+		0
+	],
 	"cost": 44.0,
 	"cooldown": 26,
 	"knockback": 0.35,
 	"launch": 0.0,
 	"fx": "sonic",
-	"animations": ["dushiyineng:sonic_lance"]
+	"animations": [
+		"dushiyineng:sonic_sweep"
+	]
 }

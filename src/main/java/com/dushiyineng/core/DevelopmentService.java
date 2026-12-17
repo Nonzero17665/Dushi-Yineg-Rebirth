@@ -90,7 +90,43 @@ public final class DevelopmentService {
 			return;
 		}
 		ensureInitialized(player);
+		repairMissingSkills(player, ability, of(player));
 		sync(player);
+	}
+
+	/**
+	 * 已点亮节点 → 技能 的一致性修复。
+	 *
+	 * <p>正常路径下 {@link #learn} 会同时写 {@code DevelopmentState.learned} 与
+	 * {@code LoadoutState.known}；但旧存档 / 中途异常可能留下「节点已亮、技能没进 known」的残局，
+	 * 玩家看到的就是「光点加了却没拿到对应的异能」。这里按已学节点把缺失技能补回 known，
+	 * 不动 DP、不重复扣费，也不移除任何已有技能。
+	 *
+	 * @return 补回的技能数量
+	 */
+	public static int repairMissingSkills(ServerPlayer player, AbilityState ability, DevelopmentState state) {
+		if (!ability.isAwakened()) {
+			return 0;
+		}
+		LoadoutState loadout = LoadoutService.of(player);
+		DevelopmentTree.Tree tree = DevelopmentTree.forAbility(ability.abilityId());
+		int restored = 0;
+		for (DevelopmentTree.Node node : tree.nodes()) {
+			if (!node.isActive() || node.skill().isEmpty() || !state.knows(node.id())) {
+				continue;
+			}
+			ResourceLocation skill = ResourceLocation.tryParse(node.skill());
+			if (skill != null && SkillTable.get().get(skill) != null && loadout.learn(skill)) {
+				restored++;
+			}
+		}
+		if (restored > 0) {
+			Dushiyineng.LOGGER.info("[development] {} 修复 {} 个已点亮节点缺失的技能",
+					player.getGameProfile().getName(), restored);
+			// 修复后立刻把 known/slots 推给客户端，避免“服务端知道、技能页看不见”。
+			LoadoutService.sync(player);
+		}
+		return restored;
 	}
 
 	/** 觉醒成功：发放初始 DP，免费起始技能节点自动点亮。 */

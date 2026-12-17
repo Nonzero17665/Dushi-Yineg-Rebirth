@@ -171,5 +171,17 @@
   "block.dushiyineng.battery_bank": "储能电池组",
   "block.dushiyineng.grid_relay": "城市电网中继塔",
   "block.dushiyineng.ability_developer": "能力开发机",
-  "item.dushiyineng.commuter_terminal": "城市通勤终端"
+  "item.dushiyineng.commuter_terminal": "城市通勤终端",
+  "skill.dushiyineng.arc_ray": "电弧射线",
+  "skill.dushiyineng.brute_sweep": "蛮力横扫",
+  "skill.dushiyineng.gale_sweep": "烈风横扫",
+  "skill.dushiyineng.gravity_drop": "重力坠击",
+  "skill.dushiyineng.gravity_lance": "重力矛",
+  "skill.dushiyineng.shadow_lash": "影鞭",
+  "skill.dushiyineng.sonic_ray": "声波射线",
+  "skill.dushiyineng.sonic_sweep": "音爆横扫",
+  "skill.dushiyineng.space_lance": "空间矛",
+  "skill.dushiyineng.spatial_line": "空间线",
+  "skill.dushiyineng.umbra_bolt": "暗影弹",
+  "skill.dushiyineng.wind_pierce": "风贯穿"
 }

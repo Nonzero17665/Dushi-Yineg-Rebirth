@@ -198,7 +198,7 @@ public final class DushiyinengClient implements ClientModInitializer {
 					}
 					if (context.client().level != null
 							&& context.client().level.getEntity(payload.entityId()) instanceof AbstractClientPlayer player) {
-						ClientSkillAnim.setCharging(player, payload.charging());
+						ClientSkillAnim.setCharging(player, payload.charging(), payload.chargeAnimation());
 					}
 				}));
 

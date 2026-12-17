@@ -167,5 +167,17 @@
   "block.dushiyineng.battery_bank": "Battery Bank",
   "block.dushiyineng.grid_relay": "City Grid Relay",
   "block.dushiyineng.ability_developer": "Ability Developer",
-  "item.dushiyineng.commuter_terminal": "City Commuter Terminal"
+  "item.dushiyineng.commuter_terminal": "City Commuter Terminal",
+  "skill.dushiyineng.arc_ray": "Arc Ray",
+  "skill.dushiyineng.brute_sweep": "Brute Sweep",
+  "skill.dushiyineng.gale_sweep": "Gale Sweep",
+  "skill.dushiyineng.gravity_drop": "Gravity Drop",
+  "skill.dushiyineng.gravity_lance": "Gravity Lance",
+  "skill.dushiyineng.shadow_lash": "Shadow Lash",
+  "skill.dushiyineng.sonic_ray": "Sonic Ray",
+  "skill.dushiyineng.sonic_sweep": "Sonic Sweep",
+  "skill.dushiyineng.space_lance": "Space Lance",
+  "skill.dushiyineng.spatial_line": "Spatial Line",
+  "skill.dushiyineng.umbra_bolt": "Umbra Bolt",
+  "skill.dushiyineng.wind_pierce": "Wind Pierce"
 }

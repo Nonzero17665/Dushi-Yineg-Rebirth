@@ -32,8 +32,8 @@ public final class ClientSkillAnim {
 	/** 防御姿态是循环动作，松手/破防时 stop。 */
 	private static final ResourceLocation GUARD_STANCE =
 			ResourceLocation.fromNamespaceAndPath("dushiyineng", "guard_stance");
-	/** 蓄力姿态也是循环动作；出手/取消/受伤时 stop。 */
-	private static final ResourceLocation CHARGE_STANCE =
+	/** 体术/未知技能的兜底蓄力姿态（蓄拳）。非体术技能会由服务端下发各自本源的蓄力姿态。 */
+	private static final ResourceLocation CHARGE_STANCE_FALLBACK =
 			ResourceLocation.fromNamespaceAndPath("dushiyineng", "charge_stance");
 	private static final Set<UUID> GUARDING_CLIENTS = new HashSet<>();
 	private static final Set<UUID> CHARGING_CLIENTS = new HashSet<>();
@@ -90,16 +90,35 @@ public final class ClientSkillAnim {
 		}
 	}
 
-	/** 蓄力开始/松手/取消由服务端通知，驱动循环姿态。 */
-	public static void setCharging(AbstractClientPlayer player, boolean charging) {
+	/**
+	 * 蓄力开始/松手/取消由服务端通知，驱动循环姿态。
+	 *
+	 * @param chargeAnimation 服务端按技能本源选好的蓄力姿态（如 charge_electricity）；空则回退体术蓄拳
+	 */
+	public static void setCharging(AbstractClientPlayer player, boolean charging, String chargeAnimation) {
 		PlayerAnimationController controller = controllerOf(player);
 		if (controller == null) {
 			return;
 		}
 		if (charging) {
 			GUARDING_CLIENTS.remove(player.getUUID());
-			if (CHARGING_CLIENTS.add(player.getUUID()) && !controller.triggerAnimation(CHARGE_STANCE)) {
-				Dushiyineng.LOGGER.warn("[anim] 找不到蓄力动作 {}", CHARGE_STANCE);
+			if (!CHARGING_CLIENTS.add(player.getUUID())) {
+				return;
+			}
+			ResourceLocation stance = null;
+			if (chargeAnimation != null && !chargeAnimation.isBlank()) {
+				stance = ResourceLocation.tryParse(chargeAnimation);
+			}
+			if (stance == null) {
+				stance = CHARGE_STANCE_FALLBACK;
+			}
+			if (!controller.triggerAnimation(stance)) {
+				Dushiyineng.LOGGER.warn("[anim] 找不到蓄力动作 {}（{}），回退到体术蓄拳",
+						stance, chargeAnimation);
+				if (!stance.equals(CHARGE_STANCE_FALLBACK)
+						&& !controller.triggerAnimation(CHARGE_STANCE_FALLBACK)) {
+					Dushiyineng.LOGGER.warn("[anim] 连兜底蓄力动作 {} 都找不到", CHARGE_STANCE_FALLBACK);
+				}
 			}
 		} else if (CHARGING_CLIENTS.remove(player.getUUID())) {
 			controller.stop();

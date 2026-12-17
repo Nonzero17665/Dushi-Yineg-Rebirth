@@ -6,11 +6,15 @@
 	"range": 12.0,
 	"angle": 40.0,
 	"damage": 26.0,
-	"hit_ticks": [0],
+	"hit_ticks": [
+		0
+	],
 	"cost": 60.0,
 	"cooldown": 32,
 	"knockback": 0.3,
 	"launch": 0.0,
 	"fx": "spatial",
-	"animations": ["dushiyineng:space_cut"]
+	"animations": [
+		"dushiyineng:space_lance"
+	]
 }

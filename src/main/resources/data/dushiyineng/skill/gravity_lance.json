@@ -6,11 +6,15 @@
 	"range": 10.0,
 	"angle": 60.0,
 	"damage": 26.0,
-	"hit_ticks": [0],
+	"hit_ticks": [
+		0
+	],
 	"cost": 58.0,
 	"cooldown": 30,
 	"knockback": 0.5,
 	"launch": 0.3,
 	"fx": "gravity",
-	"animations": ["dushiyineng:gravity_hammer"]
+	"animations": [
+		"dushiyineng:gravity_lance"
+	]
 }

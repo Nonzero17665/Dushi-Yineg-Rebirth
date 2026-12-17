@@ -33,7 +33,16 @@ public final class ClientDevelopment {
 		public String displayName() {
 			if (active() && !skill.isBlank()) {
 				ResourceLocation id = ResourceLocation.tryParse(skill);
-				return id == null ? skill : ClientLoadout.name(id);
+				if (id == null) {
+					return skill;
+				}
+				String localized = ClientLoadout.name(id);
+				// 数据包新增技能但还没补 lang 时，不把 "skill.namespace.path" 这种原始键甩给玩家。
+				String key = "skill." + id.getNamespace() + "." + id.getPath();
+				if (localized == null || localized.isBlank() || localized.equals(key)) {
+					return id.getPath();
+				}
+				return localized;
 			}
 			return name;
 		}

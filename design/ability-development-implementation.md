@@ -106,3 +106,11 @@
 - 27 个被动 + 18 个 Capstone 选项（每系 2 选 1）目前是数值 / 通用乘区实现；更有机制感的被动（连锁、护盾反震等）需要按系单独写服务端逻辑。
 - 当前树内容在 `DevelopmentTree` 代码表中，未落到 data JSON；接口已经按节点 DTO 走，迁 JSON 不影响 UI / 网络。
 - 技能轮盘的指针修复已按几何统一实现，真机轮盘交互可再验收一次。
+
+## 6. 2026-12-17：新增技能补全与“点亮没拿到异能”修复
+
+- `DevelopmentService.repairMissingSkills`：上线时按已点亮主动节点把缺失技能补回 `known` 并同步装填；
+  正常路径仍由 `learn` 同时写节点与技能。已在实机确认 6 个电气主动节点全部进入技能页。
+- 主动节点档案会显示伤害 / 射程 / 消耗 / 冷却 / 动作时长速览（`DevelopmentTree.activeDesc`）。
+- W3.1 的 12 个远程技能补齐中英文名、图标与专属释放动作；非体术蓄力改为按本源的
+  8 种姿态。详见 [skill-animation-v2.md](skill-animation-v2.md)，自测命令 `/dsh selftest skill`。

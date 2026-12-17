@@ -19,6 +19,7 @@ import com.dushiyineng.combat.ChargeTier;
 import com.dushiyineng.combat.CombatState;
 import com.dushiyineng.combat.EnergyPool;
 import com.dushiyineng.combat.SkillCaster;
+import com.dushiyineng.combat.SkillAnimationCatalog;
 import com.dushiyineng.combat.SkillFxBroadcast;
 import com.dushiyineng.combat.SkillType;
 import com.dushiyineng.combat.WeaponStyle;
@@ -35,6 +36,7 @@ import com.dushiyineng.realm.RealmTemplate;
 import com.dushiyineng.buffer.BufferService;
 import com.dushiyineng.buffer.BufferTable;
 import com.dushiyineng.core.AwakeningService;
+import com.dushiyineng.core.DevelopmentTree;
 import com.dushiyineng.core.DshAttachments;
 import com.dushiyineng.core.DshSounds;
 import com.dushiyineng.core.LoadoutService;
@@ -56,6 +58,8 @@ import com.dushiyineng.npc.enemy.EnemyTable;
 import com.dushiyineng.npc.enemy.DshHostileNpcEntity;
 import com.dushiyineng.npc.merchant.MerchantService;
 import com.dushiyineng.npc.merchant.TradeTable;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
@@ -829,6 +833,222 @@ public final class SelfTestCommands {
 		return errors == 0 ? 1 : 0;
 	}
 
+	/**
+	 * 技能动作 / 技能补全不变量：
+	 * ① 每个可选本源的树覆盖 allSkillsThrough(S) 且所有主动节点可学；
+	 * ② 每个技能有 release 动作且文件存在，64 个技能动作彼此唯一；
+	 * ③ 蓄力姿态按本源区分——非体术技能绝不能回退到 charge_stance（蓄拳）；
+	 * ④ 每个技能都有 zh_cn / en_us 名称与图标（W3.1 的 12 个技能曾经缺）。
+	 */
+	private static int skillTest(CommandContext<CommandSourceStack> ctx) {
+		int errors = 0;
+		int abilities = 0;
+		int activeNodes = 0;
+		Set<ResourceLocation> ownerSeen = new java.util.HashSet<>();
+		for (ResourceLocation aid : AbilityTable.get().ids()) {
+			AbilityType type = AbilityTable.get().get(aid);
+			if (type == null || !type.selectable()) {
+				continue;
+			}
+			abilities++;
+			DevelopmentTree.Tree tree = DevelopmentTree.forAbility(aid);
+			if (tree == null) {
+				errors++;
+				Dushiyineng.LOGGER.error("[skilltest] 本源 {} 没有技能树", aid);
+				continue;
+			}
+			java.util.Set<String> ids = new java.util.HashSet<>();
+			java.util.Set<ResourceLocation> nodeSkills = new java.util.HashSet<>();
+			for (DevelopmentTree.Node node : tree.nodes()) {
+				if (ids.add(node.id()) == false) {
+					errors++;
+					Dushiyineng.LOGGER.error("[skilltest] {} 节点 id 重复：{}", aid, node.id());
+				}
+				if (!node.isActive()) {
+					continue;
+				}
+				activeNodes++;
+				ResourceLocation skill = ResourceLocation.tryParse(node.skill());
+				if (skill == null || SkillTable.get().get(skill) == null) {
+					errors++;
+					Dushiyineng.LOGGER.error("[skilltest] {} 主动节点 {} 引用了不存在的技能 {}", aid,
+							node.id(), node.skill());
+					continue;
+				}
+				nodeSkills.add(skill);
+				for (String require : node.requires()) {
+					if (!ids.contains(require)) {
+						errors++;
+						Dushiyineng.LOGGER.error("[skilltest] {} 节点 {} 的前置 {} 不存在", aid,
+								node.id(), require);
+					}
+				}
+			}
+			java.util.Set<ResourceLocation> expected = new java.util.LinkedHashSet<>(
+					type.allSkillsThrough(AbilityState.MAX_GRADE));
+			if (!nodeSkills.equals(expected)) {
+				errors++;
+				java.util.Set<ResourceLocation> missing = new java.util.LinkedHashSet<>(expected);
+				missing.removeAll(nodeSkills);
+				Dushiyineng.LOGGER.error("[skilltest] {} 树里缺技能 {}（期望 {}，实际 {}）", aid,
+						missing, expected.size(), nodeSkills.size());
+			}
+			// 可达性：tier<=S 且所有前置已学 → 每个主动节点都应能一路学到
+			java.util.Set<String> learned = new java.util.HashSet<>();
+			for (DevelopmentTree.Node node : tree.nodes()) {
+				if (node.isActive() && node.free()) {
+					learned.add(node.id());
+				}
+			}
+			boolean changed = true;
+			while (changed) {
+				changed = false;
+				for (DevelopmentTree.Node node : tree.nodes()) {
+					if (!node.isActive() || learned.contains(node.id())) {
+						continue;
+					}
+					if (learned.containsAll(node.requires())) {
+						learned.add(node.id());
+						changed = true;
+					}
+				}
+			}
+			for (DevelopmentTree.Node node : tree.nodes()) {
+				if (node.isActive() && !learned.contains(node.id())) {
+					errors++;
+					Dushiyineng.LOGGER.error("[skilltest] {} 主动节点 {} 不可达（前置 {}）", aid,
+							node.id(), node.requires());
+				}
+			}
+		}
+		// ②③④：全部技能的资源 & 动作唯一性
+		int skills = 0;
+		int chargeStances = 0;
+		java.util.Set<ResourceLocation> distinctChargeStances = new java.util.HashSet<>();
+		for (ResourceLocation id : SkillTable.get().ids()) {
+			SkillType type = SkillTable.get().get(id);
+			if (type == null) {
+				continue;
+			}
+			skills++;
+			if (type.animations().isEmpty()) {
+				errors++;
+				Dushiyineng.LOGGER.error("[skilltest] {} 没有释放动作", id);
+			}
+			for (ResourceLocation anim : type.animations()) {
+				String animText = assetText("/assets/dushiyineng/player_animations/" + anim.getPath() + ".json");
+				if (animText == null) {
+					errors++;
+					Dushiyineng.LOGGER.error("[skilltest] {} 的动作文件缺失：{}", id, anim);
+				} else {
+					// 释放动作必须完整覆盖 total（windup + impact + recovery），别在收招前就播完定格。
+					try {
+						JsonObject animObject = JsonParser.parseString(animText).getAsJsonObject()
+								.getAsJsonObject("animations").getAsJsonObject(anim.getPath());
+						float length = animObject.get("animation_length").getAsFloat();
+						float expected = type.total() / 20.0F;
+						if (Math.abs(length - expected) > 0.011F) {
+							errors++;
+							Dushiyineng.LOGGER.error("[skilltest] {} 的动作 {} 时长 {}s ≠ 技能总时长 {}s",
+									id, anim, length, expected);
+						}
+					} catch (Exception ex) {
+						errors++;
+						Dushiyineng.LOGGER.error("[skilltest] {} 的动作 {} JSON 无法解析：{}", id, anim,
+								ex.toString());
+					}
+				}
+				if (ownerSeen.add(anim) == false) {
+					errors++;
+					Dushiyineng.LOGGER.error("[skilltest] 动作 {} 被多个技能共用（应各自专属）", anim);
+				}
+			}
+			String path = id.getPath();
+			if (!assetExists("/assets/dushiyineng/textures/gui/skill/" + path + ".png")) {
+				errors++;
+				Dushiyineng.LOGGER.error("[skilltest] {} 缺少技能图标", id);
+			}
+			if (!assetContains("/assets/dushiyineng/lang/zh_cn.json", "\"skill.dushiyineng." + path + "\"")
+					|| !assetContains("/assets/dushiyineng/lang/en_us.json",
+							"\"skill.dushiyineng." + path + "\"")) {
+				errors++;
+				Dushiyineng.LOGGER.error("[skilltest] {} 缺少中/英技能名", id);
+			}
+			if (type.damage() > 0.0) {
+				ResourceLocation stance = SkillAnimationCatalog.chargeStance(id);
+				String stanceText = stance == null ? null
+						: assetText("/assets/dushiyineng/player_animations/" + stance.getPath() + ".json");
+				if (stance == null || stanceText == null) {
+					errors++;
+					Dushiyineng.LOGGER.error("[skilltest] {} 的蓄力姿态缺失/资源不存在", id);
+				} else {
+					chargeStances++;
+					distinctChargeStances.add(stance);
+					try {
+						JsonObject stanceObject = JsonParser.parseString(stanceText).getAsJsonObject()
+								.getAsJsonObject("animations").getAsJsonObject(stance.getPath());
+						if (!stanceObject.get("loop").getAsBoolean()) {
+							errors++;
+							Dushiyineng.LOGGER.error("[skilltest] 蓄力姿态 {} 不是循环动作", stance);
+						}
+					} catch (Exception ex) {
+						errors++;
+						Dushiyineng.LOGGER.error("[skilltest] 蓄力姿态 {} JSON 无法解析：{}", stance,
+								ex.toString());
+					}
+					boolean taijutsu = path.startsWith("brute_") || path.equals("basic_strike")
+							|| path.equals("heavy_strike") || path.equals("combo")
+							|| path.equals("basic_flip");
+					if (!taijutsu && SkillAnimationCatalog.isTaijutsuStance(stance)) {
+						errors++;
+						Dushiyineng.LOGGER.error("[skilltest] 非体术技能 {} 仍在用蓄拳姿态 charge_stance", id);
+					}
+				}
+			}
+		}
+		if (abilities < 8 || activeNodes < 50 || skills < 64 || chargeStances < 40) {
+			errors++;
+			Dushiyineng.LOGGER.error("[skilltest] 覆盖不足：本源 {} 主动节点 {} 技能 {} 可蓄力 {}",
+					abilities, activeNodes, skills, chargeStances);
+		}
+		if (distinctChargeStances.size() < 9) {
+			errors++;
+			Dushiyineng.LOGGER.error("[skilltest] 蓄力姿态只有 {} 种（应 >= 9：体术 + 8 系）",
+					distinctChargeStances.size());
+		}
+		Dushiyineng.LOGGER.info(
+				"[skilltest] 本源={} 主动节点={} 技能={} 蓄力覆盖={} 蓄力姿态={} 种 错误={}",
+				abilities, activeNodes, skills, chargeStances, distinctChargeStances.size(), errors);
+		final int errorCount = errors;
+		ctx.getSource().sendSuccess(() -> Component.literal(errorCount == 0
+				? "[skilltest] 技能树/动作/补全不变量通过" : "[skilltest] 失败，看日志"), false);
+		return errors == 0 ? 1 : 0;
+	}
+
+	private static boolean assetExists(String path) {
+		try (java.io.InputStream in = SelfTestCommands.class.getResourceAsStream(path)) {
+			return in != null;
+		} catch (Exception ignored) {
+			return false;
+		}
+	}
+
+	private static boolean assetContains(String path, String needle) {
+		String text = assetText(path);
+		return text != null && text.contains(needle);
+	}
+
+	private static String assetText(String path) {
+		try (java.io.InputStream in = SelfTestCommands.class.getResourceAsStream(path)) {
+			if (in == null) {
+				return null;
+			}
+			return new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+		} catch (Exception ignored) {
+			return null;
+		}
+	}
+
 	private static int aiTest(CommandContext<CommandSourceStack> ctx) {
 		try {
 			CommandSourceStack source = ctx.getSource();
@@ -1475,6 +1695,7 @@ public final class SelfTestCommands {
 				.then(Commands.literal("loadout").executes(SelfTestCommands::loadoutTest))
 				.then(Commands.literal("ability").executes(SelfTestCommands::abilityTest))
 				.then(Commands.literal("animation").executes(SelfTestCommands::animationTest))
+				.then(Commands.literal("skill").executes(SelfTestCommands::skillTest))
 				.then(Commands.literal("cooldown").executes(SelfTestCommands::cooldownTest))
 				.then(Commands.literal("cdind").executes(SelfTestCommands::cdIndependenceTest))
 				.then(Commands.literal("charge").executes(SelfTestCommands::chargeTest))
