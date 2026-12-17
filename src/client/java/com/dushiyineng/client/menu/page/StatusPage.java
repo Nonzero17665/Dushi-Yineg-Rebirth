@@ -9,6 +9,7 @@ import com.dushiyineng.client.state.ClientAbility;
 import com.dushiyineng.client.state.ClientFactions;
 import com.dushiyineng.client.state.ClientLoadout;
 import com.dushiyineng.client.state.ClientProfile;
+import com.dushiyineng.core.ProfileState;
 import com.dushiyineng.net.DshNetworking;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
@@ -30,7 +31,8 @@ public class StatusPage implements Page {
 
 	@Override
 	public String hint() {
-		return "状态主页：点击属性条消耗自由点（剩余 " + ClientProfile.freePoints() + "）。";
+		return "状态主页：四维以基础 20 起算、条上显示已投入点数；点击 + 消耗自由点（剩余 "
+				+ ClientProfile.freePoints() + "）。";
 	}
 
 	@Override
@@ -50,24 +52,30 @@ public class StatusPage implements Page {
 				this.statX = x;
 				this.statWidth = width;
 				int cursor = y;
-				if (ClientProfile.freePoints() > 0) {
-					Txt.draw(graphics, "自由点 " + ClientProfile.freePoints() + " · 点击属性条加点",
-							x, cursor, Palette.BLOOD);
-					cursor += 12;
+				// 四维的 20 点是“零加成基线”，不是已投入的点数；
+				// 这里明确写出基线，并把条与数字都改成“已投入 / 可投入”，避免 20/40 像半管已加点。
+				Txt.draw(graphics, "基础 " + ProfileState.BASE + " · 以下为已投点数", x, cursor, Palette.DIM);
+				cursor += 11;
+				int free = ClientProfile.freePoints();
+				if (free > 0) {
+					Txt.draw(graphics, "自由点 " + free + " · 点击 + 加点", x, cursor, Palette.CYAN);
+				} else {
+					Txt.draw(graphics, "自由点 0", x, cursor, Palette.DIM);
 				}
-					int cap = Math.max(1, ClientProfile.statCap());
-					statRowY[0] = cursor;
-					cursor = statBar(graphics, x, cursor, width, "体魄",
-							ClientProfile.physique(), cap, Palette.CYAN, mouseX, mouseY);
-					statRowY[1] = cursor;
-					cursor = statBar(graphics, x, cursor, width, "反应",
-							ClientProfile.reaction(), cap, Palette.PAPER, mouseX, mouseY);
-					statRowY[2] = cursor;
-					cursor = statBar(graphics, x, cursor, width, "负荷",
-							ClientProfile.load(), cap, Palette.BLOOD, mouseX, mouseY);
-					statRowY[3] = cursor;
-					cursor = statBar(graphics, x, cursor, width, "威力",
-							ClientProfile.potency(), cap, Palette.GOLD, mouseX, mouseY);
+				cursor += 11;
+				int cap = Math.max(ProfileState.BASE + 1, ClientProfile.statCap());
+				statRowY[0] = cursor;
+				cursor = statBar(graphics, x, cursor, width, "体魄",
+						ClientProfile.physique(), cap, Palette.CYAN, mouseX, mouseY);
+				statRowY[1] = cursor;
+				cursor = statBar(graphics, x, cursor, width, "反应",
+						ClientProfile.reaction(), cap, Palette.PAPER, mouseX, mouseY);
+				statRowY[2] = cursor;
+				cursor = statBar(graphics, x, cursor, width, "负荷",
+						ClientProfile.load(), cap, Palette.BLOOD, mouseX, mouseY);
+				statRowY[3] = cursor;
+				cursor = statBar(graphics, x, cursor, width, "威力",
+						ClientProfile.potency(), cap, Palette.GOLD, mouseX, mouseY);
 				var player = Minecraft.getInstance().player;
 				cursor = Content.row(graphics, x, cursor, width, "生命",
 						player == null ? "—" : String.format("%.0f / %.0f", player.getHealth(), player.getMaxHealth()),
@@ -116,10 +124,8 @@ public class StatusPage implements Page {
 						int by = cursor + 12;
 						boolean hover = mouseX >= x && mouseX <= x + width
 								&& mouseY >= by && mouseY <= by + 16;
-						Chrome.shape(graphics, x, by, width, 16,
-								hover ? Palette.BLOOD : Palette.SURFACE);
-						Txt.centered(graphics, "尚未觉醒 · 点击选择异能", x, width, by + 4,
-								hover ? 0xFFFFFFFF : Palette.PAPER);
+						Chrome.button(graphics, x, by, width, 16, "尚未觉醒 · 点击选择异能",
+								Palette.CYAN, hover, true, true);
 						this.awakenX = x;
 						this.awakenY = by;
 						this.awakenWidth = width;
@@ -135,10 +141,12 @@ public class StatusPage implements Page {
 	private int statBar(GuiGraphics graphics, int x, int y, int width, String label,
 			int value, int cap, int color, int mouseX, int mouseY) {
 		int barW = width - 14;
+		int invested = Math.max(0, value - ProfileState.BASE);
+		int investable = Math.max(1, cap - ProfileState.BASE);
 		Txt.draw(graphics, label, x, y, Palette.GRAY);
-		String valueText = value + " / " + cap;
+		String valueText = invested + " / " + investable;
 		Txt.draw(graphics, valueText, x + barW - Txt.width(valueText), y, Palette.PAPER);
-		Chrome.bar(graphics, x, y + 11, barW, 4, value / (float) cap, color);
+		Chrome.bar(graphics, x, y + 10, barW, 4, invested / (float) investable, color);
 
 		boolean canAdd = ClientProfile.freePoints() > 0 && value < cap;
 		if (canAdd) {
@@ -147,8 +155,8 @@ public class StatusPage implements Page {
 			Chrome.rounded(graphics, px, y + 1, 9, 9, 2, hover ? Palette.CYAN : Palette.BORDER_HI);
 			Txt.centered(graphics, "+", px, 9, y + 2, hover ? Palette.INK : Palette.PAPER);
 		}
-		Chrome.rule(graphics, x, y + 17, width, Palette.LINE);
-		return y + 19;
+		Chrome.rule(graphics, x, y + 16, width, Palette.LINE);
+		return y + 17;
 	}
 
 	/** 点属性条 = 花 1 自由点。服务端还会再校验上限与剩余点数。 */

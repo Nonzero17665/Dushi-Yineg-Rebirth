@@ -111,7 +111,8 @@ public final class SelfTestCommands {
 
 	private static final int CHAIN_PRESS_INTERVAL = 3;
 
-	private static final double SELFTEST_DISTANCE = 8.0;
+	/** 基础招式已收回到近战距离（轻击 3.0 + 命中盒 1.0），自检靶位随之取 3 格。 */
+	private static final double SELFTEST_DISTANCE = 3.0;
 
 	private static final List<Probe> PROBES = new ArrayList<>();
 
@@ -210,7 +211,7 @@ public final class SelfTestCommands {
 			source.sendFailure(Component.literal("实体生成失败"));
 			return 0;
 		}
-		// 靶子不跑 AI：技能命中判定用 4 格站位，铁傀儡/苦力怕的随机闲逛会把距离带歪。
+		// 靶子不跑 AI：技能命中判定用 3 格站位，铁傀儡/苦力怕的随机闲逛会把距离带歪。
 		target.setNoAi(true);
 
 		float before = target.getHealth();

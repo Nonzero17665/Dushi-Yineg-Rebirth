@@ -57,7 +57,9 @@ public class EnemySkillGoal extends Goal {
 			return false;
 		}
 		double distanceSqr = this.enemy.distanceToSqr(target);
-		double keepOut = definition.ai().preferredDistance() > 0.0D ? 0.0D : 3.0D;
+		// 基础招式收回近战后，旧的「3 格内不施法」会把近战敌人挡在自己射程之外：
+		// 只在贴脸（<1.5 格）时让出施法，其余交给 reachableSkills 的射程过滤。
+		double keepOut = definition.ai().preferredDistance() > 0.0D ? 0.0D : 1.5D;
 		if (distanceSqr <= keepOut * keepOut || distanceSqr > 24.0 * 24.0) {
 			return false;
 		}

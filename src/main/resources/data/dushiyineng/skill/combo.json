@@ -3,7 +3,7 @@
 	"impact_window": 10,
 	"recovery": 8,
 	"shape": "forward_box",
-	"range": 8.0,
+	"range": 3.3,
 	"angle": 120.0,
 	"damage": 6.0,
 	"hitstop": 2,
