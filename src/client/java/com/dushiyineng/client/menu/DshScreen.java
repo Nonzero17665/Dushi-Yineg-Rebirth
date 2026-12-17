@@ -35,9 +35,9 @@ public class DshScreen extends Screen {
 
 	private static final int TAB_W = 32;
 	private static final int TAB_GAP = 2;
-	private static final int TAB_H = 12;
-	private static final int TAB_Y = 6;
-	private static final int TABS_X = 198;
+	private static final int TAB_H = 13;
+	private static final int TAB_Y = 5;
+	private static final int TABS_X = 480 - 8 - (6 * 32 + 5 * 2);
 
 	private static final float SWITCH_MS = 180.0F;
 	private static final int SWITCH_DISTANCE = 120;
@@ -96,22 +96,18 @@ public class DshScreen extends Screen {
 	}
 
 	private void drawHeader(GuiGraphics graphics, int mouseX, int mouseY) {
-		Txt.bold(graphics, "档案", 8, 7, Palette.PAPER);
-		Txt.draw(graphics, "// ANOMALY ARCHIVE", 8 + Txt.width("档案") + 6, 9, Palette.CYAN);
-		Txt.draw(graphics, "CITY SECURITY NETWORK · LIVE", UI_W - 180, 9, Palette.DIM);
-
-		Chrome.rule(graphics, 4, 21, UI_W - 8, Palette.LINE);
-		Chrome.rule(graphics, 4, 21, 58, Palette.BLOOD);
+		// 品牌条：3px 青色竖条 + 标题 + 英文副标题
+		Chrome.rounded(graphics, 7, 5, 3, 14, 1, Palette.CYAN);
+		Txt.bold(graphics, "档案", 14, 5, Palette.PAPER);
+		Txt.draw(graphics, "ANOMALY ARCHIVE", 14 + Txt.width("档案") + 6, 8, Palette.DIM);
 
 		for (int i = 0; i < this.pages.size(); i++) {
 			int x = TABS_X + i * (TAB_W + TAB_GAP);
 			boolean active = i == this.index;
 			Chrome.tab(graphics, x, TAB_Y, TAB_W, TAB_H, this.pages.get(i).tabLabel(), active);
 		}
-
-		// 防御态来自服务端快照，不是本地推测
-		boolean guarding = ClientProfile.guarding();
-		Txt.draw(graphics, guarding ? "防御中" : "脱战", UI_W - 32, 8, guarding ? Palette.BLOOD : Palette.DIM);
+		// 顶部分隔线：只留一条低对比线，右侧 tabs 下方不重复画
+		Chrome.rule(graphics, 6, 22, UI_W - 12, Palette.LINE);
 	}
 
 	private void drawColumns(GuiGraphics graphics, int mouseX, int mouseY) {
@@ -131,11 +127,12 @@ public class DshScreen extends Screen {
 
 			int x = COLUMNS[i][0];
 			int w = COLUMNS[i][1];
-			Chrome.panel(graphics, x, PAGE_Y, w, PAGE_H, Palette.LINE, Palette.PANEL);
-			Chrome.corner(graphics, x, PAGE_Y, Palette.BLOOD);
-			Txt.draw(graphics, page.columnTitle(i), x + 9, PAGE_Y + 7, Palette.GRAY);
+			Chrome.panel(graphics, x, PAGE_Y, w, PAGE_H, Palette.BORDER, Palette.PANEL);
+			Chrome.dot(graphics, x + 8, PAGE_Y + 9, i == 1 ? Palette.BLOOD : Palette.CYAN);
+			Txt.draw(graphics, page.columnTitle(i), x + 15, PAGE_Y + 6, Palette.GRAY);
+			Chrome.rule(graphics, x + 9, PAGE_Y + 19, w - 18, Palette.LINE);
 
-			page.renderColumn(i, graphics, x + 6, PAGE_Y + 18, w - 12, PAGE_H - 24,
+			page.renderColumn(i, graphics, x + 6, PAGE_Y + 23, w - 12, PAGE_H - 29,
 					mouseX - offset, mouseY);
 
 			graphics.pose().popPose();
@@ -143,10 +140,12 @@ public class DshScreen extends Screen {
 	}
 
 	private void drawFooter(GuiGraphics graphics) {
-		Chrome.rule(graphics, 4, 250, UI_W - 8, Palette.LINE);
-		graphics.fill(5, 253, 8, 256, Palette.CYAN);
-		Txt.draw(graphics, this.pages.get(this.index).hint(), 12, 252, Palette.GRAY);
-		Txt.draw(graphics, "实时", UI_W - 24, 252, Palette.DIM);
+		Chrome.rule(graphics, 6, 250, UI_W - 12, Palette.LINE);
+		boolean guarding = ClientProfile.guarding();
+		Chrome.dot(graphics, 8, 255, guarding ? Palette.BLOOD : Palette.CYAN);
+		Txt.draw(graphics, this.pages.get(this.index).hint(), 16, 253, Palette.GRAY);
+		String status = guarding ? "防御中" : "实时在线";
+		Txt.right(graphics, status, UI_W - 10, 253, guarding ? Palette.BLOOD : Palette.DIM);
 	}
 
 	@Override

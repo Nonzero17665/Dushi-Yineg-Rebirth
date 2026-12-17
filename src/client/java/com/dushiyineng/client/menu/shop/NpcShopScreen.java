@@ -97,15 +97,15 @@ public class NpcShopScreen extends Screen {
 	}
 
 	private void drawScreen(GuiGraphics graphics, int mouseX, int mouseY) {
-		Chrome.panel(graphics, 0, 0, UI_W, UI_H, Palette.LINE, 0xEE071522);
-		Chrome.corner(graphics, 0, 0, Palette.BLOOD);
-		Txt.bold(graphics, "交易", 12, 10, Palette.PAPER);
-		Txt.draw(graphics, data.title(), 12 + Txt.width("交易") + 10, 13, Palette.GRAY);
+		Chrome.panel(graphics, 0, 0, UI_W, UI_H, Palette.BORDER, 0xEE0A1828);
+		Chrome.rounded(graphics, 12, 10, 3, 18, 1, Palette.CYAN);
+		Txt.bold(graphics, "交易", 20, 10, Palette.PAPER);
+		Txt.draw(graphics, data.title(), 20 + Txt.width("交易") + 10, 13, Palette.GRAY);
 		Txt.draw(graphics, data.factionDisplay(), UI_W - Txt.width(data.factionDisplay()) - 14, 10,
 				parseColor(data.factionColor(), Palette.GRAY));
 		Txt.draw(graphics, "态度 " + attitudeLabel(data.attitude()) + "  声望 " + data.reputation(),
 				UI_W - Txt.width("态度 中立  声望 -100") - 14, 22, Palette.DIM);
-		Chrome.rule(graphics, 8, 34, UI_W - 16, 0xFF242430);
+		Chrome.rule(graphics, 10, 36, UI_W - 20, Palette.LINE);
 
 		int listX = 12;
 		int listY = 44;
@@ -118,7 +118,7 @@ public class NpcShopScreen extends Screen {
 			Txt.draw(graphics, Txt.clip(notice, UI_W - 24), 12, UI_H - 20,
 					noticeSuccess ? Palette.CYAN : Palette.BLOOD);
 		}
-		Txt.draw(graphics, "ESC 关闭   ·   滚轮翻页", 12, UI_H - 32, 0xFF555561);
+		Txt.draw(graphics, "ESC 关闭   ·   滚轮翻页", 12, UI_H - 32, Palette.DIM);
 	}
 
 	private void drawList(GuiGraphics graphics, int x, int y, int width, int mouseX, int mouseY) {
@@ -135,14 +135,13 @@ public class NpcShopScreen extends Screen {
 				this.hoverItem = index;
 			}
 			if (index == selected) {
-				graphics.fill(x - 2, rowY - 1, x + width + 2, rowY + ROW_H - 2, 0x18F3EFE6);
-				Chrome.corner(graphics, x - 2, rowY - 1, Palette.BLOOD);
+				Chrome.rounded(graphics, x - 2, rowY - 1, width + 4, ROW_H, 5, Palette.alpha(Palette.CYAN, 0.5F));
 			}
-			graphics.fill(x, rowY, x + width, rowY + ROW_H - 2, hover ? 0xFF232331 : 0xFF14141E);
+			Chrome.rounded(graphics, x, rowY, width, ROW_H - 2, 4, hover ? Palette.SURFACE_HI : Palette.SURFACE);
 			drawItemStack(graphics, offer.result().isEmpty() ? "" : offer.result().get(0).item(),
 					x + 2, rowY + 4);
 			Txt.draw(graphics, Txt.clip(resultName(offer), width - 38), x + 24, rowY + 5,
-					hover ? Palette.PAPER : 0xFFC4BFB6);
+					hover ? Palette.PAPER : Palette.GRAY);
 			Txt.draw(graphics, "库存 " + offer.stock(), x + 24, rowY + 16,
 					offer.stock() <= 0 ? Palette.BLOOD : Palette.DIM);
 			if (!offer.locked().isBlank()) {
@@ -173,7 +172,7 @@ public class NpcShopScreen extends Screen {
 			cursor += 20;
 		}
 		cursor += 4;
-		Chrome.rule(graphics, x, cursor, width, 0xFF242430);
+		Chrome.rule(graphics, x, cursor, width, Palette.LINE);
 		cursor += 8;
 		Txt.draw(graphics, "支付" + (offer.discounted() ? "（声望折扣）" : ""), x, cursor,
 				offer.discounted() ? Palette.CYAN : Palette.DIM);
@@ -202,17 +201,16 @@ public class NpcShopScreen extends Screen {
 		boolean enabled = offer.locked().isBlank() && offer.stock() >= quantity;
 		boolean hover = mouseX >= x && mouseX <= x + buttonW && mouseY >= buttonY
 				&& mouseY <= buttonY + 22;
-		Chrome.shape(graphics, x, buttonY, buttonW, 22,
-				!enabled ? 0xFF1A1A24 : (hover ? Palette.PAPER : 0xFFC8C3B9));
-		Txt.centered(graphics, enabled ? "购买" : (offer.locked().isBlank() ? "库存不足" : "不可购买"),
-				x, buttonW, buttonY + 7, enabled ? Palette.INK : Palette.DIM);
+		Chrome.button(graphics, x, buttonY, buttonW, 22,
+				enabled ? "购买" : (offer.locked().isBlank() ? "库存不足" : "不可购买"),
+				Palette.CYAN, enabled && hover, enabled, enabled);
 	}
 
 	private void drawButton(GuiGraphics graphics, int x, int y, int width, String label,
 			int mouseX, int mouseY, int id) {
 		boolean hover = mouseX >= x && mouseX <= x + width && mouseY >= y && mouseY <= y + 20;
-		graphics.fill(x, y, x + width, y + 20, hover ? 0xFF232331 : 0xFF14141E);
-		Chrome.corner(graphics, x, y, hover ? Palette.CYAN : Palette.DIM);
+		Chrome.rounded(graphics, x, y, width, 20, 4, hover ? Palette.CYAN : Palette.BORDER);
+		Chrome.rounded(graphics, x + 1, y + 1, width - 2, 18, 3, hover ? Palette.SURFACE_HI : Palette.SURFACE);
 		Txt.centered(graphics, label, x, width, y + 6, hover ? Palette.PAPER : Palette.GRAY);
 	}
 

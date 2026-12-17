@@ -56,7 +56,7 @@ public class SkillWheelScreen extends Screen {
 	/** 打开时不显示原版的模糊背景，世界保持可见。 */
 	@Override
 	public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-		graphics.fill(0, 0, this.width, this.height, 0x99000000);
+		graphics.fill(0, 0, this.width, this.height, 0xB8050A12);
 	}
 
 	@Override
@@ -77,7 +77,7 @@ public class SkillWheelScreen extends Screen {
 		float outer = RING_OUTER * scale;
 		// 内圆：把中央留出来放提示与当前技能
 		drawSector(graphics, centerX, centerY, 0.01F, inner, 0.0F, (float) (Math.PI * 2.0D),
-				0xCC07070A);
+				0xD9081320);
 
 		float full = 360.0F / COUNT;
 		for (int i = 0; i < COUNT; i++) {
@@ -86,13 +86,13 @@ public class SkillWheelScreen extends Screen {
 			boolean active = i == ClientLoadout.active();
 			int fill;
 			if (i == this.hovered && filled) {
-				fill = 0x66FF2038;
+				fill = 0x7A2A8EAE;
 			} else if (i == this.hovered) {
-				fill = 0x33F3EFE6;
+				fill = 0x33EAF8FF;
 			} else if (active && filled) {
-				fill = 0x4DF3EFE6;
+				fill = 0x4D2B7E9E;
 			} else {
-				fill = filled ? 0xB30C0C12 : 0x6607070A;
+				fill = filled ? 0xB00B1B2A : 0x6608111C;
 			}
 			float center = (float) Math.toRadians(-90.0F + i * full);
 			float half = (float) Math.toRadians(full * 0.5D);
@@ -102,9 +102,9 @@ public class SkillWheelScreen extends Screen {
 		// 外圈与内圈的细边
 		float edge = Math.max(1.0F, 1.2F * scale);
 		drawSector(graphics, centerX, centerY, outer - edge, outer, 0.0F,
-				(float) (Math.PI * 2.0D), 0x8845E6FF);
+				(float) (Math.PI * 2.0D), 0x9952E6FF);
 		drawSector(graphics, centerX, centerY, inner, inner + edge, 0.0F,
-				(float) (Math.PI * 2.0D), 0x6645E6FF);
+				(float) (Math.PI * 2.0D), 0x5552E6FF);
 
 		// 外圈刻度：每 15° 一针，90° 的定位针更长、用品红。
 		for (int i = 0; i < 24; i++) {
@@ -112,16 +112,16 @@ public class SkillWheelScreen extends Screen {
 			float length = i % 6 == 0 ? 7.0F : 3.0F;
 			drawRadialLine(graphics, centerX, centerY, outer + 2.0F * scale,
 					outer + (2.0F + length) * scale, angle, Math.max(0.5F, 0.7F * scale),
-					i % 6 == 0 ? 0xCCFF3D6E : 0x6645E6FF);
+					i % 6 == 0 ? 0xCCFF4D7A : 0x5552E6FF);
 		}
 		drawSector(graphics, centerX, centerY, inner - 3.0F * scale, inner - 1.5F * scale,
-				0.0F, (float) (Math.PI * 2.0D), 0x3355D7FF);
+				0.0F, (float) (Math.PI * 2.0D), 0x3352E6FF);
 
 		// 分隔线：放在每两个槽之间
 		float lineWidth = Math.max(0.7F, 0.9F * scale) * 0.5F;
 		for (int i = 0; i < COUNT; i++) {
 			float boundary = (float) Math.toRadians(-90.0F + (i + 0.5F) * full);
-			drawRadialLine(graphics, centerX, centerY, inner, outer, boundary, lineWidth, 0x66F3EFE6);
+			drawRadialLine(graphics, centerX, centerY, inner, outer, boundary, lineWidth, 0x3352E6FF);
 		}
 		// 手绘几何进了 buffer，先刷掉再让图标/文字按顺序叠上来
 		graphics.flush();
@@ -141,10 +141,12 @@ public class SkillWheelScreen extends Screen {
 			boolean active = i == ClientLoadout.active();
 
 			int border = selected ? Palette.PAPER
-					: (active ? Palette.BLOOD : (filled ? Palette.CYAN : Palette.DIM));
-			graphics.fill(bx, by, bx + boxSize, by + boxSize, border);
-			graphics.fill(bx + inset, by + inset, bx + boxSize - inset, by + boxSize - inset,
-					filled ? 0xFF15151C : 0xFF0C0C12);
+					: (active ? Palette.BLOOD : (filled ? Palette.alpha(Palette.CYAN, 0.65F) : Palette.BORDER));
+			com.dushiyineng.client.menu.Chrome.rounded(graphics, bx, by + 2, boxSize, boxSize, 6, 0x45000000);
+			com.dushiyineng.client.menu.Chrome.rounded(graphics, bx, by, boxSize, boxSize, 6, border);
+			com.dushiyineng.client.menu.Chrome.rounded(graphics, bx + inset, by + inset,
+					boxSize - inset * 2, boxSize - inset * 2, 4,
+					selected ? 0xFF12283C : (filled ? 0xFF0B1A29 : 0xFF07121D));
 
 			if (filled) {
 				SkillIcons.draw(graphics, id, bx + inset, by + inset, boxSize - inset * 2, 1.0F);
@@ -162,8 +164,8 @@ public class SkillWheelScreen extends Screen {
 			Txt.draw(graphics, String.format("%02d", i + 1), bx + 2, by + 1,
 					selected ? 0xCCFFFFFF : 0x66FFFFFF);
 			if (active) {
-				// 当前槽的角标：右上一个小方块
-				graphics.fill(bx + boxSize - 4, by + 1, bx + boxSize - 1, by + 4, Palette.BLOOD);
+				// 当前槽的角标：右上一个小圆点
+				com.dushiyineng.client.menu.Chrome.dot(graphics, bx + boxSize - 7, by + 2, Palette.BLOOD);
 			}
 		}
 	}
@@ -233,9 +235,9 @@ public class SkillWheelScreen extends Screen {
 						trim((brief.durationTicks() + brief.cooldownTicks()) / 20.0D), status);
 			}
 			if (remaining > 0) {
-				line3Color = 0xFFD08A4A;
+				line3Color = Palette.GOLD;
 			} else {
-				line3Color = active ? Palette.BLOOD : Palette.CYAN;
+				line3Color = Palette.CYAN;
 			}
 		}
 		Txt.centered(graphics, line2, centerX - 160, 320, titleY + 13, Palette.GRAY);
@@ -243,9 +245,9 @@ public class SkillWheelScreen extends Screen {
 
 		// 中央提示：操作方式放在内圆里
 		Txt.centered(graphics, this.quickTap ? "点击选择" : "松开确认",
-				centerX - 70, 140, centerY - 9, 0xFF8C9099);
+				centerX - 70, 140, centerY - 9, Palette.PAPER);
 		if (innerRadius >= 28) {
-			Txt.centered(graphics, "中心 · 保持当前", centerX - 70, 140, centerY + 4, Palette.DIM);
+			Txt.centered(graphics, "中心 · 保持当前", centerX - 70, 140, centerY + 5, Palette.DIM);
 		}
 	}
 

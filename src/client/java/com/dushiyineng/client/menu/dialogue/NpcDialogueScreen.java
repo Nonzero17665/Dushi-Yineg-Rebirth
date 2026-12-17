@@ -131,13 +131,12 @@ public class NpcDialogueScreen extends Screen {
 	}
 
 	private void drawPanel(GuiGraphics graphics, int mouseX, int mouseY) {
-		Chrome.panel(graphics, 0, 0, UI_W, UI_H, Palette.LINE, 0xEE071522);
-		Chrome.corner(graphics, 0, 0, Palette.BLOOD);
-		graphics.fill(PORTRAIT_W, 10, PORTRAIT_W + 1, UI_H - 10, 0xFF242430);
+		Chrome.panel(graphics, 0, 0, UI_W, UI_H, Palette.BORDER, 0xEE0A1828);
+		graphics.fill(PORTRAIT_W, 14, PORTRAIT_W + 1, UI_H - 14, Palette.LINE);
 
 		// 左栏：立绘框 + 姓名 + 阵营/职能
-		graphics.fill(14, 18, PORTRAIT_W - 14, 82, 0xFF14141C);
-		Chrome.rule(graphics, 14, 18, PORTRAIT_W - 28, Palette.BLOOD);
+		Chrome.rounded(graphics, 14, 16, PORTRAIT_W - 14, 82, 4, Palette.BORDER);
+		Chrome.rounded(graphics, 15, 17, PORTRAIT_W - 16, 80, 3, 0xFF0B1A29);
 		drawPortrait(graphics, 14, 18, PORTRAIT_W - 28, 64);
 
 		String name = data.npcName() == null ? "" : data.npcName();
@@ -149,9 +148,9 @@ public class NpcDialogueScreen extends Screen {
 		Txt.draw(graphics, "态度 " + attitudeLabel(data.attitude()), 14, 130,
 				attitudeColor(data.attitude()));
 
-		Chrome.rule(graphics, 14, 142, PORTRAIT_W - 28, 0xFF2A2A38);
+		Chrome.rule(graphics, 14, 142, PORTRAIT_W - 28, Palette.LINE);
 		Txt.draw(graphics, "声望 " + data.reputation(), 14, 148, Palette.DIM);
-		Txt.draw(graphics, "DIALOGUE", 14, 160, 0xFF393945);
+		Txt.draw(graphics, "DIALOGUE", 14, 160, Palette.DIM);
 
 		// 右栏：正文
 		int contentX = PORTRAIT_W + 18;
@@ -159,15 +158,15 @@ public class NpcDialogueScreen extends Screen {
 		List<String> lines = wrap(data.text(), contentW, 4);
 		int textY = 20;
 		for (String line : lines) {
-			Txt.draw(graphics, line, contentX, textY, 0xFFD4CFC5);
+			Txt.draw(graphics, line, contentX, textY, 0xFFD4E4F0);
 			textY += 12;
 		}
-		Chrome.rule(graphics, contentX, 72, contentW, 0xFF262632);
+		Chrome.rule(graphics, contentX, 72, contentW, Palette.LINE);
 		Txt.draw(graphics, "你的回应", contentX, 80, Palette.DIM);
 
 		drawOptions(graphics, contentX, mouseX, mouseY);
 		drawNotice(graphics);
-		Txt.draw(graphics, "ESC 离开   ·   滚轮翻页", 14, UI_H - 12, 0xFF555561);
+		Txt.draw(graphics, "ESC 离开   ·   滚轮翻页", 14, UI_H - 12, Palette.DIM);
 	}
 
 	private void drawPortrait(GuiGraphics graphics, int x, int y, int width, int height) {
@@ -189,7 +188,7 @@ public class NpcDialogueScreen extends Screen {
 		// 帽子/头发层单独叠一次，和原版皮肤预览一致。
 		graphics.blit(skin, 0, 0, 40, 8, faceSize, faceSize, 64, 64);
 		graphics.pose().popPose();
-		Chrome.corner(graphics, px - 2, py - 2, Palette.PAPER);
+		Chrome.corner(graphics, px - 2, py - 2, Palette.alpha(Palette.CYAN, 0.8F));
 	}
 
 	private void drawOptions(GuiGraphics graphics, int x, int mouseX, int mouseY) {
@@ -209,12 +208,13 @@ public class NpcDialogueScreen extends Screen {
 				this.hoverIndex = index;
 			}
 			int accent = toneColor(option.tone());
-			int fill = hover ? 0xFF232331 : 0xFF14141E;
-			graphics.fill(x, y, x + contentW, y + OPTION_H - 2, fill);
-			graphics.fill(x, y, x + 2, y + OPTION_H - 2, accent);
+			int fill = hover ? Palette.SURFACE_HI : Palette.SURFACE;
+			Chrome.rounded(graphics, x, y, contentW, OPTION_H - 2, 4, hover ? Palette.alpha(accent, 0.85F) : Palette.BORDER);
+			Chrome.rounded(graphics, x + 1, y + 1, contentW - 2, OPTION_H - 4, 3, fill);
+			Chrome.rounded(graphics, x + 1, y + 4, 2, OPTION_H - 10, 1, accent);
 			Txt.draw(graphics, "[" + (index + 1) + "]", x + 7, y + 4, accent);
 			Txt.draw(graphics, Txt.clip(option.text(), contentW - 76), x + 28, y + 4,
-					hover ? Palette.PAPER : 0xFFC4BFB6);
+					hover ? Palette.PAPER : Palette.GRAY);
 			if (!option.hint().isBlank()) {
 				Txt.draw(graphics, option.hint(), x + contentW - Txt.width(option.hint()) - 7,
 						y + 4, accent);

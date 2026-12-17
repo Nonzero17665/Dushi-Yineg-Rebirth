@@ -48,7 +48,7 @@ public class ConfigPage implements Page {
 				cursor = Content.row(graphics, x, cursor, width, "操作", "3", Palette.PAPER);
 				cursor = Content.row(graphics, x, cursor, width, "界面", "2", Palette.PAPER);
 				Content.row(graphics, x, cursor, width, "提示", "1", Palette.PAPER);
-				Txt.draw(graphics, "这里只放开关，不放数值。", x, y + 74, 0xFF6C6C78);
+				Txt.draw(graphics, "这里只放开关，不放数值。", x, y + 74, Palette.DIM);
 			}
 			case 1 -> Content.portrait(graphics, x, y, width, height, "设置", "系 统", "本模组", "SYSTEM");
 			default -> {

@@ -73,7 +73,7 @@ public class PartyPage implements Page {
 		}
 		int cursor = y;
 		for (DshNetworking.PartyMemberView member : members) {
-			int mark = member.online() ? (member.leader() ? Palette.BLOOD : Palette.CYAN) : 0xFF4A4A55;
+			int mark = member.online() ? (member.leader() ? Palette.BLOOD : Palette.CYAN) : Palette.BORDER_HI;
 			graphics.fill(x, cursor + 3, x + 3, cursor + 12, mark);
 			Txt.draw(graphics, Txt.clip(member.name() + (member.leader() ? " · 队长" : ""), width - 12),
 					x + 8, cursor, member.online() ? Palette.PAPER : Palette.DIM);
@@ -81,7 +81,7 @@ public class PartyPage implements Page {
 					? member.dimension() + " · " + Math.round(member.health() * 100.0F) + "%"
 					: "离线（保留 5 分钟）";
 			Txt.draw(graphics, detail, x + 8, cursor + 10,
-					member.online() ? 0xFF7C7780 : 0xFF5A5A66);
+					member.online() ? Palette.DIM : Palette.DIM);
 			Chrome.rule(graphics, x, cursor + ROW_HEIGHT - 2, width, Palette.LINE);
 			cursor += ROW_HEIGHT;
 			if (cursor + ROW_HEIGHT > y + height) {
@@ -105,12 +105,12 @@ public class PartyPage implements Page {
 				boolean hover = mouseX >= x && mouseX <= x + width
 						&& mouseY >= cursor && mouseY < cursor + ROW_HEIGHT;
 				if (hover) {
-					graphics.fill(x - 2, cursor - 1, x + width + 2, cursor + ROW_HEIGHT - 2, 0x22F3EFE6);
+					graphics.fill(x - 2, cursor - 1, x + width + 2, cursor + ROW_HEIGHT - 2, 0x1A52E6FF);
 				}
 				Txt.draw(graphics, invite.fromName() + "（" + invite.size() + " 人）",
 						x + 6, cursor + 2, Palette.PAPER);
 				Txt.draw(graphics, invite.secondsLeft() + " 秒内 · 点击接受", x + 6, cursor + 12,
-						0xFF7C7780);
+						Palette.DIM);
 				this.hits.add(new Hit(x, cursor, width, ROW_HEIGHT, 1, ""));
 				Chrome.rule(graphics, x, cursor + ROW_HEIGHT - 2, width, Palette.LINE);
 				cursor += ROW_HEIGHT;
@@ -128,7 +128,7 @@ public class PartyPage implements Page {
 					true, ClientParty.isLeader() ? 4 : 3, "", mouseX, mouseY);
 		}
 		if (invites.isEmpty() && !ClientParty.inParty()) {
-			Txt.draw(graphics, "收到邀请后会出现在这里。", x, y + height - 14, 0xFF5A5A66);
+			Txt.draw(graphics, "收到邀请后会出现在这里。", x, y + height - 14, Palette.DIM);
 		}
 	}
 
@@ -136,9 +136,8 @@ public class PartyPage implements Page {
 			boolean enabled, int action, String target, int mouseX, int mouseY) {
 		boolean hover = enabled && mouseX >= x && mouseX <= x + width
 				&& mouseY >= y && mouseY <= y + ACTION_HEIGHT;
-		graphics.fill(x, y, x + width, y + ACTION_HEIGHT, hover ? 0xFF3A0F16 : 0xFF1C1C25);
-		graphics.fill(x, y, x + width, y + 1, enabled ? Palette.BLOOD : 0xFF3A3A46);
-		Txt.draw(graphics, label, x + 8, y + 6, enabled ? Palette.PAPER : 0xFF5A5A66);
+		Chrome.button(graphics, x, y, width, ACTION_HEIGHT, label,
+				action == 3 || action == 4 ? Palette.BLOOD : Palette.CYAN, hover, enabled, true);
 		if (enabled) {
 			this.hits.add(new Hit(x, y, width, ACTION_HEIGHT, action, target));
 		}

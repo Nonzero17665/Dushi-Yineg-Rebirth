@@ -87,10 +87,9 @@ public final class PowerMonitorScreen extends Screen {
 	}
 
 	private void drawHeader(GuiGraphics graphics) {
-		Chrome.panel(graphics, 8, 6, UI_W - 16, 32, Palette.LINE, 0xE6071420);
-		graphics.fill(8, 6, 10, 38, Palette.CYAN);
-		Txt.bold(graphics, "城市电网终端", 17, 11, Palette.PAPER);
-		Txt.draw(graphics, "CITY GRID TERMINAL // ACADEMY CITY INFRASTRUCTURE", 17, 25, Palette.CYAN);
+		Chrome.rounded(graphics, 9, 8, 3, 24, 1, Palette.CYAN);
+		Txt.bold(graphics, "城市电网终端", 18, 8, Palette.PAPER);
+		Txt.draw(graphics, "CITY GRID TERMINAL", 18, 21, Palette.DIM);
 		String role = switch (ClientPower.role()) {
 			case "GENERATOR" -> "发电设施";
 			case "BATTERY" -> "储能设施";
@@ -98,68 +97,89 @@ public final class PowerMonitorScreen extends Screen {
 			case "CONSUMER" -> "用电设施";
 			default -> "电网节点";
 		};
-		Txt.draw(graphics, role, UI_W - 18 - Txt.width(role), 11, Palette.GOLD);
+		int chipW = Txt.width(role) + 10;
+		Chrome.chip(graphics, UI_W - 14 - chipW, 8, role, Palette.GOLD,
+				Palette.alpha(ClientPower.active() ? Palette.GOLD : Palette.BLOOD, 0.20F));
 		String name = Txt.clip(ClientPower.name(), 170);
-		Txt.draw(graphics, name, UI_W - 18 - Txt.width(name), 23, Palette.PAPER);
+		Txt.right(graphics, name, UI_W - 16, 22, Palette.PAPER);
+		Chrome.rule(graphics, 8, 42, UI_W - 16, Palette.LINE);
 	}
 
 	private void drawEnergyCard(GuiGraphics graphics) {
 		int x = 10;
 		int y = 44;
 		int w = 204;
-		Chrome.panel(graphics, x, y, w, 146, Palette.LINE, 0xD9071522);
-		Txt.draw(graphics, "本地储能", x + 9, y + 9, Palette.GRAY);
+		Chrome.panel(graphics, x, y, w, 146, Palette.BORDER, Palette.SURFACE);
+		Chrome.dot(graphics, x + 9, y + 11, Palette.CYAN);
+		Txt.draw(graphics, "本地储能", x + 16, y + 8, Palette.CYAN);
 		String storage = shortEnergy(ClientPower.stored()) + " / " + shortEnergy(ClientPower.capacity()) + " IF";
-		Txt.draw(graphics, storage, x + w - 9 - Txt.width(storage), y + 9, Palette.PAPER);
+		Txt.right(graphics, storage, x + w - 9, y + 8, Palette.PAPER);
 		float ratio = ClientPower.capacity() <= 0L ? 0.0F : (float) (ClientPower.stored() / (double) ClientPower.capacity());
-		Chrome.bar(graphics, x + 9, y + 24, w - 18, 7, ratio, Palette.CYAN);
-		Txt.draw(graphics, "状态 " + (ClientPower.active() ? "在线" : "离线"), x + 9, y + 42,
+		Chrome.bar(graphics, x + 9, y + 24, w - 18, 6, ratio, Palette.CYAN);
+		Chrome.rule(graphics, x + 9, y + 37, w - 18, Palette.LINE);
+		metric(graphics, x + 9, y + 44, w - 18, "状态", ClientPower.active() ? "在线" : "离线",
 				ClientPower.active() ? Palette.GREEN : Palette.DIM);
-		Txt.draw(graphics, "发电 " + fmt(ClientPower.generation()) + " IF/t", x + 9, y + 58, Palette.CYAN);
-		Txt.draw(graphics, "负载 " + fmt(ClientPower.demand()) + " IF/t", x + 9, y + 72, Palette.GOLD);
-		Txt.draw(graphics, "实际供电 " + fmt(ClientPower.supply()) + " IF/t", x + 9, y + 86, Palette.PAPER);
-		Txt.draw(graphics, "电网成员 " + ClientPower.networkNodes() + " 节点", x + 9, y + 100, Palette.GRAY);
-		Txt.draw(graphics, "电网储能 " + shortEnergy(ClientPower.networkStored()) + " / "
-				+ shortEnergy(ClientPower.networkCapacity()), x + 9, y + 114, Palette.GRAY);
+		metric(graphics, x + 9, y + 58, w - 18, "发电", fmt(ClientPower.generation()) + " IF/t", Palette.CYAN);
+		metric(graphics, x + 9, y + 72, w - 18, "负载", fmt(ClientPower.demand()) + " IF/t", Palette.GOLD);
+		metric(graphics, x + 9, y + 86, w - 18, "实际供电", fmt(ClientPower.supply()) + " IF/t", Palette.PAPER);
+		metric(graphics, x + 9, y + 100, w - 18, "电网成员", ClientPower.networkNodes() + " 节点", Palette.GRAY);
+		metric(graphics, x + 9, y + 114, w - 18, "电网储能",
+				shortEnergy(ClientPower.networkStored()) + " / " + shortEnergy(ClientPower.networkCapacity()),
+				Palette.GRAY);
 	}
 
 	private void drawNetworkCard(GuiGraphics graphics) {
 		int x = 222;
 		int y = 44;
 		int w = 208;
-		Chrome.panel(graphics, x, y, w, 146, Palette.LINE, 0xD9071522);
-		Txt.draw(graphics, "电网遥测 // GRID TELEMETRY", x + 9, y + 9, Palette.CYAN);
+		Chrome.panel(graphics, x, y, w, 146, Palette.BORDER, Palette.SURFACE);
+		Chrome.dot(graphics, x + 9, y + 11, Palette.CYAN);
+		Txt.draw(graphics, "电网遥测", x + 16, y + 8, Palette.CYAN);
 		String state = ClientPower.active() ? "供电正常" : "待机 / 无出力";
-		Txt.draw(graphics, state, x + w - 9 - Txt.width(state), y + 22,
-				ClientPower.active() ? Palette.GREEN : Palette.DIM);
+		Chrome.chip(graphics, x + w - 9 - (Txt.width(state) + 10), y + 6, state,
+				ClientPower.active() ? Palette.GREEN : Palette.DIM,
+				Palette.alpha(ClientPower.active() ? Palette.GREEN : Palette.GRAY, 0.16F));
 		float ratio = ClientPower.networkCapacity() <= 0L ? 0.0F
 				: (float) (ClientPower.networkStored() / (double) ClientPower.networkCapacity());
-		Chrome.bar(graphics, x + 9, y + 38, w - 18, 7, ratio, Palette.BLOOD);
-		Txt.draw(graphics, "总发电", x + 9, y + 56, Palette.GRAY);
+		Chrome.bar(graphics, x + 9, y + 24, w - 18, 6, ratio, Palette.CYAN);
+		Chrome.rule(graphics, x + 9, y + 37, w - 18, Palette.LINE);
+		Txt.draw(graphics, "总发电", x + 9, y + 44, Palette.GRAY);
 		String gen = fmt(ClientPower.generation()) + " IF/t";
-		Txt.draw(graphics, gen, x + w - 9 - Txt.width(gen), y + 56, Palette.CYAN);
-		Txt.draw(graphics, "总负载", x + 9, y + 70, Palette.GRAY);
+		Txt.right(graphics, gen, x + w - 9, y + 44, Palette.CYAN);
+		Txt.draw(graphics, "总负载", x + 9, y + 58, Palette.GRAY);
 		String dem = fmt(ClientPower.demand()) + " IF/t";
-		Txt.draw(graphics, dem, x + w - 9 - Txt.width(dem), y + 70, Palette.GOLD);
-		Txt.draw(graphics, "实际供电", x + 9, y + 84, Palette.GRAY);
+		Txt.right(graphics, dem, x + w - 9, y + 58, Palette.GOLD);
+		Txt.draw(graphics, "实际供电", x + 9, y + 72, Palette.GRAY);
 		String sup = fmt(ClientPower.supply()) + " IF/t";
-		Txt.draw(graphics, sup, x + w - 9 - Txt.width(sup), y + 84, Palette.PAPER);
-		Txt.draw(graphics, "网络规模", x + 9, y + 98, Palette.GRAY);
+		Txt.right(graphics, sup, x + w - 9, y + 72, Palette.PAPER);
+		Txt.draw(graphics, "网络规模", x + 9, y + 86, Palette.GRAY);
 		String nodes = ClientPower.networkNodes() + " 节点";
-		Txt.draw(graphics, nodes, x + w - 9 - Txt.width(nodes), y + 98, Palette.PAPER);
-		Txt.draw(graphics, "链路：同类 12 格 · 中继 24 格", x + 9, y + 118, Palette.DIM);
+		Txt.right(graphics, nodes, x + w - 9, y + 86, Palette.PAPER);
+		Chrome.rule(graphics, x + 9, y + 102, w - 18, Palette.LINE);
+		Txt.draw(graphics, "链路规则", x + 9, y + 109, Palette.DIM);
+		Txt.right(graphics, "同类 12 格 · 中继 24 格", x + w - 9, y + 109, Palette.DIM);
+		metric(graphics, x + 9, y + 122, w - 18, "电网储能",
+				shortEnergy(ClientPower.networkStored()) + " / " + shortEnergy(ClientPower.networkCapacity()),
+				Palette.GRAY);
+	}
+
+	private static void metric(GuiGraphics graphics, int x, int y, int width, String key, String value, int color) {
+		Txt.draw(graphics, key, x, y, Palette.GRAY);
+		Txt.right(graphics, value, x + width, y, color);
 	}
 
 	private void drawFooter(GuiGraphics graphics, int mouseX, int mouseY) {
 		int x = 10;
 		int y = 194;
-		Chrome.panel(graphics, x, y, 420, 44, Palette.LINE, 0xD9071522);
+		Chrome.panel(graphics, x, y, 420, 44, Palette.BORDER, Palette.SURFACE);
 		if (!"ability_developer".equals(ClientPower.kind())) {
-			Txt.draw(graphics, "该设施没有研究负载；右键任意电力设施可查看所在电网。", x + 9, y + 8, Palette.GRAY);
-			Txt.draw(graphics, "ESC 关闭 · 终端每 15 tick 自动刷新", x + 9, y + 22, Palette.DIM);
+			Chrome.dot(graphics, x + 9, y + 11, Palette.DIM);
+			Txt.draw(graphics, "该设施没有研究负载；右键任意电力设施可查看所在电网。", x + 16, y + 8, Palette.GRAY);
+			Txt.draw(graphics, "ESC 关闭 · 终端每 15 tick 自动刷新", x + 16, y + 22, Palette.DIM);
 			return;
 		}
-		Txt.draw(graphics, "研究进度", x + 9, y + 8, Palette.GRAY);
+		Chrome.dot(graphics, x + 9, y + 11, Palette.CYAN);
+		Txt.draw(graphics, "研究进度", x + 16, y + 8, Palette.CYAN);
 		float ratio = ClientPower.researchCap() <= 0L ? 0.0F
 				: (float) (ClientPower.research() / (double) ClientPower.researchCap());
 		Chrome.bar(graphics, x + 9, y + 21, 226, 7, ratio, Palette.CYAN);
@@ -169,13 +189,9 @@ public final class PowerMonitorScreen extends Screen {
 		Txt.draw(graphics, Txt.clip(lab, 100), x + 128, y + 31, Palette.GRAY);
 		int can = ClientPower.extractable();
 		boolean hover = mouseX >= BTN_X && mouseX < BTN_X + BTN_W && mouseY >= BTN_Y && mouseY < BTN_Y + BTN_H;
-		int bg = can > 0 ? (hover ? Palette.BLOOD : 0xFF2A1020) : 0xFF101B28;
-		Chrome.shape(graphics, BTN_X, BTN_Y, BTN_W, BTN_H, bg);
-		String label = can > 0 ? "提取 " + can + " DP（ESC 关闭）" : (ClientPower.labDp() >= ClientPower.labCap() ? "实验室 DP 已达上限" : "研究进度不足");
-		if (can > 0) {
-			label = "提取 " + can + " DP";
-		}
-		Txt.centered(graphics, label, BTN_X, BTN_W, BTN_Y + 6, can > 0 ? Palette.PAPER : Palette.DIM);
+		String label = can > 0 ? "提取 " + can + " DP"
+				: (ClientPower.labDp() >= ClientPower.labCap() ? "实验室 DP 已达上限" : "研究进度不足");
+		Chrome.button(graphics, BTN_X, BTN_Y, BTN_W, BTN_H, label, Palette.CYAN, hover, can > 0, can > 0);
 	}
 
 	@Override

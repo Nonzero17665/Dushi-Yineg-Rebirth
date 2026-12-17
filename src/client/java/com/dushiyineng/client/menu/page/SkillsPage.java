@@ -77,12 +77,12 @@ public class SkillsPage implements Page {
 							&& mouseY >= cursor && mouseY <= cursor + 12;
 					if (hover) {
 						this.hoverKnown = row;
-						graphics.fill(x - 2, cursor - 1, x + width + 2, cursor + 12, 0x22F3EFE6);
+						graphics.fill(x - 2, cursor - 1, x + width + 2, cursor + 12, 0x1A52E6FF);
 						graphics.fill(x - 2, cursor - 1, x - 1, cursor + 12, Palette.BLOOD);
 					}
 					SkillIcons.draw(graphics, id, x, cursor - 1, 12, 1.0F);
 					Txt.draw(graphics, Txt.clip(ClientLoadout.name(id), width - 20), x + 16, cursor,
-							equipped ? Palette.PAPER : 0xFFA8A39A);
+							equipped ? Palette.PAPER : Palette.GRAY);
 					if (equipped) {
 						Txt.draw(graphics, "·", x + width - 6, cursor, Palette.BLOOD);
 					}
@@ -90,15 +90,15 @@ public class SkillsPage implements Page {
 					cursor += ROW_PITCH;
 					row++;
 				}
-				Txt.draw(graphics, "点左侧技能装入当前槽；已装在同一槽则卸下",
-						x, y + height - 10, Palette.DIM);
+				Txt.draw(graphics, "点技能装入当前槽 · 再点卸下", x, y + height - 10, Palette.DIM);
 			}
 			case 1 -> {
 				Content.portrait(graphics, x, y, width, height, "装填", "技 能", "同一技能只占一格", "SKILL");
 				int plateW = (int) (width * 0.52F);
-				graphics.fill(x, y + height - 28, x + plateW, y + height - 6, 0xE007070A);
+				Chrome.rounded(graphics, x, y + height - 28, plateW, 21, 4, Palette.alpha(Palette.CYAN, 0.30F));
+				Chrome.rounded(graphics, x + 1, y + height - 27, plateW - 2, 19, 3, 0xE60A1828);
 				Txt.draw(graphics, String.format("%.0f / %.0f", ClientProfile.energy(), ClientProfile.max()),
-						x + 3, y + height - 20, Palette.GRAY);
+						x + 6, y + height - 21, Palette.PAPER);
 			}
 			default -> {
 				this.rightX = x;

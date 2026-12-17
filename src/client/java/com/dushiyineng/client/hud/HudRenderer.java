@@ -1,6 +1,7 @@
 package com.dushiyineng.client.hud;
 
 import com.dushiyineng.client.menu.Palette;
+import com.dushiyineng.client.menu.Chrome;
 import com.dushiyineng.client.menu.Txt;
 import com.dushiyineng.client.state.ClientChargeState;
 import com.dushiyineng.client.state.ClientCooldowns;
@@ -83,12 +84,12 @@ public final class HudRenderer {
 		int w = (int) box.width();
 		int h = Math.max(3, (int) box.height());
 
-		graphics.fill(x, y, x + w, y + h, 0xE6071522);
-		graphics.fill(x, y, x + w, y + 1, 0x8845E6FF);
+		Chrome.rounded(graphics, x, y, w, h, h / 2, 0xE6071522);
+		Chrome.rounded(graphics, x, y, w, 1, 0, 0x8852E6FF);
 		int filled = Math.round((w - 4) * ratio);
 		if (filled > 0) {
 			int color = ratio >= 1.0F ? Palette.CYAN : Palette.BLOOD;
-			graphics.fill(x + 2, y + 2, x + 2 + filled, y + h - 1, color);
+			Chrome.rounded(graphics, x + 2, y + 1, filled, h - 2, Math.max(1, (h - 2) / 2), color);
 		}
 	}
 
@@ -111,23 +112,18 @@ public final class HudRenderer {
 		int w = (int) box.width();
 		int h = (int) Math.max(6, (int) box.height());
 
-		// 外壳：1px 浅描边 + 两端装饰块，照铁魔法的条状件
-		graphics.fill(x, y, x + w, y + h, withAlpha(0xE6071522, alpha));
-		graphics.fill(x, y, x + w, y + 1, withAlpha(0xAA45E6FF, alpha));
-		graphics.fill(x, y + h - 1, x + w, y + h, withAlpha(0x5531A8CC, alpha));
-		graphics.fill(x, y, x + 2, y + h, withAlpha(0xAA45E6FF, alpha));
-		graphics.fill(x + w - 2, y, x + w, y + h, withAlpha(0xAA45E6FF, alpha));
+		// 玻璃胶囊条：外描边 + 圆角底色 + 圆角填充
+		Chrome.rounded(graphics, x - 1, y - 1, w + 2, h + 2, (h + 2) / 2, withAlpha(Palette.alpha(Palette.CYAN, 0.55F), alpha));
+		Chrome.rounded(graphics, x, y, w, h, h / 2, withAlpha(0xE6071522, alpha));
 
 		int filled = Math.round((w - 6) * ClientProfile.energyRatio());
 		if (filled > 0) {
 			int fx = x + 3;
 			int fy = y + 2;
-			int fh = h - 4;
-			// 上亮下暗，做出一点斜面感 —— 不能真做渐变，两行就行
-			graphics.fill(fx, fy, fx + filled, fy + fh / 2, withAlpha(0xFF6EEBFF, alpha));
-			graphics.fill(fx, fy + fh / 2, fx + filled, fy + fh, withAlpha(0xFF1B8FC4, alpha));
+			int fh = Math.max(2, h - 4);
+			Chrome.rounded(graphics, fx, fy, filled, fh, fh / 2, withAlpha(0xFF52E6FF, alpha));
+			Chrome.rounded(graphics, fx, fy, filled, Math.max(1, fh / 2), Math.max(1, fh / 4), withAlpha(0x66FFFFFF, alpha));
 		}
-		graphics.fill(x + 3, y + 2, x + 3 + 1, y + h - 2, withAlpha(0x33FFFFFF, alpha));
 
 		// 参考模组的 HUD 直接给数值。画在条内右侧，不再另开一行。
 		String value = String.format("%d / %d",
@@ -164,12 +160,13 @@ public final class HudRenderer {
 			int py = (int) y;
 			int size = (int) (cell * scale);
 
-			// 方框描边：空槽暗边，实槽骨白边，当前槽猩红边
+			// 圆角槽位：空槽暗边，实槽青色，当前槽品红
 			int border = selected ? Palette.BLOOD : (filled ? Palette.CYAN : Palette.LINE);
-			graphics.fill(px, py, px + size, py + size, withAlpha(border, alpha));
+			Chrome.rounded(graphics, px, py + 2, size, size, 5, withAlpha(0x55000000, alpha));
+			Chrome.rounded(graphics, px, py, size, size, 5, withAlpha(border, alpha));
 			int inset = Math.max(1, (int) (2 * scale));
-			graphics.fill(px + inset, py + inset, px + size - inset, py + size - inset,
-					withAlpha(filled ? 0xFF071522 : 0xFF040A12, alpha));
+			Chrome.rounded(graphics, px + inset, py + inset, size - inset * 2, size - inset * 2, 4,
+					withAlpha(filled ? 0xFF0B1A29 : 0xFF07121D, alpha));
 
 			int inner = size - inset * 2;
 			if (filled) {

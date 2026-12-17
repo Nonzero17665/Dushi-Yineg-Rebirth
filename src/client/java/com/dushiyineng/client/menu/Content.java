@@ -50,7 +50,7 @@ public final class Content {
 				Math.min(height - 18, 176), Palette.INK);
 
 		// 背景大字放在左下的暗部，不与人形抢位置
-		Txt.scaled(graphics, watermark, x + 3, y + height - 62, 2.0F, 0x1AF3EFE6);
+		Txt.scaled(graphics, watermark, x + 3, y + height - 62, 2.0F, 0x14B6E6FF);
 
 		int tagWidth = Txt.width(tag) + 8;
 		Chrome.shape(graphics, x + 7, y + 7, tagWidth, 11, Palette.PAPER);
@@ -105,7 +105,7 @@ public final class Content {
 					Math.min(height - 18, 176), Palette.INK);
 		}
 
-		Txt.scaled(graphics, watermark, x + 3, y + height - 62, 2.0F, 0x1AF3EFE6);
+		Txt.scaled(graphics, watermark, x + 3, y + height - 62, 2.0F, 0x14B6E6FF);
 
 		int tagWidth = Txt.width(tag) + 8;
 		Chrome.shape(graphics, x + 7, y + 7, tagWidth, 11, Palette.PAPER);
@@ -118,13 +118,14 @@ public final class Content {
 	/** 装填槽。空槽只画底；实槽反色并嵌技能图标。 */
 	public static void slot(GuiGraphics graphics, int x, int y, int width, int height,
 			int index, @Nullable ResourceLocation id, String name, String cost, boolean filled) {
-		Chrome.shape(graphics, x, y, width, height, filled ? Palette.CYAN : Palette.LINE);
-		Chrome.shape(graphics, x + 1, y + 1, width - 2, height - 2, filled ? 0xE00B2531 : 0xC8081725);
+		Chrome.rounded(graphics, x, y, width, height, 4, filled ? Palette.CYAN : Palette.BORDER);
+		Chrome.rounded(graphics, x + 1, y + 1, width - 2, height - 2, 3,
+				filled ? Palette.mix(0xFF0A1A28, Palette.CYAN, 0.14F) : Palette.SURFACE);
 		Txt.draw(graphics, String.format("%02d", index + 1), x + 6, y + (height - 8) / 2,
 				filled ? Palette.CYAN : Palette.DIM);
 		if (filled && id != null) {
-			// 图标底垫一块暗色，骨白图标才在反色槽里读得出来
-			graphics.fill(x + 17, y + (height - 16) / 2, x + 33, y + (height + 16) / 2, 0xFF15151C);
+			// 图标底垫一块暗色圆角，图标才在亮色槽里读得出来
+			Chrome.rounded(graphics, x + 16, y + (height - 16) / 2, 18, 16, 3, 0xFF07121D);
 			SkillIcons.draw(graphics, id, x + 18, y + (height - 14) / 2, 14, 1.0F);
 		}
 		Txt.draw(graphics, Txt.clip(name, width - 60), x + 38, y + (height - 8) / 2,
@@ -139,9 +140,8 @@ public final class Content {
 		Txt.draw(graphics, label, x, y, Palette.GRAY);
 		int sw = 16;
 		int sx = x + width - sw;
-		graphics.fill(sx, y - 1, sx + sw, y + 7, on ? 0xFF2A1015 : 0xFF1C1C25);
-		graphics.fill(sx, y - 1, sx + sw, y, on ? Palette.BLOOD : 0xFF2A2A35);
-		graphics.fill(sx + (on ? 9 : 1), y, sx + (on ? 15 : 7), y + 6, on ? Palette.BLOOD : 0xFF5A5A66);
+		Chrome.rounded(graphics, sx, y, sw, 8, 4, on ? Palette.alpha(Palette.CYAN, 0.75F) : 0xFF1C3348);
+		Chrome.rounded(graphics, sx + (on ? 9 : 1), y + 1, 6, 6, 3, on ? Palette.INK : Palette.GRAY);
 		Chrome.rule(graphics, x, y + 12, width, Palette.LINE);
 	}
 }

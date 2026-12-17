@@ -77,15 +77,15 @@ public class TrialsPage implements Page {
 			boolean hover = mouseX >= x && mouseX <= x + width
 					&& mouseY >= cursor && mouseY < cursor + ROW_HEIGHT;
 			if (hover) {
-				graphics.fill(x - 2, cursor - 1, x + width + 2, cursor + ROW_HEIGHT - 2, 0x22F3EFE6);
+				graphics.fill(x - 2, cursor - 1, x + width + 2, cursor + ROW_HEIGHT - 2, 0x1A52E6FF);
 				graphics.fill(x - 2, cursor - 1, x - 1, cursor + ROW_HEIGHT - 2, Palette.BLOOD);
 			}
 			if (selected) {
-				graphics.fill(x - 2, cursor - 1, x + width + 2, cursor + ROW_HEIGHT - 2, 0x18F3EFE6);
+				graphics.fill(x - 2, cursor - 1, x + width + 2, cursor + ROW_HEIGHT - 2, 0x1452E6FF);
 				Chrome.corner(graphics, x - 2, cursor - 1, Palette.BLOOD);
 			}
 			int dot = view.active() ? Palette.CYAN
-					: (view.unlocked() ? Palette.PAPER : 0xFF4A4A55);
+					: (view.unlocked() ? Palette.PAPER : Palette.BORDER_HI);
 			graphics.fill(x, cursor + 3, x + 3, cursor + 12, dot);
 			Txt.draw(graphics, Txt.clip(view.name(), width - 10), x + 8, cursor,
 					view.unlocked() ? Palette.PAPER : Palette.DIM);
@@ -93,7 +93,7 @@ public class TrialsPage implements Page {
 					? "进行中 · " + view.score() + view.unit()
 					: (view.unlocked() ? "最好 " + view.best() + view.unit() : "未解锁");
 			Txt.draw(graphics, second, x + 8, cursor + 10,
-					view.active() ? Palette.CYAN : 0xFF7C7780);
+					view.active() ? Palette.CYAN : Palette.DIM);
 			Chrome.rule(graphics, x, cursor + ROW_HEIGHT - 2, width, Palette.LINE);
 			cursor += ROW_HEIGHT;
 			if (cursor + ROW_HEIGHT > y + height) {
@@ -132,13 +132,9 @@ public class TrialsPage implements Page {
 		boolean enabled = view.active() || view.unlocked();
 		boolean hover = enabled && mouseX >= this.buttonX && mouseX <= this.buttonX + this.buttonWidth
 				&& mouseY >= this.buttonY && mouseY <= this.buttonY + ACTION_HEIGHT;
-		graphics.fill(this.buttonX, this.buttonY, this.buttonX + this.buttonWidth,
-				this.buttonY + ACTION_HEIGHT, hover ? 0xFF3A0F16 : 0xFF1C1C25);
-		graphics.fill(this.buttonX, this.buttonY, this.buttonX + this.buttonWidth, this.buttonY + 1,
-				enabled ? Palette.BLOOD : 0xFF3A3A46);
-		Txt.draw(graphics, enabled ? (view.active() ? "停止本轮" : "开始一轮")
-						: "需要觉醒并提高评定",
-				this.buttonX + 8, this.buttonY + 7, enabled ? Palette.PAPER : 0xFF5A5A66);
+		Chrome.button(graphics, this.buttonX, this.buttonY, this.buttonWidth, ACTION_HEIGHT,
+				enabled ? (view.active() ? "停止本轮" : "开始一轮") : "需要觉醒并提高评定",
+				view.active() ? Palette.BLOOD : Palette.CYAN, hover, enabled, enabled);
 	}
 
 	@Override

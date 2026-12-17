@@ -80,18 +80,18 @@ public class QuestsPage implements Page {
 			boolean hover = mouseX >= x && mouseX <= x + width && mouseY >= cursor && mouseY < cursor + ROW_HEIGHT;
 			if (hover) {
 				this.hoverRow = i;
-				graphics.fill(x - 2, cursor - 1, x + width + 2, cursor + ROW_HEIGHT - 2, 0x22F3EFE6);
+				graphics.fill(x - 2, cursor - 1, x + width + 2, cursor + ROW_HEIGHT - 2, 0x1A52E6FF);
 				graphics.fill(x - 2, cursor - 1, x - 1, cursor + ROW_HEIGHT - 2, Palette.BLOOD);
 			}
 			if (selected) {
-				graphics.fill(x - 2, cursor - 1, x + width + 2, cursor + ROW_HEIGHT - 2, 0x18F3EFE6);
+				graphics.fill(x - 2, cursor - 1, x + width + 2, cursor + ROW_HEIGHT - 2, 0x1452E6FF);
 				Chrome.corner(graphics, x - 2, cursor - 1, Palette.BLOOD);
 			}
 			int dot = statusColor(view.status());
 			graphics.fill(x, cursor + 3, x + 3, cursor + 12, dot);
 			Txt.draw(graphics, Txt.clip(view.title(), width - 10), x + 8, cursor, Palette.PAPER);
 			Txt.draw(graphics, kindLabel(view.kind()) + " · " + statusLabel(view.status()) + " · "
-					+ view.objectives().size() + " 目标", x + 8, cursor + 10, 0xFF7C7780);
+					+ view.objectives().size() + " 目标", x + 8, cursor + 10, Palette.DIM);
 			Chrome.rule(graphics, x, cursor + ROW_HEIGHT - 2, width, Palette.LINE);
 			cursor += ROW_HEIGHT;
 			if (cursor + ROW_HEIGHT > y + height) {
@@ -110,11 +110,11 @@ public class QuestsPage implements Page {
 		Txt.draw(graphics, kindLabel(view.kind()) + "  ·  " + categoryLabel(view.category()), x, y + 20,
 				Palette.BLOOD);
 		Txt.draw(graphics, "发布 " + issuerLabel(view.giver()) + "    交付 " + issuerLabel(view.turnIn()),
-				x, y + 32, 0xFF8C8780);
+				x, y + 32, Palette.DIM);
 
 		int cursor = y + 48;
 		for (String line : wrap(view.description(), width, 5)) {
-			Txt.draw(graphics, line, x, cursor, 0xFFC8C3B9);
+			Txt.draw(graphics, line, x, cursor, Palette.GRAY);
 			cursor += 11;
 		}
 
@@ -157,7 +157,7 @@ public class QuestsPage implements Page {
 		Txt.draw(graphics, "奖励", x, cursor, Palette.GRAY);
 		cursor += 12;
 		for (String reward : view.rewards()) {
-			Txt.draw(graphics, "· " + Txt.clip(reward, width - 4), x, cursor, 0xFFA8A39A);
+			Txt.draw(graphics, "· " + Txt.clip(reward, width - 4), x, cursor, Palette.GRAY);
 			cursor += 11;
 			if (cursor > y + height - 32) {
 				break;
@@ -171,14 +171,9 @@ public class QuestsPage implements Page {
 		boolean enabled = actionFor(view.status()) >= 0;
 		this.hoverButton = mouseX >= x && mouseX <= x + width
 				&& mouseY >= this.buttonY && mouseY <= this.buttonY + ACTION_HEIGHT;
-		int fill = !enabled ? 0xFF1A1A24 : (this.hoverButton ? Palette.PAPER : 0xFFC8C3B9);
-		int text = !enabled ? Palette.DIM : Palette.INK;
-		if (view.status().equals("active") && enabled) {
-			fill = this.hoverButton ? Palette.BLOOD : 0xFF5A2028;
-			text = Palette.PAPER;
-		}
-		Chrome.shape(graphics, x, this.buttonY, width, ACTION_HEIGHT, fill);
-		Txt.centered(graphics, label, x, width, this.buttonY + (ACTION_HEIGHT - 8) / 2, text);
+		Chrome.button(graphics, x, this.buttonY, width, ACTION_HEIGHT, label,
+				view.status().equals("active") ? Palette.BLOOD : Palette.CYAN,
+				this.hoverButton, enabled, enabled);
 	}
 
 	@Override
@@ -246,7 +241,7 @@ public class QuestsPage implements Page {
 			case "available" -> 0xFFB8C8B8;
 			case "active" -> Palette.CYAN;
 			case "claimable" -> Palette.BLOOD;
-			case "completed" -> 0xFF6C6C78;
+			case "completed" -> Palette.DIM;
 			case "cooldown" -> 0xFF8C6C6C;
 			default -> 0xFF4D4D59;
 		};

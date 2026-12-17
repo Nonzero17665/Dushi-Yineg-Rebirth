@@ -80,11 +80,14 @@ public class AwakeningScreen extends Screen {
 		updateHover(uiMouseX, uiMouseY);
 
 		Chrome.backdrop(graphics, UI_W, UI_H);
-		Chrome.rule(graphics, 8, 6, UI_W - 16, Palette.LINE);
-		Txt.bold(graphics, "觉醒", 12, 12, Palette.PAPER);
-		Txt.draw(graphics, "AWAKENING PROTOCOL // 选择你的异能，或交由命运决定", 12, 28, Palette.CYAN);
-		Txt.draw(graphics, "共 " + this.options.size() + " 项", LIST_X + LIST_W - 48, 28, Palette.DIM);
-		Chrome.rule(graphics, LIST_X, 40, LIST_W, Palette.LINE);
+		Chrome.rounded(graphics, 12, 10, 3, 22, 1, Palette.CYAN);
+		Txt.bold(graphics, "觉醒", 21, 10, Palette.PAPER);
+		Txt.draw(graphics, "AWAKENING PROTOCOL · 选择你的异能，或交由命运决定", 21, 24, Palette.DIM);
+		String count = "共 " + this.options.size() + " 项";
+		int countW = Txt.width(count) + 14;
+		Chrome.chip(graphics, UI_W - 12 - countW, 12, count, Palette.GRAY,
+				Palette.alpha(Palette.CYAN, 0.12F));
+		Chrome.rule(graphics, 12, 40, UI_W - 24, Palette.LINE);
 
 		this.listX = LIST_X;
 		this.listY = LIST_Y;
@@ -128,14 +131,14 @@ public class AwakeningScreen extends Screen {
 		int barX = SCROLLBAR_X;
 		int barY = LIST_Y;
 		int barH = MAX_ROWS * (ROW_H + ROW_GAP) - ROW_GAP;
-		graphics.fill(barX, barY, barX + SCROLLBAR_W, barY + barH, Palette.LINE);
+		Chrome.rounded(graphics, barX, barY, SCROLLBAR_W, barH, 2, Palette.LINE);
 		float visible = MAX_ROWS / (float) this.totalRows;
 		int thumbH = Math.max(10, Math.round(barH * visible));
 		int thumbY = barY;
 		if (this.maxScrollRow > 0) {
 			thumbY += Math.round((barH - thumbH) * (this.scrollRow / (float) this.maxScrollRow));
 		}
-		graphics.fill(barX, thumbY, barX + SCROLLBAR_W, thumbY + thumbH, Palette.GRAY);
+		Chrome.rounded(graphics, barX, thumbY, SCROLLBAR_W, thumbH, 2, Palette.CYAN);
 	}
 
 	private void drawOption(GuiGraphics graphics, int index, int x, int y, int width) {
@@ -143,14 +146,22 @@ public class AwakeningScreen extends Screen {
 		AbilityRarity rarity = AbilityRarity.byOrdinal(option.rarity());
 		boolean hover = index == this.hovered;
 
-		int back = hover ? Palette.BLOOD : 0xCC0A1825;
-		Chrome.shape(graphics, x, y, width, ROW_H, back);
-		graphics.fill(x, y, x + 34, y + ROW_H, rarityColor(rarity));
-		Txt.draw(graphics, rarity.getSerializedName().toUpperCase(), x + 8, y + 5,
-				rarity == AbilityRarity.S || rarity == AbilityRarity.A ? 0xFF1A0A0A : 0xFF16161C);
-		Txt.draw(graphics, Txt.clip(ClientAbility.name(option.id()), width - 120), x + 44, y + 5,
-				hover ? 0xFFFFFFFF : Palette.PAPER);
-		Txt.draw(graphics, "点击觉醒", x + width - 64, y + 5, hover ? 0xFFD8D2C6 : Palette.DIM);
+		int rarityColor = rarityColor(rarity);
+		int border = hover ? Palette.CYAN : Palette.BORDER;
+		int back = hover ? Palette.SURFACE_HI : Palette.SURFACE;
+		Chrome.rounded(graphics, x, y, width, ROW_H, 5, border);
+		Chrome.rounded(graphics, x + 1, y + 1, width - 2, ROW_H - 2, 4, back);
+		// 稀有度徽标（小胶囊）
+		int badgeW = 22;
+		Chrome.rounded(graphics, x + 5, y + 3, badgeW, ROW_H - 6, 4, rarityColor);
+		Txt.centered(graphics, rarity.getSerializedName().toUpperCase(), x + 5, badgeW, y + 6,
+				rarity == AbilityRarity.S || rarity == AbilityRarity.A || rarity == AbilityRarity.C
+						? Palette.INK : Palette.INK);
+		Txt.draw(graphics, Txt.clip(ClientAbility.name(option.id()), width - 100), x + 34, y + 5,
+				hover ? Palette.PAPER : Palette.PAPER);
+		// 右侧：箭头 + 提示
+		String hint = hover ? "觉醒 →" : "选择";
+		Txt.right(graphics, hint, x + width - 9, y + 5, hover ? Palette.CYAN : Palette.DIM);
 	}
 
 	private void drawFooter(GuiGraphics graphics) {
@@ -158,18 +169,11 @@ public class AwakeningScreen extends Screen {
 		int randomW = 180;
 		int laterW = 120;
 
-		Chrome.shape(graphics, LIST_X, y, randomW, 18,
-				this.hoverRandom ? Palette.BLOOD : 0xFF15151C);
-		Txt.centered(graphics, "随机觉醒", LIST_X, randomW, y + 5,
-				this.hoverRandom ? 0xFFFFFFFF : Palette.PAPER);
-
-		Chrome.shape(graphics, LIST_X + LIST_W - laterW, y, laterW, 18,
-				this.hoverLater ? 0xFF25252E : 0xFF15151C);
-		Txt.centered(graphics, "稍后再说", LIST_X + LIST_W - laterW, laterW, y + 5,
-				this.hoverLater ? Palette.PAPER : Palette.DIM);
-
-		Txt.draw(graphics, "未觉醒前不会获得专属技能；觉醒后不可更改（开发命令可重置）。",
-				LIST_X, y + 22, Palette.DIM);
+		Chrome.button(graphics, LIST_X, y, randomW, 18, "随机觉醒", Palette.CYAN, this.hoverRandom, true, true);
+		Chrome.button(graphics, LIST_X + LIST_W - laterW, y, laterW, 18, "稍后再说", Palette.CYAN,
+				this.hoverLater, true, false);
+		Txt.centered(graphics, "未觉醒前不会获得专属技能；觉醒后不可更改（开发命令可重置）。",
+				LIST_X, LIST_W, y + 24, Palette.DIM);
 	}
 
 	private void updateHover(int mouseX, int mouseY) {
@@ -246,11 +250,11 @@ public class AwakeningScreen extends Screen {
 
 	private static int rarityColor(AbilityRarity rarity) {
 		return switch (rarity) {
-			case E -> 0xFF7A7A82;
-			case D -> 0xFF6FAF6F;
+			case E -> 0xFF9AA8B6;
+			case D -> 0xFF5ECF9A;
 			case C -> Palette.CYAN;
-			case B -> 0xFF8E7BC8;
-			case A -> 0xFFD08A4A;
+			case B -> Palette.VIOLET;
+			case A -> Palette.GOLD;
 			case S -> Palette.BLOOD;
 		};
 	}

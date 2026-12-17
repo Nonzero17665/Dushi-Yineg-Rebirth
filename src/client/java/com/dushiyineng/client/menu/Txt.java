@@ -44,6 +44,23 @@ public final class Txt {
 		draw(graphics, text, x + (width - width(text)) / 2, y, color);
 	}
 
+	/** 右对齐：给定右边界，文字从右侧贴齐。 */
+	public static void right(GuiGraphics graphics, String text, int rightX, int y, int color) {
+		draw(graphics, text, rightX - width(text), y, color);
+	}
+
+	/** 带轻微字距的英文小标签（用插空格模拟 tracking）。 */
+	public static String tracked(String text) {
+		StringBuilder builder = new StringBuilder(text.length() * 2);
+		for (int i = 0; i < text.length(); i++) {
+			if (i > 0) {
+				builder.append(' ');
+			}
+			builder.append(text.charAt(i));
+		}
+		return builder.toString();
+	}
+
 	/** 省略号截断，避免长文本溢出面板。 */
 	public static String clip(String text, int maxWidth) {
 		if (width(text) <= maxWidth) {

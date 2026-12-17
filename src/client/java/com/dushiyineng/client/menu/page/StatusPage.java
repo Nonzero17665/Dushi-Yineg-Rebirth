@@ -64,10 +64,10 @@ public class StatusPage implements Page {
 							ClientProfile.reaction(), cap, Palette.PAPER, mouseX, mouseY);
 					statRowY[2] = cursor;
 					cursor = statBar(graphics, x, cursor, width, "负荷",
-							ClientProfile.load(), cap, 0xFFFF6B7D, mouseX, mouseY);
+							ClientProfile.load(), cap, Palette.BLOOD, mouseX, mouseY);
 					statRowY[3] = cursor;
 					cursor = statBar(graphics, x, cursor, width, "威力",
-							ClientProfile.potency(), cap, 0xFFD08A4A, mouseX, mouseY);
+							ClientProfile.potency(), cap, Palette.GOLD, mouseX, mouseY);
 				var player = Minecraft.getInstance().player;
 				cursor = Content.row(graphics, x, cursor, width, "生命",
 						player == null ? "—" : String.format("%.0f / %.0f", player.getHealth(), player.getMaxHealth()),
@@ -90,13 +90,15 @@ public class StatusPage implements Page {
 						"未登记", "无 名", "NO.0000 / 第三区", "0000");
 				int barY = y + height - 34;
 				int plateW = (int) (width * 0.52F);
-				// 能量块压在红带左缘，垫一层暗底才读得出来
-				graphics.fill(x, barY - 26, x + plateW, barY + 10, 0xE007070A);
+				// 能量胶囊：圆角玻璃底板 + 青色条
+				Chrome.rounded(graphics, x, barY - 28, plateW, 40, 5, Palette.alpha(Palette.CYAN, 0.30F));
+				Chrome.rounded(graphics, x + 1, barY - 27, plateW - 2, 38, 4, 0xE60A1828);
 				String value = String.format("%d", (int) ClientProfile.energy());
-				Txt.scaled(graphics, value, x + 3, barY - 24, 2.0F, Palette.PAPER);
+				Txt.scaled(graphics, value, x + 6, barY - 24, 2.0F, Palette.PAPER);
 				Txt.draw(graphics, String.format("/ %.0f", ClientProfile.max()),
-						x + 5 + Txt.width(value) * 2, barY - 12, Palette.GRAY);
-				Chrome.bar(graphics, x + 3, barY, plateW - 6, 5, ClientProfile.energyRatio(), Palette.BLOOD);
+						x + 8 + Txt.width(value) * 2, barY - 12, Palette.GRAY);
+				Txt.right(graphics, "能量", x + plateW - 6, barY - 22, Palette.DIM);
+				Chrome.bar(graphics, x + 4, barY, plateW - 8, 5, ClientProfile.energyRatio(), Palette.CYAN);
 			}
 				default -> {
 					int cursor = y;
@@ -115,7 +117,7 @@ public class StatusPage implements Page {
 						boolean hover = mouseX >= x && mouseX <= x + width
 								&& mouseY >= by && mouseY <= by + 16;
 						Chrome.shape(graphics, x, by, width, 16,
-								hover ? Palette.BLOOD : 0xFF15151C);
+								hover ? Palette.BLOOD : Palette.SURFACE);
 						Txt.centered(graphics, "尚未觉醒 · 点击选择异能", x, width, by + 4,
 								hover ? 0xFFFFFFFF : Palette.PAPER);
 						this.awakenX = x;
@@ -133,7 +135,7 @@ public class StatusPage implements Page {
 	private int statBar(GuiGraphics graphics, int x, int y, int width, String label,
 			int value, int cap, int color, int mouseX, int mouseY) {
 		int barW = width - 14;
-		Txt.draw(graphics, label, x, y, 0xFFA8A39A);
+		Txt.draw(graphics, label, x, y, Palette.GRAY);
 		String valueText = value + " / " + cap;
 		Txt.draw(graphics, valueText, x + barW - Txt.width(valueText), y, Palette.PAPER);
 		Chrome.bar(graphics, x, y + 11, barW, 4, value / (float) cap, color);
@@ -142,9 +144,8 @@ public class StatusPage implements Page {
 		if (canAdd) {
 			int px = x + width - 10;
 			boolean hover = mouseX >= x && mouseX <= x + width && mouseY >= y && mouseY <= y + 18;
-			graphics.fill(px, y + 1, px + 8, y + 9,
-					hover ? Palette.BLOOD : 0xFF2A2A35);
-			Txt.draw(graphics, "+", px + 2, y + 1, hover ? Palette.PAPER : Palette.GRAY);
+			Chrome.rounded(graphics, px, y + 1, 9, 9, 2, hover ? Palette.CYAN : Palette.BORDER_HI);
+			Txt.centered(graphics, "+", px, 9, y + 2, hover ? Palette.INK : Palette.PAPER);
 		}
 		Chrome.rule(graphics, x, y + 17, width, Palette.LINE);
 		return y + 19;

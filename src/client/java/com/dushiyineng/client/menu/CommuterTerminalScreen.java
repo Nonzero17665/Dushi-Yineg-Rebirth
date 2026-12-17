@@ -77,39 +77,47 @@ public final class CommuterTerminalScreen extends Screen {
 	}
 
 	private void drawHeader(GuiGraphics graphics) {
-		Chrome.panel(graphics, 8, 6, UI_W - 16, 32, Palette.LINE, 0xD9071420);
-		graphics.fill(8, 6, 10, 38, Palette.CYAN);
-		Txt.bold(graphics, "城市通勤终端", 18, 11, Palette.PAPER);
-		Txt.draw(graphics, "CITY COMMUTER TERMINAL // ACADEMY CITY TRANSIT", 18, 24, Palette.CYAN);
-		String state = ClientTravel.inCity() ? "当前：学园都市" : "当前：主世界";
-		Txt.draw(graphics, state, UI_W - 18 - Txt.width(state), 12, ClientTravel.inCity() ? Palette.GOLD : Palette.GREEN);
+		Chrome.rounded(graphics, 9, 8, 3, 24, 1, Palette.CYAN);
+		Txt.bold(graphics, "城市通勤终端", 18, 8, Palette.PAPER);
+		Txt.draw(graphics, "CITY COMMUTER TERMINAL", 18, 21, Palette.DIM);
+		// 右上状态胶囊：当前维度
+		boolean inCity = ClientTravel.inCity();
+		String state = inCity ? "学园都市" : "主世界";
+		int stateW = Txt.width(state) + 18;
+		int stateX = UI_W - 14 - stateW;
+		Chrome.rounded(graphics, stateX, 9, stateW, 14, 7, Palette.alpha(inCity ? Palette.GOLD : Palette.GREEN, 0.24F));
+		Chrome.dot(graphics, stateX + 7, 14, inCity ? Palette.GOLD : Palette.GREEN);
+		Txt.draw(graphics, state, stateX + 14, 12, inCity ? Palette.GOLD : Palette.GREEN);
+		// 冷却
 		long cd = ClientTravel.cooldown();
 		String cdText = cd > 0L ? String.format(Locale.ROOT, "冷却 %.1fs", cd / 20.0D) : "通勤就绪";
-		Txt.draw(graphics, cdText, UI_W - 18 - Txt.width(cdText), 24, cd > 0L ? Palette.BLOOD : Palette.DIM);
+		Txt.right(graphics, cdText, UI_W - 16, 30, cd > 0L ? Palette.BLOOD : Palette.DIM);
+		Chrome.rule(graphics, 8, 42, UI_W - 16, Palette.LINE);
 	}
 
 	private void drawStatus(GuiGraphics graphics) {
 		int x = 14;
-		int y = 46;
+		int y = 50;
 		int w = UI_W - 28;
-		Chrome.panel(graphics, x, y, w, 108, Palette.LINE, 0xD9071522);
-		Txt.draw(graphics, "返程记录 // RETURN ANCHOR", x + 10, y + 9, Palette.CYAN);
+		Chrome.panel(graphics, x, y, w, 104, Palette.BORDER, Palette.SURFACE);
+		Chrome.dot(graphics, x + 10, y + 11, Palette.CYAN);
+		Txt.draw(graphics, "返程记录 · RETURN ANCHOR", x + 17, y + 8, Palette.CYAN);
 		if (ClientTravel.hasReturn()) {
 			String dim = ClientTravel.returnDimension();
 			String shortDim = dim.contains(":") ? dim.substring(dim.indexOf(':') + 1) : dim;
-			Txt.draw(graphics, "维度  " + shortDim, x + 10, y + 26, Palette.GRAY);
+			Chrome.chip(graphics, x + 10, y + 23, shortDim, Palette.GRAY, 0x331C3A50);
 			String coords = String.format(Locale.ROOT, "X %.1f   Y %.1f   Z %.1f",
 					ClientTravel.returnX(), ClientTravel.returnY(), ClientTravel.returnZ());
-			Txt.bold(graphics, coords, x + 10, y + 42, Palette.PAPER);
-			Txt.draw(graphics, "进入城市前的位置会被记住；返回时优先落在原地表的安全点。", x + 10, y + 62, Palette.DIM);
+			Txt.bold(graphics, coords, x + 10, y + 40, Palette.PAPER);
+			Txt.draw(graphics, "进入城市前的位置会被记住；返回时优先落在原地表的安全点。", x + 10, y + 57, Palette.DIM);
 		} else {
 			Txt.draw(graphics, "尚未记录主世界返程点", x + 10, y + 26, Palette.GRAY);
 			Txt.draw(graphics, "首次进入城市时会自动记录当前主世界位置；", x + 10, y + 42, Palette.DIM);
 			Txt.draw(graphics, "之后也可以随时返回世界出生点。", x + 10, y + 54, Palette.DIM);
 		}
-		graphics.fill(x + 10, y + 80, x + w - 10, y + 81, Palette.LINE);
-		Txt.draw(graphics, "通勤方式：随身终端 · 无需实体传送门", x + 10, y + 88, Palette.GRAY);
-		Txt.draw(graphics, "自动记录返程点 · 死亡不掉落 · 60 tick 冷却", x + 10, y + 99, Palette.DIM);
+		Chrome.rule(graphics, x + 10, y + 74, w - 20, Palette.LINE);
+		Txt.draw(graphics, "通勤方式：随身终端 · 无需实体传送门", x + 10, y + 81, Palette.GRAY);
+		Txt.draw(graphics, "自动记录返程点 · 死亡不掉落 · 60 tick 冷却", x + 10, y + 92, Palette.DIM);
 	}
 
 	private void drawButtons(GuiGraphics graphics, int mouseX, int mouseY) {
@@ -121,31 +129,28 @@ public final class CommuterTerminalScreen extends Screen {
 			this.hoverSecondary = enabled && mouseX >= BTN_X && mouseX < BTN_X + BTN_W
 					&& mouseY >= SECONDARY_Y && mouseY < SECONDARY_Y + BTN_H;
 			String primary = ClientTravel.hasReturn() ? "返回主世界 · 上次位置" : "返回主世界 · 世界出生点";
-			drawButton(graphics, PRIMARY_Y, primary, enabled, this.hoverPrimary, Palette.BLOOD);
-			drawButton(graphics, SECONDARY_Y, "返回主世界出生点", enabled, this.hoverSecondary, Palette.CYAN);
+			Chrome.button(graphics, BTN_X, PRIMARY_Y, BTN_W, BTN_H, primary, Palette.BLOOD, this.hoverPrimary,
+					enabled, true);
+			Chrome.button(graphics, BTN_X, SECONDARY_Y, BTN_W, BTN_H, "返回主世界出生点", Palette.CYAN,
+					this.hoverSecondary, enabled, false);
 		} else {
 			boolean enabled = ClientTravel.canEnter() && cd <= 0L;
 			this.hoverPrimary = enabled && mouseX >= BTN_X && mouseX < BTN_X + BTN_W
 					&& mouseY >= PRIMARY_Y && mouseY < PRIMARY_Y + BTN_H;
 			this.hoverSecondary = false;
-			drawButton(graphics, PRIMARY_Y, "进入学园都市", enabled, this.hoverPrimary, Palette.CYAN);
-			drawButton(graphics, SECONDARY_Y, "取消", true, mouseX >= BTN_X && mouseX < BTN_X + BTN_W
-					&& mouseY >= SECONDARY_Y && mouseY < SECONDARY_Y + BTN_H, Palette.LINE);
+			Chrome.button(graphics, BTN_X, PRIMARY_Y, BTN_W, BTN_H, "进入学园都市", Palette.CYAN, this.hoverPrimary,
+					enabled, true);
+			boolean cancelHover = mouseX >= BTN_X && mouseX < BTN_X + BTN_W
+					&& mouseY >= SECONDARY_Y && mouseY < SECONDARY_Y + BTN_H;
+			Chrome.button(graphics, BTN_X, SECONDARY_Y, BTN_W, BTN_H, "取消", Palette.CYAN, cancelHover, true, false);
 		}
 	}
 
-	private void drawButton(GuiGraphics graphics, int y, String label, boolean enabled, boolean hover, int accent) {
-		int border = enabled ? (hover ? Palette.PAPER : accent) : Palette.LINE;
-		int fill = enabled ? (hover ? accent : 0xE00B2531) : 0xB8071018;
-		Chrome.shape(graphics, BTN_X, y, BTN_W, BTN_H, border);
-		Chrome.shape(graphics, BTN_X + 1, y + 1, BTN_W - 2, BTN_H - 2, fill);
-		Txt.centered(graphics, label, BTN_X, BTN_W, y + 8, enabled ? (hover ? Palette.INK : Palette.PAPER) : Palette.DIM);
-	}
-
 	private void drawFooter(GuiGraphics graphics) {
-		Txt.draw(graphics, "ESC 关闭", 16, UI_H - 16, Palette.DIM);
+		Chrome.keycap(graphics, 16, UI_H - 21, "ESC", false);
+		Txt.draw(graphics, "关闭", 44, UI_H - 18, Palette.DIM);
 		String hint = "通勤记录保存在服务端，重新登录后保留";
-		Txt.draw(graphics, hint, UI_W - 16 - Txt.width(hint), UI_H - 16, Palette.DIM);
+		Txt.right(graphics, hint, UI_W - 16, UI_H - 18, Palette.DIM);
 	}
 
 	@Override
