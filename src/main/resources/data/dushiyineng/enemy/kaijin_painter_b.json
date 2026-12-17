@@ -1,0 +1,78 @@
+{
+	"name": "回廊画师·B",
+	"rank": "B",
+	"factions": {
+		"primary": "kaijin",
+		"members": [
+			"kaijin"
+		],
+		"attitude_override": "hostile"
+	},
+	"stats": {
+		"health": 220,
+		"armor": 11,
+		"damage": 19,
+		"speed": 0.3,
+		"follow_range": 34
+	},
+	"energy": 380,
+	"energy_regen": 2.0,
+	"skills": [
+		"dushiyineng:gravity_hammer",
+		"dushiyineng:brute_slam",
+		"dushiyineng:brute_quake"
+	],
+	"skill_interval": 40,
+	"ai": {
+		"guard": true,
+		"guard_ticks": 24,
+		"guard_cooldown": 55,
+		"skill_weights": {
+			"dushiyineng:gravity_hammer": 3,
+			"dushiyineng:brute_slam": 2,
+			"dushiyineng:brute_quake": 2
+		},
+		"skill_conditions": {
+			"dushiyineng:brute_quake": {
+				"max_hp_ratio": 0.6,
+				"chance": 0.7
+			}
+		}
+	},
+	"model": {
+		"type": "gecko",
+		"texture": "dushiyineng:textures/npc/geo/kaijin_painter_b.png",
+		"scale": 1.08
+	},
+	"drops": [
+		{
+			"item": "minecraft:emerald",
+			"min": 12,
+			"max": 18,
+			"chance": 1.0
+		},
+		{
+			"item": "minecraft:diamond",
+			"min": 2,
+			"max": 3,
+			"chance": 0.6
+		},
+		{
+			"item": "dushiyineng:memory_alloy",
+			"min": 1,
+			"max": 2,
+			"chance": 0.5
+		},
+		{
+			"item": "dushiyineng:esper_crystal",
+			"min": 1,
+			"max": 3,
+			"chance": 0.6
+		}
+	],
+	"xp": 52,
+	"bounty_faction": "bureau",
+	"bounty_rep": 7,
+	"threat": "demon",
+	"lore": "「回廊」招来的落选画师，在自己的作品里给自己画了一张不会老的脸。他挥笔时会把画布上的重力带到现实，走廊里的灯会一盏盏熄灭。"
+}

@@ -2,8 +2,8 @@
 	"schemaVersion": 1,
 	"id": "dushiyineng",
 	"version": "${version}",
-	"name": "都市异能",
-	"description": "高自由度都市异能沙盒：无初始身份、无强制任务、无专属能力、无 UI 引导。",
+	"name": "都市异能：新生",
+	"description": "高自由度都市异能沙盒：13 种异能本源、92 个技能，E～S 级怪物与怪人威胁，以及一座可探索的湾岸都心。",
 	"authors": [
 		"lzy_6"
 	],

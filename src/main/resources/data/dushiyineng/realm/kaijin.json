@@ -1,0 +1,66 @@
+{
+	"name": "怪人回廊",
+	"description": "六波连战：从狼级怪人到「千面」与「渊鲸」，E→S 逐级升温；A 级起可进入。",
+	"min_assessed": 4,
+	"duration_seconds": 360,
+	"waves": [
+		[
+			"kaijin_moth_e",
+			"beast_ratking_e",
+			"kaijin_moth_e"
+		],
+		[
+			"kaijin_jelly_d",
+			"beast_slug_d",
+			"beast_ratking_e"
+		],
+		[
+			"kaijin_mantis_c",
+			"beast_barnacle_c",
+			"kaijin_moth_e"
+		],
+		[
+			"kaijin_painter_b",
+			"beast_emberbug_b",
+			"beast_slug_d"
+		],
+		[
+			"kaijin_tailor_a",
+			"beast_dragonfly_a",
+			"kaijin_mantis_c"
+		],
+		[
+			"kaijin_thousand_face_s",
+			"beast_abyss_whale_s"
+		]
+	],
+	"rewards": [
+		{
+			"item": "minecraft:emerald",
+			"amount": 24
+		},
+		{
+			"item": "minecraft:diamond",
+			"amount": 6
+		},
+		{
+			"item": "dushiyineng:esper_crystal",
+			"amount": 6
+		},
+		{
+			"item": "dushiyineng:memory_alloy",
+			"amount": 3
+		},
+		{
+			"item": "dushiyineng:phase_shard",
+			"amount": 2
+		},
+		{
+			"item": "dushiyineng:zero_core",
+			"amount": 1
+		}
+	],
+	"grade_progress": 200.0,
+	"attribute_points": 4,
+	"cooldown_seconds": 180
+}

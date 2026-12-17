@@ -1,0 +1,63 @@
+{
+	"name": "垃圾桶鼠王·E",
+	"rank": "E",
+	"factions": {
+		"primary": "mutant",
+		"members": [
+			"mutant"
+		],
+		"attitude_override": "hostile"
+	},
+	"stats": {
+		"health": 64,
+		"armor": 3,
+		"damage": 7,
+		"speed": 0.33,
+		"follow_range": 24
+	},
+	"energy": 120,
+	"energy_regen": 2.0,
+	"skills": [
+		"dushiyineng:basic_strike",
+		"dushiyineng:brute_jab"
+	],
+	"skill_interval": 68,
+	"ai": {
+		"preferred_distance": 2.5,
+		"skill_weights": {
+			"dushiyineng:basic_strike": 3,
+			"dushiyineng:brute_jab": 2
+		}
+	},
+	"model": {
+		"type": "gecko",
+		"model": "dushiyineng:geo/kaijin/beast_ratking_e.geo.json",
+		"texture": "dushiyineng:textures/npc/geo/beast_ratking_e.png",
+		"scale": 0.92
+	},
+	"drops": [
+		{
+			"item": "minecraft:emerald",
+			"min": 1,
+			"max": 3,
+			"chance": 0.75
+		},
+		{
+			"item": "minecraft:rotten_flesh",
+			"min": 1,
+			"max": 2,
+			"chance": 0.5
+		},
+		{
+			"item": "dushiyineng:carbon_fiber",
+			"min": 1,
+			"max": 2,
+			"chance": 0.35
+		}
+	],
+	"xp": 10,
+	"bounty_faction": "bureau",
+	"bounty_rep": 1,
+	"threat": "wolf",
+	"lore": "旧城后巷的废弃垃圾站里，几十只老鼠被裂隙渗出的异质黏合成一体；尾巴缠成一只会走的“王冠”。护食、怕光，只威胁得到拾荒者。"
+}

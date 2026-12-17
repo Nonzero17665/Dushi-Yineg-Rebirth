@@ -2,7 +2,7 @@
 	"start": "root",
 	"nodes": {
 		"root": {
-			"text": "裂隙监测到三个稳定口子。要进去练手还是捞点东西，我这边登记放行。",
+			"text": "裂隙监测到四个稳定口子。要进去练手还是捞点东西，我这边登记放行。最后那个「怪人回廊」是从旧城深处新裂开的——A 级以下别去。",
 			"options": [
 				{
 					"text": "进灵潮裂隙（D 级起，3 波，限时）。",
@@ -31,6 +31,16 @@
 					],
 					"actions": [
 						{ "type": "enter_realm", "target": "ruin" }
+					],
+					"end": true
+				},
+				{
+					"text": "进怪人回廊（A 级起，6 波，E→S 连战）。",
+					"conditions": [
+						{ "type": "assessed_min", "grade": 4 }
+					],
+					"actions": [
+						{ "type": "enter_realm", "target": "kaijin" }
 					],
 					"end": true
 				},

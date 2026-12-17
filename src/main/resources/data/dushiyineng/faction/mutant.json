@@ -1,0 +1,21 @@
+{
+	"display": "异变兽",
+	"color": "E08A48",
+	"default_attitude": "hostile",
+	"joinable": false,
+	"hostile_below": -10,
+	"friendly_at": 30,
+	"relations": {
+		"bureau": "hostile",
+		"school": "hostile",
+		"civilian": "hostile",
+		"black_market": "neutral",
+		"wild": "hostile",
+		"kaijin": "hostile"
+	},
+	"tags": [
+		"mutant",
+		"monster",
+		"anomaly"
+	]
+}

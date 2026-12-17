@@ -9,7 +9,12 @@
 		"school": "friendly",
 		"black_market": "hostile",
 		"civilian": "neutral",
-		"wild": "hostile"
+		"wild": "hostile",
+		"kaijin": "hostile",
+		"mutant": "hostile"
 	},
-	"tags": ["bureau", "lawful"]
+	"tags": [
+		"bureau",
+		"lawful"
+	]
 }

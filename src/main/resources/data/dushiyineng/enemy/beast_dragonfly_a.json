@@ -1,0 +1,86 @@
+{
+	"name": "天坠龙虱·A",
+	"rank": "A",
+	"factions": {
+		"primary": "mutant",
+		"members": [
+			"mutant"
+		],
+		"attitude_override": "hostile"
+	},
+	"stats": {
+		"health": 338,
+		"armor": 14,
+		"damage": 24,
+		"speed": 0.36,
+		"follow_range": 38
+	},
+	"energy": 700,
+	"energy_regen": 2.0,
+	"skills": [
+		"dushiyineng:gale_vacuum",
+		"dushiyineng:gale_wall",
+		"dushiyineng:gale_sweep",
+		"dushiyineng:gale_step"
+	],
+	"skill_interval": 34,
+	"ai": {
+		"evade": true,
+		"preferred_distance": 6.0,
+		"skill_weights": {
+			"dushiyineng:gale_vacuum": 4,
+			"dushiyineng:gale_wall": 2,
+			"dushiyineng:gale_sweep": 3,
+			"dushiyineng:gale_step": 1
+		},
+		"skill_conditions": {
+			"dushiyineng:gale_vacuum": {
+				"max_hp_ratio": 0.8,
+				"chance": 0.65
+			}
+		}
+	},
+	"model": {
+		"type": "gecko",
+		"model": "dushiyineng:geo/kaijin/beast_dragonfly_a.geo.json",
+		"texture": "dushiyineng:textures/npc/geo/beast_dragonfly_a.png",
+		"scale": 1.22
+	},
+	"drops": [
+		{
+			"item": "minecraft:emerald",
+			"min": 20,
+			"max": 30,
+			"chance": 1.0
+		},
+		{
+			"item": "minecraft:diamond",
+			"min": 3,
+			"max": 5,
+			"chance": 0.7
+		},
+		{
+			"item": "dushiyineng:phase_shard",
+			"min": 1,
+			"max": 2,
+			"chance": 0.55
+		},
+		{
+			"item": "dushiyineng:zero_core",
+			"min": 1,
+			"max": 1,
+			"chance": 0.1
+		},
+		{
+			"item": "dushiyineng:esper_crystal",
+			"min": 2,
+			"max": 4,
+			"chance": 0.7
+		}
+	],
+	"xp": 96,
+	"bounty_faction": "bureau",
+	"bounty_rep": 11,
+	"threat": "dragon",
+	"lore": "写字楼玻璃幕墙外悬着的一只翼展数米的“蜻蜓”。它从高空俯冲时会把周围的空气抽干，再一口气吐下——玻璃和雨伞一起碎成细线。"
+}

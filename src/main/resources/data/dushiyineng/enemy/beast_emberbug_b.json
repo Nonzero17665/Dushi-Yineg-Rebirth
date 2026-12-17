@@ -1,0 +1,83 @@
+{
+	"name": "熔核臭虫·B",
+	"rank": "B",
+	"factions": {
+		"primary": "mutant",
+		"members": [
+			"mutant"
+		],
+		"attitude_override": "hostile"
+	},
+	"stats": {
+		"health": 250,
+		"armor": 14,
+		"damage": 18,
+		"speed": 0.27,
+		"follow_range": 34
+	},
+	"energy": 460,
+	"energy_regen": 2.0,
+	"skills": [
+		"dushiyineng:brute_slam",
+		"dushiyineng:brute_sweep",
+		"dushiyineng:gravity_hammer",
+		"dushiyineng:gravity_crush"
+	],
+	"skill_interval": 44,
+	"ai": {
+		"guard": true,
+		"guard_ticks": 30,
+		"guard_cooldown": 50,
+		"skill_weights": {
+			"dushiyineng:brute_slam": 3,
+			"dushiyineng:brute_sweep": 3,
+			"dushiyineng:gravity_hammer": 2,
+			"dushiyineng:gravity_crush": 2
+		},
+		"skill_conditions": {
+			"dushiyineng:brute_sweep": {
+				"max_distance": 6.0
+			},
+			"dushiyineng:gravity_crush": {
+				"max_hp_ratio": 0.8
+			}
+		}
+	},
+	"model": {
+		"type": "gecko",
+		"model": "dushiyineng:geo/kaijin/beast_emberbug_b.geo.json",
+		"texture": "dushiyineng:textures/npc/geo/beast_emberbug_b.png",
+		"scale": 1.16
+	},
+	"drops": [
+		{
+			"item": "minecraft:emerald",
+			"min": 12,
+			"max": 18,
+			"chance": 1.0
+		},
+		{
+			"item": "minecraft:diamond",
+			"min": 2,
+			"max": 4,
+			"chance": 0.55
+		},
+		{
+			"item": "dushiyineng:memory_alloy",
+			"min": 1,
+			"max": 2,
+			"chance": 0.5
+		},
+		{
+			"item": "dushiyineng:phase_shard",
+			"min": 1,
+			"max": 1,
+			"chance": 0.35
+		}
+	],
+	"xp": 58,
+	"bounty_faction": "bureau",
+	"bounty_rep": 8,
+	"threat": "demon",
+	"lore": "栖身于城市供热管网的甲虫群，吃下裂隙残渣后在背壳里结成一颗暗红“熔核”。被打碎时熔核会漏出高温浆液。"
+}

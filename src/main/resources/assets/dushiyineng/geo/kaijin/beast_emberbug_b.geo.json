@@ -1,0 +1,335 @@
+{
+	"format_version": "1.12.0",
+	"minecraft:geometry": [
+		{
+			"description": {
+				"identifier": "geometry.dushiyineng.beast_emberbug_b",
+				"texture_width": 256,
+				"texture_height": 256,
+				"visible_bounds_width": 8,
+				"visible_bounds_height": 4,
+				"visible_bounds_offset": [
+					0,
+					1.375,
+					0
+				]
+			},
+			"bones": [
+				{
+					"name": "root",
+					"pivot": [
+						0,
+						0,
+						0
+					]
+				},
+				{
+					"name": "body",
+					"pivot": [
+						0,
+						11,
+						0
+					],
+					"parent": "root",
+					"cubes": [
+						{
+							"origin": [
+								-9,
+								6,
+								-10
+							],
+							"size": [
+								18,
+								11,
+								24
+							],
+							"uv": [
+								0,
+								0
+							]
+						},
+						{
+							"origin": [
+								-8,
+								15,
+								-6
+							],
+							"size": [
+								16,
+								4,
+								18
+							],
+							"uv": [
+								85,
+								0
+							]
+						},
+						{
+							"origin": [
+								-4,
+								17,
+								-3
+							],
+							"size": [
+								8,
+								5,
+								12
+							],
+							"uv": [
+								154,
+								0
+							]
+						},
+						{
+							"origin": [
+								-10,
+								8,
+								3
+							],
+							"size": [
+								20,
+								5,
+								12
+							],
+							"uv": [
+								0,
+								36
+							]
+						}
+					]
+				},
+				{
+					"name": "head",
+					"pivot": [
+						0,
+						10,
+						-10
+					],
+					"parent": "body",
+					"cubes": [
+						{
+							"origin": [
+								-6,
+								7,
+								-18
+							],
+							"size": [
+								12,
+								8,
+								9
+							],
+							"uv": [
+								65,
+								36
+							]
+						},
+						{
+							"origin": [
+								-2,
+								15,
+								-23
+							],
+							"size": [
+								4,
+								7,
+								5
+							],
+							"uv": [
+								168,
+								36
+							],
+							"rotation": [
+								-18,
+								0,
+								0
+							]
+						},
+						{
+							"origin": [
+								-6,
+								6,
+								-20
+							],
+							"size": [
+								3,
+								3,
+								3
+							],
+							"uv": [
+								213,
+								36
+							]
+						},
+						{
+							"origin": [
+								3,
+								6,
+								-20
+							],
+							"size": [
+								3,
+								3,
+								3
+							],
+							"uv": [
+								226,
+								36
+							]
+						}
+					]
+				},
+				{
+					"name": "right_arm",
+					"pivot": [
+						-8,
+						8,
+						-5
+					],
+					"parent": "body",
+					"cubes": [
+						{
+							"origin": [
+								-11,
+								0,
+								-8
+							],
+							"size": [
+								3,
+								9,
+								4
+							],
+							"uv": [
+								108,
+								36
+							]
+						}
+					]
+				},
+				{
+					"name": "left_arm",
+					"pivot": [
+						8,
+						8,
+						-5
+					],
+					"parent": "body",
+					"cubes": [
+						{
+							"origin": [
+								8,
+								0,
+								-8
+							],
+							"size": [
+								3,
+								9,
+								4
+							],
+							"uv": [
+								123,
+								36
+							]
+						}
+					]
+				},
+				{
+					"name": "right_leg",
+					"pivot": [
+						-8,
+						8,
+						8
+					],
+					"parent": "body",
+					"cubes": [
+						{
+							"origin": [
+								-10,
+								0,
+								6
+							],
+							"size": [
+								3,
+								9,
+								4
+							],
+							"uv": [
+								138,
+								36
+							]
+						}
+					]
+				},
+				{
+					"name": "left_leg",
+					"pivot": [
+						8,
+						8,
+						8
+					],
+					"parent": "body",
+					"cubes": [
+						{
+							"origin": [
+								7,
+								0,
+								6
+							],
+							"size": [
+								3,
+								9,
+								4
+							],
+							"uv": [
+								153,
+								36
+							]
+						}
+					]
+				},
+				{
+					"name": "legs",
+					"pivot": [
+						0,
+						7,
+						1
+					],
+					"parent": "body",
+					"cubes": [
+						{
+							"origin": [
+								-10,
+								0,
+								0
+							],
+							"size": [
+								3,
+								8,
+								3
+							],
+							"uv": [
+								187,
+								36
+							]
+						},
+						{
+							"origin": [
+								7,
+								0,
+								0
+							],
+							"size": [
+								3,
+								8,
+								3
+							],
+							"uv": [
+								200,
+								36
+							]
+						}
+					]
+				}
+			]
+		}
+	]
+}

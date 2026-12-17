@@ -1,0 +1,84 @@
+{
+	"name": "沉船藤壶·C",
+	"rank": "C",
+	"factions": {
+		"primary": "mutant",
+		"members": [
+			"mutant"
+		],
+		"attitude_override": "hostile"
+	},
+	"stats": {
+		"health": 160,
+		"armor": 8,
+		"damage": 12,
+		"speed": 0.26,
+		"follow_range": 30
+	},
+	"energy": 320,
+	"energy_regen": 2.0,
+	"skills": [
+		"dushiyineng:brute_slam",
+		"dushiyineng:gale_wall",
+		"dushiyineng:harden_shock",
+		"dushiyineng:gale_bind"
+	],
+	"skill_interval": 48,
+	"ai": {
+		"guard": true,
+		"guard_ticks": 26,
+		"guard_cooldown": 60,
+		"preferred_distance": 3.5,
+		"skill_weights": {
+			"dushiyineng:brute_slam": 3,
+			"dushiyineng:gale_wall": 3,
+			"dushiyineng:harden_shock": 2,
+			"dushiyineng:gale_bind": 2
+		},
+		"skill_conditions": {
+			"dushiyineng:brute_slam": {
+				"max_distance": 5.0
+			},
+			"dushiyineng:harden_shock": {
+				"max_hp_ratio": 0.8
+			}
+		}
+	},
+	"model": {
+		"type": "gecko",
+		"model": "dushiyineng:geo/kaijin/beast_barnacle_c.geo.json",
+		"texture": "dushiyineng:textures/npc/geo/beast_barnacle_c.png",
+		"scale": 1.08
+	},
+	"drops": [
+		{
+			"item": "minecraft:emerald",
+			"min": 6,
+			"max": 9,
+			"chance": 1.0
+		},
+		{
+			"item": "minecraft:diamond",
+			"min": 1,
+			"max": 1,
+			"chance": 0.3
+		},
+		{
+			"item": "dushiyineng:memory_alloy",
+			"min": 1,
+			"max": 1,
+			"chance": 0.25
+		},
+		{
+			"item": "dushiyineng:esper_crystal",
+			"min": 1,
+			"max": 2,
+			"chance": 0.45
+		}
+	],
+	"xp": 32,
+	"bounty_faction": "bureau",
+	"bounty_rep": 5,
+	"threat": "demon",
+	"lore": "从潮汐湾沉船的龙骨上剥落、爬上岸的藤壶群。它们分泌的钙质连成厚壳，壳缝里透出橘色荧光。"
+}

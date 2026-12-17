@@ -18,6 +18,7 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -248,8 +249,19 @@ public class DshHostileNpcEntity extends Monster
 		if (!(target instanceof LivingEntity living) || !FactionService.canHarm(this, living)) {
 			return false;
 		}
-		triggerAnim("action", "attack");
 		return super.doHurtTarget(target);
+	}
+
+	/**
+	 * 近战挥击在「抬手」而不是「结算伤害」时触发 —— 参考 JujutsuCraft 的人形战斗：
+	 * MeleeAttackGoal 先 swing() 再 doHurtTarget()；把 attack 动画挪到 swing() 后，
+	 * 出拳/挥砍的动画比伤害数字早半拍，命中才不显得是“站着挨打再突然掉血”。
+	 * SkillCaster 的技能起手仍由客户端包触发 cast（与 procedure 动画同一思路）。
+	 */
+	@Override
+	public void swing(InteractionHand hand) {
+		super.swing(hand);
+		triggerAnim("action", "attack");
 	}
 
 	@Override

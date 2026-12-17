@@ -52,6 +52,8 @@ import com.dushiyineng.npc.faction.FactionTable;
 import com.dushiyineng.npc.enemy.EnemyService;
 import com.dushiyineng.npc.enemy.EnemyTable;
 import com.dushiyineng.npc.enemy.DshHostileNpcEntity;
+import com.dushiyineng.npc.enemy.EnemyDefinition;
+import com.dushiyineng.npc.enemy.ThreatLevel;
 import com.dushiyineng.npc.merchant.MerchantService;
 import com.dushiyineng.npc.merchant.TradeTable;
 import com.mojang.brigadier.CommandDispatcher;
@@ -987,6 +989,9 @@ public final class DshCommands {
 		var enemy = Commands.literal("enemy");
 		enemy.then(spawn);
 		enemy.then(Commands.literal("list").executes(DshCommands::enemyList));
+		enemy.then(Commands.literal("info")
+				.then(Commands.argument("definition", StringArgumentType.string())
+						.executes(DshCommands::enemyInfo)));
 		enemy.then(remove);
 		enemy.then(Commands.literal("purge").executes(DshCommands::enemyPurge));
 		enemy.then(Commands.literal("selftest").executes(DshCommands::enemySelftest));
@@ -1035,6 +1040,35 @@ public final class DshCommands {
 		int count = EnemyService.removeNear(source.getLevel(), source.getPosition(), radius);
 		source.sendSuccess(() -> Component.literal("移除 " + count + " 个敌人（半径 " + radius + "）"), false);
 		return count;
+	}
+
+	/** 怪人 / 怪物图鉴：等阶、灾害等级、面板与一句设定。 */
+	private static int enemyInfo(CommandContext<CommandSourceStack> ctx) {
+		CommandSourceStack source = ctx.getSource();
+		ResourceLocation id = NpcService.resolve(StringArgumentType.getString(ctx, "definition"));
+		EnemyDefinition definition = id == null ? null : EnemyTable.get().get(id);
+		if (definition == null) {
+			source.sendFailure(Component.literal("敌人定义不存在："
+					+ StringArgumentType.getString(ctx, "definition")));
+			return 0;
+		}
+		String kind = switch (definition.factions().primary()) {
+			case "kaijin" -> "怪人";
+			case "mutant" -> "怪物";
+			default -> "失控觉醒者";
+		};
+		String threat = definition.threat() == ThreatLevel.NONE
+				? "灾害等级未登记" : "灾害等级 " + definition.threat().display() + "级";
+		source.sendSuccess(() -> Component.literal("【" + definition.name() + "】 "
+				+ definition.rank().getSerializedName() + " 级 · " + kind + " · " + threat), false);
+		source.sendSuccess(() -> Component.literal(String.format(java.util.Locale.ROOT,
+				"生命 %.0f · 护甲 %.1f · 伤害 %.1f · 能量 %.0f · 经验 %d · 管理局赏金 %d",
+				definition.scaledHealth(), definition.scaledArmor(), definition.scaledDamage(),
+				definition.scaledEnergy(), definition.xp(), definition.bountyRep())), false);
+		if (!definition.lore().isBlank()) {
+			source.sendSuccess(() -> Component.literal(definition.lore()), false);
+		}
+		return 1;
 	}
 
 	private static int enemyPurge(CommandContext<CommandSourceStack> ctx) {

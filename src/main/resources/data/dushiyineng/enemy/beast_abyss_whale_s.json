@@ -1,0 +1,88 @@
+{
+	"name": "渊鲸·S",
+	"rank": "S",
+	"factions": {
+		"primary": "mutant",
+		"members": [
+			"mutant"
+		],
+		"attitude_override": "hostile"
+	},
+	"stats": {
+		"health": 430,
+		"armor": 20,
+		"damage": 34,
+		"speed": 0.3,
+		"follow_range": 44
+	},
+	"energy": 860,
+	"energy_regen": 2.0,
+	"skills": [
+		"dushiyineng:gale_vacuum",
+		"dushiyineng:electric_storm",
+		"dushiyineng:gale_wall",
+		"dushiyineng:gale_bind"
+	],
+	"skill_interval": 28,
+	"ai": {
+		"guard": true,
+		"guard_ticks": 26,
+		"guard_cooldown": 65,
+		"preferred_distance": 8.0,
+		"skill_weights": {
+			"dushiyineng:gale_vacuum": 3,
+			"dushiyineng:electric_storm": 3,
+			"dushiyineng:gale_wall": 2,
+			"dushiyineng:gale_bind": 2
+		}
+	},
+	"model": {
+		"type": "gecko",
+		"model": "dushiyineng:geo/kaijin/beast_abyss_whale_s.geo.json",
+		"texture": "dushiyineng:textures/npc/geo/beast_abyss_whale_s.png",
+		"scale": 1.35
+	},
+	"drops": [
+		{
+			"item": "minecraft:emerald",
+			"min": 34,
+			"max": 50,
+			"chance": 1.0
+		},
+		{
+			"item": "minecraft:diamond",
+			"min": 5,
+			"max": 8,
+			"chance": 0.85
+		},
+		{
+			"item": "dushiyineng:zero_core",
+			"min": 1,
+			"max": 2,
+			"chance": 0.6
+		},
+		{
+			"item": "dushiyineng:phase_shard",
+			"min": 2,
+			"max": 3,
+			"chance": 0.7
+		},
+		{
+			"item": "dushiyineng:esper_crystal",
+			"min": 3,
+			"max": 6,
+			"chance": 0.95
+		},
+		{
+			"item": "dushiyineng:memory_alloy",
+			"min": 3,
+			"max": 5,
+			"chance": 0.75
+		}
+	],
+	"xp": 300,
+	"bounty_faction": "bureau",
+	"bounty_rep": 18,
+	"threat": "god",
+	"lore": "潮汐湾港区外海曾沉没的一条白鲸，被裂隙底的旧时代潜艇残骸刺穿后重新游回岸上。它的皮肤上刻满会发光的航图，鸣叫时整片港区的水雾都会倒流进它的呼吸孔。"
+}

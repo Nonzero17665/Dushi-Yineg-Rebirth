@@ -35,7 +35,7 @@ public final class DshItems {
 	public static final Item ABILITY_DEVELOPER = blockItem("ability_developer", DshBlocks.ABILITY_DEVELOPER);
 
 	public static final CreativeModeTab CITY_TAB = FabricItemGroup.builder()
-			.title(Component.literal("都市异能 · 城市广告与建材"))
+			.title(Component.literal("都市异能：新生 · 城市广告与建材"))
 			.icon(() -> new ItemStack(DshBlocks.CITY_BILLBOARD))
 			.displayItems((parameters, output) -> {
 				output.accept(CITY_BILLBOARD);
@@ -74,7 +74,7 @@ public final class DshItems {
 			.build();
 
 	public static final CreativeModeTab POWER_TAB = FabricItemGroup.builder()
-			.title(Component.literal("都市异能 · 城市电网"))
+			.title(Component.literal("都市异能：新生 · 城市电网"))
 			.icon(() -> new ItemStack(DshItems.GRID_RELAY))
 			.displayItems((parameters, output) -> {
 				output.accept(WIND_TURBINE);

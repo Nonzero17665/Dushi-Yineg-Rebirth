@@ -1,0 +1,94 @@
+{
+	"name": "无面裁缝·A",
+	"rank": "A",
+	"factions": {
+		"primary": "kaijin",
+		"members": [
+			"kaijin"
+		],
+		"attitude_override": "hostile"
+	},
+	"stats": {
+		"health": 342,
+		"armor": 15,
+		"damage": 25,
+		"speed": 0.34,
+		"follow_range": 38
+	},
+	"energy": 720,
+	"energy_regen": 2.0,
+	"skills": [
+		"dushiyineng:space_lance",
+		"dushiyineng:brute_rift",
+		"dushiyineng:shadow_blades",
+		"dushiyineng:shadow_step"
+	],
+	"skill_interval": 33,
+	"ai": {
+		"evade": true,
+		"preferred_distance": 7.0,
+		"skill_weights": {
+			"dushiyineng:space_lance": 4,
+			"dushiyineng:brute_rift": 3,
+			"dushiyineng:shadow_blades": 2,
+			"dushiyineng:shadow_step": 1
+		},
+		"skill_conditions": {
+			"dushiyineng:brute_rift": {
+				"max_hp_ratio": 0.85,
+				"chance": 0.6
+			},
+			"dushiyineng:shadow_blades": {
+				"max_distance": 5.0
+			}
+		}
+	},
+	"model": {
+		"type": "gecko",
+		"texture": "dushiyineng:textures/npc/geo/kaijin_tailor_a.png",
+		"scale": 1.1
+	},
+	"drops": [
+		{
+			"item": "minecraft:emerald",
+			"min": 18,
+			"max": 28,
+			"chance": 1.0
+		},
+		{
+			"item": "minecraft:diamond",
+			"min": 3,
+			"max": 6,
+			"chance": 0.7
+		},
+		{
+			"item": "dushiyineng:phase_shard",
+			"min": 1,
+			"max": 2,
+			"chance": 0.6
+		},
+		{
+			"item": "dushiyineng:zero_core",
+			"min": 1,
+			"max": 1,
+			"chance": 0.12
+		},
+		{
+			"item": "dushiyineng:esper_crystal",
+			"min": 2,
+			"max": 4,
+			"chance": 0.75
+		},
+		{
+			"item": "dushiyineng:memory_alloy",
+			"min": 2,
+			"max": 3,
+			"chance": 0.5
+		}
+	],
+	"xp": 105,
+	"bounty_faction": "bureau",
+	"bounty_rep": 10,
+	"threat": "dragon",
+	"lore": "「回廊」里最沉默的干部。他从被遗弃的婚纱与校服里收集“脸”，再一针一线缝到客人身上。没人记得他原本长什么样——只记得他手里的金线从不打结。"
+}

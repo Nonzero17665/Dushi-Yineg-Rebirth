@@ -113,7 +113,7 @@ public final class DshGear {
 		registerTrinkets();
 		registerMaterials();
 		GEAR_TAB = FabricItemGroup.builder()
-				.title(Component.literal("都市异能 · 装备"))
+				.title(Component.literal("都市异能：新生 · 装备"))
 				.icon(() -> new ItemStack(PHASE_BLADE))
 				.displayItems((parameters, output) -> {
 					for (Item item : ALL) {

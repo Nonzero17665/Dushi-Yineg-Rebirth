@@ -14,6 +14,10 @@ import net.minecraft.resources.ResourceLocation;
  *
  * <p>{@code energyRegenPercent}（JSON {@code energy_regen}）是最大能量的百分比/秒，
  * 默认 2.0；用于避免能量打空后永久沉默，数值可在每个敌人的 JSON 里单独调。
+ *
+ * <p>{@code threat}（灾害等级：狼/虎/鬼/龙/神）与 {@code lore}（怪人图鉴的一两句情报）是
+ * 纯设定字段：只给 {@code /dsh enemy info} 与图鉴文档用，不参与战斗结算；旧 10 个失控觉醒者
+ * 不填时默认为 {@link ThreatLevel#NONE} / 空字符串。
  */
 public record EnemyDefinition(
 		String name,
@@ -29,7 +33,9 @@ public record EnemyDefinition(
 		String bountyFaction,
 		int bountyRep,
 		double energyRegenPercent,
-		EnemyAiProfile ai
+		EnemyAiProfile ai,
+		ThreatLevel threat,
+		String lore
 ) {
 	public static final Codec<EnemyDefinition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 			Codec.STRING.fieldOf("name").forGetter(EnemyDefinition::name),
@@ -50,7 +56,10 @@ public record EnemyDefinition(
 			Codec.doubleRange(0.0, 100.0).optionalFieldOf("energy_regen", 2.0)
 					.forGetter(EnemyDefinition::energyRegenPercent),
 			EnemyAiProfile.CODEC.optionalFieldOf("ai", EnemyAiProfile.DEFAULT)
-					.forGetter(EnemyDefinition::ai)
+					.forGetter(EnemyDefinition::ai),
+			ThreatLevel.CODEC.optionalFieldOf("threat", ThreatLevel.NONE)
+					.forGetter(EnemyDefinition::threat),
+			Codec.STRING.optionalFieldOf("lore", "").forGetter(EnemyDefinition::lore)
 	).apply(instance, EnemyDefinition::new));
 
 	public EnemyDefinition {
@@ -73,6 +82,8 @@ public record EnemyDefinition(
 		}
 		energyRegenPercent = Math.max(0.0D, energyRegenPercent);
 		ai = ai == null ? EnemyAiProfile.DEFAULT : ai;
+		threat = threat == null ? ThreatLevel.NONE : threat;
+		lore = lore == null ? "" : lore.trim();
 	}
 
 	public double scaledHealth() {

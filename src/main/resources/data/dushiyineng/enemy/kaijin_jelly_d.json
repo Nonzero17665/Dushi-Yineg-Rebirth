@@ -1,0 +1,73 @@
+{
+	"name": "静海水母·D",
+	"rank": "D",
+	"factions": {
+		"primary": "kaijin",
+		"members": [
+			"kaijin"
+		],
+		"attitude_override": "hostile"
+	},
+	"stats": {
+		"health": 76,
+		"armor": 4,
+		"damage": 8,
+		"speed": 0.31,
+		"follow_range": 26
+	},
+	"energy": 200,
+	"energy_regen": 2.0,
+	"skills": [
+		"dushiyineng:electric_arc",
+		"dushiyineng:sonic_ray"
+	],
+	"skill_interval": 50,
+	"ai": {
+		"preferred_distance": 9.0,
+		"skill_weights": {
+			"dushiyineng:electric_arc": 3,
+			"dushiyineng:sonic_ray": 2
+		},
+		"skill_conditions": {
+			"dushiyineng:electric_arc": {
+				"max_distance": 7.0
+			}
+		}
+	},
+	"model": {
+		"type": "gecko",
+		"texture": "dushiyineng:textures/npc/geo/kaijin_jelly_d.png",
+		"scale": 1.0
+	},
+	"drops": [
+		{
+			"item": "minecraft:emerald",
+			"min": 3,
+			"max": 6,
+			"chance": 1.0
+		},
+		{
+			"item": "minecraft:iron_ingot",
+			"min": 2,
+			"max": 4,
+			"chance": 0.45
+		},
+		{
+			"item": "dushiyineng:carbon_fiber",
+			"min": 1,
+			"max": 3,
+			"chance": 0.4
+		},
+		{
+			"item": "dushiyineng:suppressor_fiber",
+			"min": 1,
+			"max": 1,
+			"chance": 0.15
+		}
+	],
+	"xp": 17,
+	"bounty_faction": "bureau",
+	"bounty_rep": 2,
+	"threat": "tiger",
+	"lore": "涨潮时在废弃变电所里浮肿的维修工，下半身化成半透明伞盖。它借电缆里的残余电流发声，走过积水的人会听见自己的名字。"
+}

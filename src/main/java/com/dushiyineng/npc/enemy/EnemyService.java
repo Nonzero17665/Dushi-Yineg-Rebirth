@@ -121,6 +121,9 @@ public final class EnemyService {
 
 	public static int selftest() {
 		int errors = 0;
+		int kaijin = 0;
+		int monsters = 0;
+		int awakened = 0;
 		for (var entry : EnemyTable.get().snapshot().entrySet()) {
 			ResourceLocation id = entry.getKey();
 			EnemyDefinition definition = entry.getValue();
@@ -157,7 +160,38 @@ public final class EnemyService {
 				errors++;
 				Dushiyineng.LOGGER.error("[enemy-test] {} 是 S 级但没有技能组", id);
 			}
+			// 怪人 / 怪物图鉴字段：灾害等级必须与本模组 E–S 等阶对应，且必须有一句设定。
+			if (definition.threat() == ThreatLevel.NONE) {
+				awakened++;
+			} else {
+				if (definition.threat() != ThreatLevel.forRank(definition.rank())) {
+					errors++;
+					Dushiyineng.LOGGER.error("[enemy-test] {} 的灾害等级 {} 与等阶 {} 不匹配",
+							id, definition.threat().getSerializedName(), definition.rank().getSerializedName());
+				}
+				if (definition.lore().isBlank()) {
+					errors++;
+					Dushiyineng.LOGGER.error("[enemy-test] {} 登记了灾害等级却没有设定 lore", id);
+				}
+				String primary = definition.factions().primary();
+				if ("kaijin".equals(primary)) {
+					kaijin++;
+				} else if ("mutant".equals(primary)) {
+					monsters++;
+				} else {
+					errors++;
+					Dushiyineng.LOGGER.error("[enemy-test] {} 有灾害等级但主阵营不是 kaijin/mutant：{}",
+							id, primary);
+				}
+			}
 		}
+		if (kaijin < 6 || monsters < 6) {
+			errors++;
+			Dushiyineng.LOGGER.error("[enemy-test] 怪人/怪物图鉴不足：怪人={} 怪物={}（应各 >= 6）",
+					kaijin, monsters);
+		}
+		Dushiyineng.LOGGER.info("[enemy-test] 敌人={} 怪人={} 怪物={} 旧觉醒者={} 错误={}",
+				EnemyTable.get().size(), kaijin, monsters, awakened, errors);
 		// 只检查引用存在性，不检查任务是否有击杀目标；任务内容可以单独扩展。
 		if (QuestTable.get().size() == 0) {
 			errors++;

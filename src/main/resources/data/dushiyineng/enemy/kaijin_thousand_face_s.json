@@ -1,0 +1,87 @@
+{
+	"name": "千面怪人·S",
+	"rank": "S",
+	"factions": {
+		"primary": "kaijin",
+		"members": [
+			"kaijin"
+		],
+		"attitude_override": "hostile"
+	},
+	"stats": {
+		"health": 396,
+		"armor": 19,
+		"damage": 32,
+		"speed": 0.32,
+		"follow_range": 44
+	},
+	"energy": 820,
+	"energy_regen": 2.0,
+	"skills": [
+		"dushiyineng:space_cut",
+		"dushiyineng:electric_storm",
+		"dushiyineng:gale_vacuum",
+		"dushiyineng:brute_rift"
+	],
+	"skill_interval": 28,
+	"ai": {
+		"guard": true,
+		"guard_ticks": 24,
+		"guard_cooldown": 60,
+		"preferred_distance": 9.0,
+		"skill_weights": {
+			"dushiyineng:space_cut": 4,
+			"dushiyineng:electric_storm": 3,
+			"dushiyineng:gale_vacuum": 2,
+			"dushiyineng:brute_rift": 2
+		}
+	},
+	"model": {
+		"type": "gecko",
+		"texture": "dushiyineng:textures/npc/geo/kaijin_thousand_face_s.png",
+		"scale": 1.18
+	},
+	"drops": [
+		{
+			"item": "minecraft:emerald",
+			"min": 30,
+			"max": 45,
+			"chance": 1.0
+		},
+		{
+			"item": "minecraft:diamond",
+			"min": 5,
+			"max": 8,
+			"chance": 0.85
+		},
+		{
+			"item": "dushiyineng:zero_core",
+			"min": 1,
+			"max": 2,
+			"chance": 0.55
+		},
+		{
+			"item": "dushiyineng:phase_shard",
+			"min": 2,
+			"max": 3,
+			"chance": 0.7
+		},
+		{
+			"item": "dushiyineng:esper_crystal",
+			"min": 2,
+			"max": 5,
+			"chance": 0.9
+		},
+		{
+			"item": "dushiyineng:memory_alloy",
+			"min": 3,
+			"max": 5,
+			"chance": 0.7
+		}
+	],
+	"xp": 280,
+	"bounty_faction": "bureau",
+	"bounty_rep": 16,
+	"threat": "god",
+	"lore": "怪人结社「回廊」的支配者，曾经是湾岸都心的一名替身演员。他把每个曾给自己一句差评的人的脸都收进“面具”，如今已能在一座城里同时演完所有人。传说只要还看得见他的第一张脸，就能找到他的真身。"
+}

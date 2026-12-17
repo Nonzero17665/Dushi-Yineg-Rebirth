@@ -1,0 +1,62 @@
+{
+	"name": "霓虹灯蛾·E",
+	"rank": "E",
+	"factions": {
+		"primary": "kaijin",
+		"members": [
+			"kaijin"
+		],
+		"attitude_override": "hostile"
+	},
+	"stats": {
+		"health": 56,
+		"armor": 2,
+		"damage": 6,
+		"speed": 0.32,
+		"follow_range": 24
+	},
+	"energy": 110,
+	"energy_regen": 2.0,
+	"skills": [
+		"dushiyineng:basic_strike",
+		"dushiyineng:gale_slash"
+	],
+	"skill_interval": 65,
+	"ai": {
+		"preferred_distance": 2.8,
+		"skill_weights": {
+			"dushiyineng:basic_strike": 3,
+			"dushiyineng:gale_slash": 2
+		}
+	},
+	"model": {
+		"type": "gecko",
+		"texture": "dushiyineng:textures/npc/geo/kaijin_moth_e.png",
+		"scale": 0.95
+	},
+	"drops": [
+		{
+			"item": "minecraft:emerald",
+			"min": 1,
+			"max": 2,
+			"chance": 0.7
+		},
+		{
+			"item": "minecraft:iron_ingot",
+			"min": 1,
+			"max": 2,
+			"chance": 0.3
+		},
+		{
+			"item": "dushiyineng:carbon_fiber",
+			"min": 1,
+			"max": 2,
+			"chance": 0.3
+		}
+	],
+	"xp": 9,
+	"bounty_faction": "bureau",
+	"bounty_rep": 1,
+	"threat": "wolf",
+	"lore": "旧城区夜班工人在裂隙粉尘里与趋光灯下的蛾群纠缠、融合成的下级怪人。扑向霓虹灯下的人，翅膀落下发光的鳞粉。"
+}

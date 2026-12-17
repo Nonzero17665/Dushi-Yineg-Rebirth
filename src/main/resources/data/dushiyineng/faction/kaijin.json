@@ -1,0 +1,21 @@
+{
+	"display": "怪人结社「回廊」",
+	"color": "B56BFF",
+	"default_attitude": "hostile",
+	"joinable": false,
+	"hostile_below": -10,
+	"friendly_at": 30,
+	"relations": {
+		"bureau": "hostile",
+		"school": "hostile",
+		"civilian": "hostile",
+		"black_market": "neutral",
+		"wild": "hostile",
+		"mutant": "hostile"
+	},
+	"tags": [
+		"kaijin",
+		"monster",
+		"anomaly"
+	]
+}
