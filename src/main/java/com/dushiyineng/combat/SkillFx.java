@@ -37,7 +37,15 @@ public enum SkillFx implements StringRepresentable {
 	/** 暗影：低沉的传送声，命中是闷住的切割。 */
 	SHADOW("shadow"),
 	/** 空间：晶石清鸣，命中是玻璃碎裂。 */
-	SPATIAL("spatial");
+	SPATIAL("spatial"),
+	/** 矢量：掠风与沉实的动能撞击，配色是白热 / 赤红。 */
+	VECTOR("vector"),
+	/** 原子崩坏：清越的高能电子束，配色是酸绿 / 电子黄。 */
+	MELTDOWNER("meltdowner"),
+	/** 未元物质：奇异物质的低鸣，配色是品红 / 紫。 */
+	DARKMATTER("darkmatter"),
+	/** 心理掌握：定音鼓似的精神低语，配色是长春花蓝 / 冷白。 */
+	MENTALOUT("mentalout");
 
 	public static final Codec<SkillFx> CODEC = StringRepresentable.fromEnum(SkillFx::values);
 
@@ -79,6 +87,14 @@ public enum SkillFx implements StringRepresentable {
 					DshSounds.CAST_SHADOW, SoundSource.PLAYERS, 0.80F, pitch);
 			case SPATIAL -> level.playSound(null, x, y, z,
 					DshSounds.CAST_SPATIAL, SoundSource.PLAYERS, 0.80F, pitch);
+			case VECTOR -> level.playSound(null, x, y, z,
+					DshSounds.CAST_SPEED, SoundSource.PLAYERS, 0.85F, pitch);
+			case MELTDOWNER -> level.playSound(null, x, y, z,
+					DshSounds.CAST_ELECTRIC, SoundSource.PLAYERS, 0.92F, pitch);
+			case DARKMATTER -> level.playSound(null, x, y, z,
+					DshSounds.CAST_SHADOW, SoundSource.PLAYERS, 0.86F, pitch);
+			case MENTALOUT -> level.playSound(null, x, y, z,
+					DshSounds.CAST_SONIC, SoundSource.PLAYERS, 0.74F, pitch);
 			case NONE -> {
 			}
 		}
@@ -109,6 +125,14 @@ public enum SkillFx implements StringRepresentable {
 					DshSounds.HIT_SHADOW, SoundSource.PLAYERS, 0.90F, pitch);
 			case SPATIAL -> level.playSound(null, x, y, z,
 					DshSounds.HIT_SPATIAL, SoundSource.PLAYERS, 0.85F, pitch);
+			case VECTOR -> level.playSound(null, x, y, z,
+					DshSounds.HIT_BRUTE, SoundSource.PLAYERS, 0.95F, pitch);
+			case MELTDOWNER -> level.playSound(null, x, y, z,
+					DshSounds.HIT_ELECTRIC, SoundSource.PLAYERS, 0.95F, pitch);
+			case DARKMATTER -> level.playSound(null, x, y, z,
+					DshSounds.HIT_SHADOW, SoundSource.PLAYERS, 0.92F, pitch);
+			case MENTALOUT -> level.playSound(null, x, y, z,
+					DshSounds.HIT_SONIC, SoundSource.PLAYERS, 0.72F, pitch);
 			case NONE -> {
 				var sound = damage >= 7.0 ? SoundEvents.PLAYER_ATTACK_STRONG : SoundEvents.PLAYER_ATTACK_SWEEP;
 				level.playSound(null, x, y, z, sound, SoundSource.PLAYERS, 1.0F, pitch);

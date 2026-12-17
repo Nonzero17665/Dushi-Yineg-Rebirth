@@ -1,0 +1,24 @@
+{
+	"rarity": "a",
+	"skills": [
+		"dushiyineng:mental_probe"
+	],
+	"unlocks": {
+		"1": [
+			"dushiyineng:mental_dread"
+		],
+		"2": [
+			"dushiyineng:mental_stupor"
+		],
+		"3": [
+			"dushiyineng:mental_vertigo"
+		],
+		"4": [
+			"dushiyineng:mental_puppet"
+		],
+		"5": [
+			"dushiyineng:mental_shatter",
+			"dushiyineng:mental_requiem"
+		]
+	}
+}

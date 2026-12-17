@@ -893,7 +893,7 @@ public final class SelfTestCommands {
 	/**
 	 * 技能动作 / 技能补全不变量：
 	 * ① 每个可选本源的树覆盖 allSkillsThrough(S) 且所有主动节点可学；
-	 * ② 每个技能有 release 动作且文件存在，64 个技能动作彼此唯一；
+	 * ② 每个技能有 release 动作且文件存在，92 个技能动作彼此唯一；
 	 * ③ 蓄力姿态按本源区分——非体术技能绝不能回退到 charge_stance（蓄拳）；
 	 * ④ 每个技能都有 zh_cn / en_us 名称与图标（W3.1 的 12 个技能曾经缺）。
 	 */
@@ -1063,14 +1063,14 @@ public final class SelfTestCommands {
 				}
 			}
 		}
-		if (abilities < 8 || activeNodes < 50 || skills < 64 || chargeStances < 40) {
+		if (abilities < 13 || activeNodes < 88 || skills < 92 || chargeStances < 70) {
 			errors++;
 			Dushiyineng.LOGGER.error("[skilltest] 覆盖不足：本源 {} 主动节点 {} 技能 {} 可蓄力 {}",
 					abilities, activeNodes, skills, chargeStances);
 		}
-		if (distinctChargeStances.size() < 9) {
+		if (distinctChargeStances.size() < 13) {
 			errors++;
-			Dushiyineng.LOGGER.error("[skilltest] 蓄力姿态只有 {} 种（应 >= 9：体术 + 8 系）",
+			Dushiyineng.LOGGER.error("[skilltest] 蓄力姿态只有 {} 种（应 >= 13：体术 + 12 系）",
 					distinctChargeStances.size());
 		}
 		Dushiyineng.LOGGER.info(

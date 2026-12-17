@@ -3,6 +3,10 @@
 日期：2026-12-17
 对应方案：[ability-development-and-power-plan.md](ability-development-and-power-plan.md)
 
+> 后续扩充（异能 v3）：新增矢量操作、原子崩坏、未元物质、心理掌握 4 个本源 × 7 技能，
+> 可选本源由 9 → **13**、技能 64 → **92**；旧 9 系的实现记录仍以下文为准。见
+> [ability-expansion-v3.md](ability-expansion-v3.md)。
+
 ## 1. 已实现（能力开发）
 
 ### 服务端

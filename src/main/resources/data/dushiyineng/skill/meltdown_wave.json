@@ -1,0 +1,29 @@
+{
+	"windup": 5,
+	"impact_window": 4,
+	"recovery": 12,
+	"shape": "line",
+	"range": 24.0,
+	"angle": 28.0,
+	"damage": 44.0,
+	"cost": 96.0,
+	"cooldown": 44,
+	"knockback": 0.4,
+	"launch": 0.15,
+	"fx": "meltdowner",
+	"destruction": {
+		"radius": 2.0,
+		"hardness": 2.6,
+		"debris": 0.5
+	},
+	"effects": {
+		"hit": {
+			"id": "minecraft:weakness",
+			"duration": 60,
+			"amplifier": 1
+		}
+	},
+	"animations": [
+		"dushiyineng:meltdown_wave"
+	]
+}

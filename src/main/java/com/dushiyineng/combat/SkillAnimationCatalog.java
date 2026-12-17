@@ -19,6 +19,10 @@ import net.minecraft.resources.ResourceLocation;
  *   <li>空间 → {@code charge_spatial}（侧身切线）；</li>
  *   <li>极速 → {@code charge_speedster}（压低重心起跑）；</li>
  *   <li>暗影 → {@code charge_umbra}（蜷身拢影）；</li>
+ *   <li>矢量 → {@code charge_vector}（侧身沉肩、掌心向前）；</li>
+ *   <li>原子崩坏 → {@code charge_meltdowner}（双臂平举校准射界）；</li>
+ *   <li>未元物质 → {@code charge_darkmatter}（双手在胸前拢塑未元物质）；</li>
+ *   <li>心理掌握 → {@code charge_mentalout}（一手按太阳穴、一手前探）。</li>
  * </ul>
  *
  * <p>新增技能只要沿用对应前缀就会自动落到同一姿态；未知技能回退到体术姿态，保证不断档。
@@ -35,6 +39,10 @@ public final class SkillAnimationCatalog {
 	public static final ResourceLocation CHARGE_SPATIAL = id("charge_spatial");
 	public static final ResourceLocation CHARGE_SPEEDSTER = id("charge_speedster");
 	public static final ResourceLocation CHARGE_UMBRA = id("charge_umbra");
+	public static final ResourceLocation CHARGE_VECTOR = id("charge_vector");
+	public static final ResourceLocation CHARGE_MELTDOWNER = id("charge_meltdowner");
+	public static final ResourceLocation CHARGE_DARKMATTER = id("charge_darkmatter");
+	public static final ResourceLocation CHARGE_MENTALOUT = id("charge_mentalout");
 
 	private SkillAnimationCatalog() {
 	}
@@ -76,6 +84,18 @@ public final class SkillAnimationCatalog {
 		}
 		if (path.startsWith("shadow_") || path.startsWith("night_") || path.startsWith("umbra_")) {
 			return CHARGE_UMBRA;
+		}
+		if (path.startsWith("vector_")) {
+			return CHARGE_VECTOR;
+		}
+		if (path.startsWith("meltdown_")) {
+			return CHARGE_MELTDOWNER;
+		}
+		if (path.startsWith("darkmatter_")) {
+			return CHARGE_DARKMATTER;
+		}
+		if (path.startsWith("mental_")) {
+			return CHARGE_MENTALOUT;
 		}
 		return CHARGE_TAIJUTSU;
 	}

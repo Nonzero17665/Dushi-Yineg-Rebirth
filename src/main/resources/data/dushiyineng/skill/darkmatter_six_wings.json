@@ -1,0 +1,36 @@
+{
+	"windup": 5,
+	"impact_window": 5,
+	"recovery": 12,
+	"shape": "vertical_plane",
+	"range": 5.5,
+	"angle": 120.0,
+	"damage": 46.0,
+	"cost": 120.0,
+	"cooldown": 55,
+	"knockback": 0.8,
+	"launch": 0.8,
+	"fx": "darkmatter",
+	"motion": {
+		"type": "leap",
+		"distance": 4.5,
+		"speed": 0.85,
+		"vertical": 0.72,
+		"during": "windup"
+	},
+	"destruction": {
+		"radius": 2.4,
+		"hardness": 2.8,
+		"crater": "cylinder"
+	},
+	"effects": {
+		"hit": {
+			"id": "minecraft:slowness",
+			"duration": 60,
+			"amplifier": 1
+		}
+	},
+	"animations": [
+		"dushiyineng:darkmatter_six_wings"
+	]
+}

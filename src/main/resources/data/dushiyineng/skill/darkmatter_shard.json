@@ -1,0 +1,24 @@
+{
+	"windup": 3,
+	"impact_window": 3,
+	"recovery": 8,
+	"shape": "line",
+	"range": 14.0,
+	"angle": 18.0,
+	"damage": 20.0,
+	"cost": 40.0,
+	"cooldown": 20,
+	"knockback": 0.25,
+	"launch": 0.0,
+	"fx": "darkmatter",
+	"effects": {
+		"hit": {
+			"id": "minecraft:glowing",
+			"duration": 60,
+			"amplifier": 0
+		}
+	},
+	"animations": [
+		"dushiyineng:darkmatter_shard"
+	]
+}

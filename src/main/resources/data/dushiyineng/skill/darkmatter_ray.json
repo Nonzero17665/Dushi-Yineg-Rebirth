@@ -1,0 +1,29 @@
+{
+	"windup": 5,
+	"impact_window": 7,
+	"recovery": 10,
+	"shape": "line",
+	"range": 18.0,
+	"angle": 26.0,
+	"damage": 16.0,
+	"cost": 88.0,
+	"cooldown": 42,
+	"knockback": 0.15,
+	"launch": 0.0,
+	"fx": "darkmatter",
+	"hit_ticks": [
+		0,
+		3,
+		6
+	],
+	"effects": {
+		"hit": {
+			"id": "minecraft:wither",
+			"duration": 40,
+			"amplifier": 0
+		}
+	},
+	"animations": [
+		"dushiyineng:darkmatter_ray"
+	]
+}

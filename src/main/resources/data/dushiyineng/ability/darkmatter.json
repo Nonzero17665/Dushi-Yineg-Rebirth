@@ -1,0 +1,24 @@
+{
+	"rarity": "b",
+	"skills": [
+		"dushiyineng:darkmatter_edge"
+	],
+	"unlocks": {
+		"1": [
+			"dushiyineng:darkmatter_shard"
+		],
+		"2": [
+			"dushiyineng:darkmatter_bloom"
+		],
+		"3": [
+			"dushiyineng:darkmatter_mend"
+		],
+		"4": [
+			"dushiyineng:darkmatter_ray"
+		],
+		"5": [
+			"dushiyineng:darkmatter_six_wings",
+			"dushiyineng:darkmatter_domain"
+		]
+	}
+}

@@ -1,0 +1,29 @@
+{
+	"windup": 3,
+	"impact_window": 3,
+	"recovery": 8,
+	"shape": "line",
+	"range": 14.0,
+	"angle": 16.0,
+	"damage": 18.0,
+	"cost": 38.0,
+	"cooldown": 22,
+	"knockback": 0.1,
+	"launch": 0.0,
+	"fx": "meltdowner",
+	"destruction": {
+		"radius": 1.6,
+		"hardness": 2.0,
+		"debris": 0.6
+	},
+	"effects": {
+		"hit": {
+			"id": "minecraft:glowing",
+			"duration": 60,
+			"amplifier": 0
+		}
+	},
+	"animations": [
+		"dushiyineng:meltdown_mine"
+	]
+}

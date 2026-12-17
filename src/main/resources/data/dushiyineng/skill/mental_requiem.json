@@ -1,0 +1,24 @@
+{
+	"windup": 6,
+	"impact_window": 5,
+	"recovery": 13,
+	"shape": "horizontal_plane",
+	"range": 7.0,
+	"angle": 180.0,
+	"damage": 34.0,
+	"cost": 150.0,
+	"cooldown": 65,
+	"knockback": 0.6,
+	"launch": 0.2,
+	"fx": "mentalout",
+	"effects": {
+		"hit": {
+			"id": "minecraft:darkness",
+			"duration": 140,
+			"amplifier": 0
+		}
+	},
+	"animations": [
+		"dushiyineng:mental_requiem"
+	]
+}

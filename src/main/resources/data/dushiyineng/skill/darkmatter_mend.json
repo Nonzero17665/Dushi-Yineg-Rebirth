@@ -1,0 +1,24 @@
+{
+	"windup": 3,
+	"impact_window": 2,
+	"recovery": 6,
+	"shape": "forward_box",
+	"range": 1.0,
+	"angle": 360.0,
+	"damage": 0.0,
+	"cost": 55.0,
+	"cooldown": 70,
+	"knockback": 0.0,
+	"launch": 0.0,
+	"fx": "darkmatter",
+	"effects": {
+		"self": {
+			"id": "minecraft:regeneration",
+			"duration": 90,
+			"amplifier": 1
+		}
+	},
+	"animations": [
+		"dushiyineng:darkmatter_mend"
+	]
+}

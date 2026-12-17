@@ -3,6 +3,9 @@
 日期：2026-12-17
 状态：设计提案，未开始实现
 更新：用户随后要求按最高标准开发电力系统；发电/储能/中继/能力开发机已实装，见 [power-system-implementation.md](power-system-implementation.md) 与本文件的历史取舍记录。
+更新（异能 v3）：可选异能已由 9 个扩至 **13** 个（+矢量操作 / 原子崩坏 / 未元物质 / 心理掌握），
+技能由 64 扩至 **92** 个。本文件 §3 的“9 个 / 64 个”是当时的基线；新内容选型与数值见
+[ability-expansion-v3.md](ability-expansion-v3.md)。
 参考：
 
 - [MohistMC/AcademyCraft](https://github.com/MohistMC/AcademyCraft)（1.21.1 分支）

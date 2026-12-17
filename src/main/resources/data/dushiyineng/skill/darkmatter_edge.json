@@ -1,0 +1,24 @@
+{
+	"windup": 2,
+	"impact_window": 2,
+	"recovery": 6,
+	"shape": "forward_box",
+	"range": 5.2,
+	"angle": 105.0,
+	"damage": 18.0,
+	"cost": 30.0,
+	"cooldown": 12,
+	"knockback": 0.5,
+	"launch": 0.15,
+	"fx": "darkmatter",
+	"effects": {
+		"hit": {
+			"id": "minecraft:weakness",
+			"duration": 40,
+			"amplifier": 0
+		}
+	},
+	"animations": [
+		"dushiyineng:darkmatter_edge"
+	]
+}

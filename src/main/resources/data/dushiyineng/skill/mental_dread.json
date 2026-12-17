@@ -1,0 +1,24 @@
+{
+	"windup": 3,
+	"impact_window": 3,
+	"recovery": 7,
+	"shape": "forward_box",
+	"range": 6.0,
+	"angle": 100.0,
+	"damage": 18.0,
+	"cost": 40.0,
+	"cooldown": 22,
+	"knockback": 0.35,
+	"launch": 0.05,
+	"fx": "mentalout",
+	"effects": {
+		"hit": {
+			"id": "minecraft:slowness",
+			"duration": 60,
+			"amplifier": 1
+		}
+	},
+	"animations": [
+		"dushiyineng:mental_dread"
+	]
+}

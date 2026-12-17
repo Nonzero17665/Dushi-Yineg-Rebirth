@@ -141,6 +141,34 @@ public final class DevelopmentTree {
 						def("backstab", "背刺", mod("cooldown", -0.06F))),
 				List.of(def("night_sovereign", "夜之主宰", mod("damage", 0.20F), mod("cooldown", -0.06F)),
 						def("void_form", "虚空形态", mod("max_health", 0.16F), mod("cost", -0.08F))));
+		// 矢量操作：动量、偏转与动能回路
+		register("vector",
+				List.of(def("momentum", "动量掌控", mod("damage", 0.08F)),
+						def("deflection", "偏转体质", mod("cooldown", -0.06F)),
+						def("inertia", "惯性回路", mod("cost", -0.06F))),
+				List.of(def("vector_emperor", "矢量君主", mod("damage", 0.20F), mod("cooldown", -0.05F)),
+						def("absolute_reflection", "绝对反射", mod("max_health", 0.16F), mod("regen", 0.12F))));
+		// 原子崩坏：电子束、聚束与冷却回路
+		register("meltdowner",
+				List.of(def("electron_core", "电子回路", mod("damage", 0.08F)),
+						def("coolant", "冷却液回路", mod("cooldown", -0.06F)),
+						def("focus_lens", "聚束透镜", mod("cost", -0.06F))),
+				List.of(def("particle_cannon", "粒机炮台", mod("damage", 0.20F), mod("cooldown", -0.06F)),
+						def("light_of_judgment", "裁决之光", mod("max_energy", 0.15F), mod("regen", 0.10F))));
+		// 未元物质：塑形、自愈与不定形
+		register("darkmatter",
+				List.of(def("matter_reshape", "物质重铸", mod("damage", 0.08F)),
+						def("self_repair", "自我修补", mod("regen", 0.12F)),
+						def("unstable_form", "不定形", mod("cooldown", -0.06F))),
+				List.of(def("six_wings_true", "六翼真身", mod("damage", 0.20F), mod("cooldown", -0.05F)),
+						def("endless_matter", "无尽物质", mod("max_health", 0.16F), mod("cost", -0.08F))));
+		// 心理掌握：读心、控场与意志力
+		register("mentalout",
+				List.of(def("mind_reader", "读心", mod("damage", 0.08F)),
+						def("calm_surface", "平静水面", mod("cost", -0.06F)),
+						def("willpower", "意志力", mod("cooldown", -0.06F))),
+				List.of(def("absolute_mind", "绝对心理", mod("damage", 0.20F), mod("regen", 0.10F)),
+						def("hive_queen", "蜂巢女王", mod("cooldown", -0.12F), mod("max_energy", 0.10F))));
 	}
 
 	private static void register(String abilityPath, List<Def> passives, List<Def> capstones) {

@@ -1,0 +1,24 @@
+{
+	"windup": 4,
+	"impact_window": 4,
+	"recovery": 10,
+	"shape": "forward_box",
+	"range": 6.2,
+	"angle": 80.0,
+	"damage": 24.0,
+	"cost": 80.0,
+	"cooldown": 42,
+	"knockback": 0.0,
+	"launch": 0.2,
+	"fx": "mentalout",
+	"effects": {
+		"hit": {
+			"id": "minecraft:levitation",
+			"duration": 60,
+			"amplifier": 1
+		}
+	},
+	"animations": [
+		"dushiyineng:mental_puppet"
+	]
+}

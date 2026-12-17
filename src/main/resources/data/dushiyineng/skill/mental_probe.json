@@ -1,0 +1,24 @@
+{
+	"windup": 3,
+	"impact_window": 2,
+	"recovery": 6,
+	"shape": "line",
+	"range": 16.0,
+	"angle": 22.0,
+	"damage": 14.0,
+	"cost": 30.0,
+	"cooldown": 14,
+	"knockback": 0.05,
+	"launch": 0.0,
+	"fx": "mentalout",
+	"effects": {
+		"hit": {
+			"id": "minecraft:weakness",
+			"duration": 60,
+			"amplifier": 0
+		}
+	},
+	"animations": [
+		"dushiyineng:mental_probe"
+	]
+}

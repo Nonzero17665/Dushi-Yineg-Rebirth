@@ -1,0 +1,29 @@
+{
+	"windup": 6,
+	"impact_window": 4,
+	"recovery": 14,
+	"shape": "forward_box",
+	"range": 7.0,
+	"angle": 360.0,
+	"damage": 58.0,
+	"cost": 140.0,
+	"cooldown": 58,
+	"knockback": 1.6,
+	"launch": 0.9,
+	"fx": "vector",
+	"destruction": {
+		"radius": 2.6,
+		"hardness": 2.8,
+		"debris": 0.6
+	},
+	"effects": {
+		"hit": {
+			"id": "minecraft:slowness",
+			"duration": 80,
+			"amplifier": 2
+		}
+	},
+	"animations": [
+		"dushiyineng:vector_overdrive"
+	]
+}

@@ -1,0 +1,24 @@
+{
+	"rarity": "s",
+	"skills": [
+		"dushiyineng:meltdown_beam"
+	],
+	"unlocks": {
+		"1": [
+			"dushiyineng:meltdown_scatter"
+		],
+		"2": [
+			"dushiyineng:meltdown_mine"
+		],
+		"3": [
+			"dushiyineng:meltdown_aegis"
+		],
+		"4": [
+			"dushiyineng:meltdown_wave"
+		],
+		"5": [
+			"dushiyineng:meltdown_disintegrate",
+			"dushiyineng:meltdown_burst"
+		]
+	}
+}

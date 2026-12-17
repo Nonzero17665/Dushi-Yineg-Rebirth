@@ -1,0 +1,24 @@
+{
+	"windup": 5,
+	"impact_window": 4,
+	"recovery": 12,
+	"shape": "line",
+	"range": 18.0,
+	"angle": 28.0,
+	"damage": 46.0,
+	"cost": 135.0,
+	"cooldown": 55,
+	"knockback": 0.1,
+	"launch": 0.0,
+	"fx": "mentalout",
+	"effects": {
+		"hit": {
+			"id": "minecraft:wither",
+			"duration": 80,
+			"amplifier": 0
+		}
+	},
+	"animations": [
+		"dushiyineng:mental_shatter"
+	]
+}

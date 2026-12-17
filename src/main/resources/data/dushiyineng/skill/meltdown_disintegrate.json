@@ -1,0 +1,29 @@
+{
+	"windup": 6,
+	"impact_window": 4,
+	"recovery": 14,
+	"shape": "line",
+	"range": 26.0,
+	"angle": 22.0,
+	"damage": 58.0,
+	"cost": 135.0,
+	"cooldown": 62,
+	"knockback": 0.3,
+	"launch": 0.1,
+	"fx": "meltdowner",
+	"destruction": {
+		"radius": 2.2,
+		"hardness": 3.0,
+		"debris": 0.5
+	},
+	"effects": {
+		"hit": {
+			"id": "minecraft:wither",
+			"duration": 60,
+			"amplifier": 0
+		}
+	},
+	"animations": [
+		"dushiyineng:meltdown_disintegrate"
+	]
+}

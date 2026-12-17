@@ -1,0 +1,24 @@
+{
+	"rarity": "a",
+	"skills": [
+		"dushiyineng:vector_impact"
+	],
+	"unlocks": {
+		"1": [
+			"dushiyineng:vector_repel"
+		],
+		"2": [
+			"dushiyineng:vector_charge"
+		],
+		"3": [
+			"dushiyineng:vector_field"
+		],
+		"4": [
+			"dushiyineng:vector_deflect"
+		],
+		"5": [
+			"dushiyineng:vector_overdrive",
+			"dushiyineng:vector_collapse"
+		]
+	}
+}

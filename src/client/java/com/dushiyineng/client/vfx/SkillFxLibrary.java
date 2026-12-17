@@ -98,6 +98,26 @@ final class SkillFxLibrary {
 	private static final float[] SPATIAL_ACCENT = {0.55F, 0.85F, 1.00F};
 	private static final float[] SPATIAL_DUST = {0.62F, 0.72F, 0.80F};
 	private static final float[] SPATIAL_LINE = {0.90F, 1.00F, 1.00F};
+	/** 矢量：白热核心、赤红强调、暖灰尘、浅桃线 —— 像被撞开空气的动能冲击。 */
+	private static final float[] VECTOR_CORE = {1.00F, 0.94F, 0.89F};
+	private static final float[] VECTOR_ACCENT = {1.00F, 0.38F, 0.30F};
+	private static final float[] VECTOR_DUST = {0.56F, 0.44F, 0.42F};
+	private static final float[] VECTOR_LINE = {1.00F, 0.72F, 0.62F};
+	/** 原子崩坏：电子黄绿核心、酸绿强调、冷灰尘、亮绿线 —— 高能电子束。 */
+	private static final float[] MELTDOWNER_CORE = {0.94F, 1.00F, 0.80F};
+	private static final float[] MELTDOWNER_ACCENT = {0.54F, 0.96F, 0.30F};
+	private static final float[] MELTDOWNER_DUST = {0.48F, 0.58F, 0.42F};
+	private static final float[] MELTDOWNER_LINE = {0.82F, 1.00F, 0.56F};
+	/** 未元物质：粉白核心、品红强调、紫灰尘、亮粉线 —— 不属于此世的物质。 */
+	private static final float[] DARKMATTER_CORE = {1.00F, 0.88F, 0.98F};
+	private static final float[] DARKMATTER_ACCENT = {0.92F, 0.28F, 0.72F};
+	private static final float[] DARKMATTER_DUST = {0.42F, 0.32F, 0.44F};
+	private static final float[] DARKMATTER_LINE = {1.00F, 0.68F, 0.90F};
+	/** 心理掌握：冷白核心、长春花蓝强调、蓝灰尘、淡紫蓝线 —— 安静但不容置疑。 */
+	private static final float[] MENTALOUT_CORE = {0.94F, 0.96F, 1.00F};
+	private static final float[] MENTALOUT_ACCENT = {0.50F, 0.66F, 1.00F};
+	private static final float[] MENTALOUT_DUST = {0.46F, 0.49F, 0.62F};
+	private static final float[] MENTALOUT_LINE = {0.78F, 0.86F, 1.00F};
 	/** 暗紫残影用的颜色（玩家模型着色器乘色）。 */
 	private static final int SHADOW_GHOST_TINT = 0x8C72C8;
 
@@ -169,7 +189,8 @@ final class SkillFxLibrary {
 				// 平方根缩放：伤害翻四倍，动静大约翻一倍
 				Mth.clamp(0.70F + Mth.sqrt(payload.power()) / 7.5F, 0.85F, 2.40F),
 				payload.radius(), payload.windup(), WeaponStyle.byOrdinal(VfxLab.weapon(payload.weapon())),
-				payload.style() == SkillFx.ELECTRIC.ordinal(), casterAt, self,
+				payload.style() == SkillFx.ELECTRIC.ordinal()
+						|| payload.style() == SkillFx.MELTDOWNER.ordinal(), casterAt, self,
 				self && Minecraft.getInstance().options.getCameraType().isFirstPerson(),
 				level.random, payload.power());
 
@@ -287,6 +308,46 @@ final class SkillFxLibrary {
 			}
 			for (int i = 0; i < 4; i++) {
 				spawn(level, DshParticles.CURSE_MOTE_CYAN, at, 0.28, ev.dir(), 0.16, 0.12, rng, burst);
+			}
+		} else if (style == SkillFx.VECTOR.ordinal()) {
+			for (int i = 0; i < 6; i++) {
+				spawn(level, DshParticles.IMPACT_SPARK, at, 0.24, ev.dir(), 0.52, 0.20, rng, burst);
+			}
+			for (int i = 0; i < 4; i++) {
+				spawn(level, DshParticles.SMOKE_PUFF, at, 0.34, ev.dir(), 0.08, 0.10, rng, burst);
+			}
+			for (int i = 0; i < 3; i++) {
+				spawn(level, DshParticles.EMBER, at, 0.20, ev.dir(), 0.32, 0.18, rng, burst);
+			}
+		} else if (style == SkillFx.MELTDOWNER.ordinal()) {
+			for (int i = 0; i < 6; i++) {
+				spawn(level, DshParticles.CURSE_MOTE_CYAN, at, 0.26, ev.dir(), 0.28, 0.16, rng, burst);
+			}
+			for (int i = 0; i < 5; i++) {
+				spawn(level, DshParticles.IMPACT_SPARK, at, 0.20, ev.dir(), 0.44, 0.20, rng, burst);
+			}
+			for (int i = 0; i < 2; i++) {
+				spawn(level, DshParticles.SMOKE_PUFF, at, 0.26, ev.dir(), 0.05, 0.06, rng, burst);
+			}
+		} else if (style == SkillFx.DARKMATTER.ordinal()) {
+			for (int i = 0; i < 7; i++) {
+				spawn(level, DshParticles.CURSE_MOTE_VIOLET, at, 0.30, ev.dir(), 0.16, 0.12, rng, burst);
+			}
+			for (int i = 0; i < 4; i++) {
+				spawn(level, DshParticles.IMPACT_SPARK, at, 0.18, ev.dir(), 0.36, 0.16, rng, burst);
+			}
+			for (int i = 0; i < 2; i++) {
+				spawn(level, DshParticles.SMOKE_PUFF, at, 0.26, ev.dir(), 0.04, 0.08, rng, burst);
+			}
+		} else if (style == SkillFx.MENTALOUT.ordinal()) {
+			for (int i = 0; i < 6; i++) {
+				spawn(level, DshParticles.CURSE_MOTE_CYAN, at, 0.30, ev.dir(), 0.18, 0.10, rng, burst);
+			}
+			for (int i = 0; i < 4; i++) {
+				spawn(level, DshParticles.IMPACT_SPARK, at, 0.18, ev.dir(), 0.30, 0.14, rng, burst);
+			}
+			for (int i = 0; i < 2; i++) {
+				spawn(level, DshParticles.SMOKE_PUFF, at, 0.28, ev.dir(), 0.04, 0.06, rng, burst);
 			}
 		} else {
 			for (int i = 0; i < 4; i++) {
@@ -627,6 +688,10 @@ final class SkillFxLibrary {
 			case 7 -> new Palette(SONIC_CORE, SONIC_ACCENT, SONIC_DUST, SONIC_LINE, false);
 			case 8 -> new Palette(SHADOW_CORE, SHADOW_ACCENT, SHADOW_DUST, SHADOW_LINE, false);
 			case 9 -> new Palette(SPATIAL_CORE, SPATIAL_ACCENT, SPATIAL_DUST, SPATIAL_LINE, false);
+			case 10 -> new Palette(VECTOR_CORE, VECTOR_ACCENT, VECTOR_DUST, VECTOR_LINE, false);
+			case 11 -> new Palette(MELTDOWNER_CORE, MELTDOWNER_ACCENT, MELTDOWNER_DUST, MELTDOWNER_LINE, false);
+			case 12 -> new Palette(DARKMATTER_CORE, DARKMATTER_ACCENT, DARKMATTER_DUST, DARKMATTER_LINE, false);
+			case 13 -> new Palette(MENTALOUT_CORE, MENTALOUT_ACCENT, MENTALOUT_DUST, MENTALOUT_LINE, false);
 			default -> new Palette(BASIC_CORE, BASIC_ACCENT, BASIC_DUST, BASIC_LINE, false);
 		};
 	}

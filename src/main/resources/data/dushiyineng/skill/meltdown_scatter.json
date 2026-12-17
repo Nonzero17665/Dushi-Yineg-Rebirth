@@ -1,0 +1,29 @@
+{
+	"windup": 4,
+	"impact_window": 8,
+	"recovery": 8,
+	"shape": "forward_box",
+	"range": 8.5,
+	"angle": 75.0,
+	"damage": 11.0,
+	"cost": 58.0,
+	"cooldown": 26,
+	"knockback": 0.12,
+	"launch": 0.05,
+	"fx": "meltdowner",
+	"hit_ticks": [
+		0,
+		3,
+		6
+	],
+	"effects": {
+		"hit": {
+			"id": "minecraft:weakness",
+			"duration": 60,
+			"amplifier": 0
+		}
+	},
+	"animations": [
+		"dushiyineng:meltdown_scatter"
+	]
+}

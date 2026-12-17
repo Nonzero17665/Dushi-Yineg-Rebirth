@@ -1,0 +1,29 @@
+{
+	"windup": 4,
+	"impact_window": 4,
+	"recovery": 9,
+	"shape": "forward_box",
+	"range": 6.2,
+	"angle": 150.0,
+	"damage": 27.0,
+	"cost": 55.0,
+	"cooldown": 28,
+	"knockback": 0.9,
+	"launch": 0.45,
+	"fx": "darkmatter",
+	"destruction": {
+		"radius": 1.8,
+		"hardness": 2.2,
+		"debris": 0.5
+	},
+	"effects": {
+		"hit": {
+			"id": "minecraft:slowness",
+			"duration": 50,
+			"amplifier": 1
+		}
+	},
+	"animations": [
+		"dushiyineng:darkmatter_bloom"
+	]
+}

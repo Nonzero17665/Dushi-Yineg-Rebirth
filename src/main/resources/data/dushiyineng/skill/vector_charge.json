@@ -1,0 +1,31 @@
+{
+	"windup": 3,
+	"impact_window": 3,
+	"recovery": 8,
+	"shape": "forward_box",
+	"range": 4.2,
+	"angle": 110.0,
+	"damage": 22.0,
+	"cost": 42.0,
+	"cooldown": 22,
+	"knockback": 0.8,
+	"launch": 0.25,
+	"fx": "vector",
+	"iframe": 8,
+	"motion": {
+		"type": "dash",
+		"distance": 7.5,
+		"speed": 1.25,
+		"during": "windup"
+	},
+	"effects": {
+		"hit": {
+			"id": "minecraft:slowness",
+			"duration": 30,
+			"amplifier": 0
+		}
+	},
+	"animations": [
+		"dushiyineng:vector_charge"
+	]
+}
