@@ -1,7 +1,19 @@
 {
-  "variants": {
-    "": {
-      "model": "dushiyineng:block/solar_array"
-    }
-  }
+	"variants": {
+		"facing=south": {
+			"model": "dushiyineng:block/solar_array"
+		},
+		"facing=east": {
+			"model": "dushiyineng:block/solar_array",
+			"y": 90
+		},
+		"facing=north": {
+			"model": "dushiyineng:block/solar_array",
+			"y": 180
+		},
+		"facing=west": {
+			"model": "dushiyineng:block/solar_array",
+			"y": 270
+		}
+	}
 }

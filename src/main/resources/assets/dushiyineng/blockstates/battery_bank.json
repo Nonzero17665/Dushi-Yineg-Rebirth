@@ -1,7 +1,19 @@
 {
-  "variants": {
-    "": {
-      "model": "dushiyineng:block/battery_bank"
-    }
-  }
+	"variants": {
+		"facing=south": {
+			"model": "dushiyineng:block/battery_bank"
+		},
+		"facing=east": {
+			"model": "dushiyineng:block/battery_bank",
+			"y": 90
+		},
+		"facing=north": {
+			"model": "dushiyineng:block/battery_bank",
+			"y": 180
+		},
+		"facing=west": {
+			"model": "dushiyineng:block/battery_bank",
+			"y": 270
+		}
+	}
 }

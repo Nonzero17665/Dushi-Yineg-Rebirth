@@ -1,7 +1,19 @@
 {
-  "variants": {
-    "": {
-      "model": "dushiyineng:block/grid_relay"
-    }
-  }
+	"variants": {
+		"facing=south": {
+			"model": "dushiyineng:block/grid_relay"
+		},
+		"facing=east": {
+			"model": "dushiyineng:block/grid_relay",
+			"y": 90
+		},
+		"facing=north": {
+			"model": "dushiyineng:block/grid_relay",
+			"y": 180
+		},
+		"facing=west": {
+			"model": "dushiyineng:block/grid_relay",
+			"y": 270
+		}
+	}
 }

@@ -145,6 +145,9 @@ public final class DushiyinengClient implements ClientModInitializer {
 		EntityRendererRegistry.register(DshEntities.HOSTILE_NPC, DshHostileNpcRenderer::new);
 		net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(
 				DshBlockEntities.CITY_BILLBOARD, CityBillboardRenderer::new);
+		// 发电系统：GeckoLib 方块模型（风机转子 / 光伏追踪 / 电池全息环 / 中继塔光珠 / 开发机舱）。
+		net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(
+				DshBlockEntities.POWER_NODE, com.dushiyineng.client.power.PowerGeoRenderer::new);
 		// 服务端推来的两份快照。网络线程只做解析，落地放到主线程，避免和渲染抢状态。
 		ClientPlayNetworking.registerGlobalReceiver(DshNetworking.LoadoutSyncPayload.TYPE, (payload, context) ->
 				context.client().execute(() -> ClientLoadout.apply(payload)));

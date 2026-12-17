@@ -1,7 +1,19 @@
 {
-  "variants": {
-    "": {
-      "model": "dushiyineng:block/ability_developer"
-    }
-  }
+	"variants": {
+		"facing=south": {
+			"model": "dushiyineng:block/ability_developer"
+		},
+		"facing=east": {
+			"model": "dushiyineng:block/ability_developer",
+			"y": 90
+		},
+		"facing=north": {
+			"model": "dushiyineng:block/ability_developer",
+			"y": 180
+		},
+		"facing=west": {
+			"model": "dushiyineng:block/ability_developer",
+			"y": 270
+		}
+	}
 }
