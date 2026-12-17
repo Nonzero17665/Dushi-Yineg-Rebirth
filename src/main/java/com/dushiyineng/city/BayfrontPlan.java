@@ -18,13 +18,14 @@ import java.util.Set;
 import java.util.zip.GZIPInputStream;
 
 /**
- * 学园都市 · 湾岸都心（v2）的静态蓝图。
+ * 学园都市 · 湾岸都心（蓝图 v3）的静态蓝图。
  *
- * <p>蓝图由 {@code tools/city_blueprint_v2.py} 从概念总图 {@code design/city-map-v2-concept.png}
+ * <p>蓝图由 {@code tools/city_blueprint_v3.py} 从概念总图 {@code design/city-map-v2-concept.png}
  * 的同一套几何生成：
  * <ul>
  *   <li>{@code bayfront_surface.bin.gz}：2048×2048 字节，1 格 = 1 字节的地表码；</li>
- *   <li>{@code bayfront_buildings.json}：505 个建筑放置（12 景 + 命名设施 + 程序化街坊）。</li>
+ *   <li>{@code bayfront_buildings.json}：542 个建筑放置、71 个模板（12 景 + 3 座天际线副塔 + 命名设施 + 港区码头/岸桥
+ *       + 程序化街坊 + 24/16 格小尺度补密）；{@code version} 必须为 3。
  * </ul>
  *
  * <p>世界生成只负责按蓝图采样 + 放模板，不再在 Java 里硬编码「模 128」的街道。
@@ -144,6 +145,15 @@ public final class BayfrontPlan {
 		try (InputStream in = open("bayfront_buildings.json")) {
 			String json = new String(in.readAllBytes(), StandardCharsets.UTF_8);
 			JsonObject root = JsonParser.parseString(json).getAsJsonObject();
+			// 蓝图版本必须与 Java 的地表码 / 建筑字段 / 尺寸约定一致；改 schema 要同时改这里。
+			int version = root.has("version") ? root.get("version").getAsInt() : -1;
+			if (version != 3) {
+				throw new IllegalStateException("湾岸都心蓝图版本不匹配：需要 version 3，实际 " + version);
+			}
+			int world = root.has("world") ? root.get("world").getAsInt() : -1;
+			if (world != SIZE) {
+				throw new IllegalStateException("湾岸都心蓝图边长不匹配：需要 " + SIZE + "，实际 " + world);
+			}
 			JsonArray array = root.getAsJsonArray("buildings");
 			for (JsonElement element : array) {
 				JsonObject o = element.getAsJsonObject();

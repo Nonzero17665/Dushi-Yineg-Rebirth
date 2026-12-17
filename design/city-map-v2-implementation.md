@@ -1,5 +1,8 @@
 # 学园都市 · 湾岸都心 —— v2 实施记录 / 验收
 
+> **2026-12-17 后续：v3 / P4 已续做**（蓝绿 31.45%、翡翠绿环、68 格林带、3 座副塔、16 个新模板、
+> 542 栋建筑）。见 [city-map-v3-p4.md](city-map-v3-p4.md)。下文保留为 v2 基线记录。
+
 > 日期：2026-12-17 · 对应方案 [city-map-v2-proposal.md](city-map-v2-proposal.md) · 概念图 [city-map-v2-concept.png](city-map-v2-concept.png)
 >
 > 用户确认：**「① 走 v2 滨水现代都市方向，按最高要求标准完成」**。

@@ -43,8 +43,9 @@ public final class OldTownEventService {
 
 	private static final WaveEnemy[][] WAVES = {
 			{
-					new WaveEnemy(id("wild_thug_e"), new Vec3Position(60.5, 452.5)),
-					new WaveEnemy(id("wild_thug_e"), new Vec3Position(100.5, 470.5))
+				// v3：废墟 A 西移/南移后，第一波落在它西、东两侧的旧城石砖空地。
+				new WaveEnemy(id("wild_thug_e"), new Vec3Position(48.5, 490.5)),
+				new WaveEnemy(id("wild_thug_e"), new Vec3Position(76.5, 488.5))
 			},
 			{
 					new WaveEnemy(id("gale_c"), new Vec3Position(162.5, 452.5)),

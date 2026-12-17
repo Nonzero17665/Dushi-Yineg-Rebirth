@@ -4,12 +4,12 @@
 	"has_precipitation": true,
 	"creature_spawn_probability": 0.0,
 	"effects": {
-		"sky_color": 7907327,
-		"fog_color": 12638463,
-		"water_color": 4159204,
-		"water_fog_color": 329011,
-		"grass_color": 9551193,
-		"foliage_color": 6975545
+		"sky_color": 7646947,
+		"fog_color": 13098475,
+		"water_color": 2920360,
+		"water_fog_color": 934740,
+		"grass_color": 8302424,
+		"foliage_color": 6068297
 	},
 	"spawners": {},
 	"spawn_costs": {},

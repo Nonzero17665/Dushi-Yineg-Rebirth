@@ -65,7 +65,8 @@ public final class CityGridFeature extends Feature<NoneFeatureConfiguration> {
 			"clock_tower", "gymnasium", "expo_center", "observatory", "hub", "old_town_gate",
 			"yunta", "central_station", "grand_theater", "ferris_wheel", "lighthouse",
 			"academy_gate", "sports_field", "central_park", "forest_glade", "forecourt",
-			"gateway", "bus_terminal", "subway");
+			"gateway", "bus_terminal", "subway",
+			"aurora_tower", "helios_tower", "terra_tower", "harbor_terminal", "gantry_crane");
 
 	private record BlockEntry(BlockPos pos, BlockState state, CompoundTag nbt) {
 	}
@@ -99,6 +100,8 @@ public final class CityGridFeature extends Feature<NoneFeatureConfiguration> {
 				applySurface(level, wx, wz, code);
 				if (code == BayfrontPlan.S_SIDEWALK) {
 					decorateSidewalk(level, wx, wz, seed);
+				} else if (code == BayfrontPlan.S_PARK_PATH) {
+					decorateGreenPath(level, wx, wz, seed);
 				}
 			}
 		}
@@ -114,6 +117,21 @@ public final class CityGridFeature extends Feature<NoneFeatureConfiguration> {
 				long h = mix(seed, wx, wz);
 				if (Math.floorMod(h, 121L) == 0L) {
 					parkTree(level, chunk, wx, wz, h);
+				} else if (Math.floorMod(h >>> 13, 23L) == 0L) {
+					// 草甸花斑：绿地 / 绿环 / 环城林带在树下与空地上有野花，不至于是一片纯绿。
+					Block flower = switch ((int) Math.floorMod(h >>> 27, 6L)) {
+						case 0 -> Blocks.DANDELION;
+						case 1 -> Blocks.POPPY;
+						case 2 -> Blocks.CORNFLOWER;
+						case 3 -> Blocks.AZURE_BLUET;
+						case 4 -> Blocks.OXEYE_DAISY;
+						default -> Blocks.LILY_OF_THE_VALLEY;
+					};
+					BlockPos pos = new BlockPos(wx, BASE_Y + 1, wz);
+					if ((wx >> 4) == chunk.x && (wz >> 4) == chunk.z
+							&& level.getBlockState(pos).isAir()) {
+						setState(level, pos, flower.defaultBlockState());
+					}
 				}
 			}
 		}
@@ -256,6 +274,20 @@ public final class CityGridFeature extends Feature<NoneFeatureConfiguration> {
 			}
 			setState(level, new BlockPos(wx, BASE_Y + 4, wz), leaves);
 		}
+	}
+
+	/** 绿环/公园步道上的细灯：每约 100 格一盏，让 16 格宽绿道在夜里也能读出来。 */
+	private static void decorateGreenPath(WorldGenLevel level, int wx, int wz, long seed) {
+		long h = mix(seed, wx, wz);
+		if (Math.floorMod(h, 103L) != 0L) {
+			return;
+		}
+		BlockPos base = new BlockPos(wx, BASE_Y + 1, wz);
+		if (!level.getBlockState(base).isAir()) {
+			return;
+		}
+		setState(level, base, Blocks.POLISHED_BLACKSTONE.defaultBlockState());
+		setState(level, base.above(), Blocks.SEA_LANTERN.defaultBlockState());
 	}
 
 	// -----------------------------------------------------------------------

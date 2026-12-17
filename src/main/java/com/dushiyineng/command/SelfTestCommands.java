@@ -730,8 +730,8 @@ public final class SelfTestCommands {
 	}
 
 	/**
-	 * 城市不变量（v2 湾岸都心）：蓝图数据、水系/绿地/道路比例、关键点位、建筑数量、
-	 * 行人上限、亮窗、环境音与 4 条轨道线路。
+	 * 城市不变量（v3 湾岸都心 / P4）：蓝图数据、蓝绿比例、绿环步道、关键点位、建筑数量、
+	 * 天际线与新模板、行人上限、亮窗、环境音与 4 条轨道线路。
 	 * 这些是城市现代化的"地基数据"，改蓝图生成参数时最容易被悄悄改坏。
 	 */
 	private static int cityTest(CommandContext<CommandSourceStack> ctx) {
@@ -746,9 +746,40 @@ public final class SelfTestCommands {
 			Dushiyineng.LOGGER.error("[city-test] 水域过小：{} 格（澄湾 + 澄川应 >= 450000）", water);
 		}
 		int park = plan.count(BayfrontPlan.S_PARK);
-		if (park < 200_000) {
+		if (park < 600_000) {
 			errors++;
-			Dushiyineng.LOGGER.error("[city-test] 公园绿地过小：{} 格（应 >= 200000）", park);
+			Dushiyineng.LOGGER.error("[city-test] 公园绿地过小：{} 格（v3 应 >= 600000）", park);
+		}
+		int blueGreen = water + park;
+		long cityArea = (long) BayfrontPlan.SIZE * BayfrontPlan.SIZE;
+		if (blueGreen * 10L < cityArea * 3L) {
+			errors++;
+			Dushiyineng.LOGGER.error("[city-test] 蓝绿比例不足：{} / {} = {}%（目标 >= 30%）",
+					blueGreen, cityArea, String.format(java.util.Locale.ROOT, "%.2f",
+							blueGreen * 100.0 / cityArea));
+		}
+		int greenPath = plan.count(BayfrontPlan.S_PARK_PATH);
+		if (greenPath < 20_000) {
+			errors++;
+			Dushiyineng.LOGGER.error("[city-test] 绿环/公园步道过少：{} 格（应 >= 20000）", greenPath);
+		}
+		// 翡翠绿环的骨干节点必须落在可步行面（公园步道 / 人行道 / 桥面 / 路面）。
+		int[][] ringWaypoints = {
+				{-560, -640}, {-745, -550}, {-680, -270}, {-550, -225}, {-640, 100},
+				{-612, 540}, {-640, 895}, {-300, 915}, {150, 860}, {520, 652},
+				{640, 640}, {480, 118}, {280, 80}
+		};
+		int ringHits = 0;
+		for (int[] point : ringWaypoints) {
+			if (plan.walkable(point[0], point[1])) {
+				ringHits++;
+			} else {
+				Dushiyineng.LOGGER.error("[city-test] 翡翠绿环节点 ({},{}) 不可步行，码={}",
+						point[0], point[1], plan.surface(point[0], point[1]));
+			}
+		}
+		if (ringHits != ringWaypoints.length) {
+			errors++;
 		}
 		int sidewalk = plan.count(BayfrontPlan.S_SIDEWALK);
 		if (sidewalk < 400_000) {
@@ -780,14 +811,38 @@ public final class SelfTestCommands {
 		}
 		// 3) 建筑 & 地标：515 栋、12 景里 11 座是建筑 + 中央公园（地形）
 		int buildings = plan.buildings().size();
-		if (buildings < 480) {
+		if (buildings < 520) {
 			errors++;
-			Dushiyineng.LOGGER.error("[city-test] 蓝图建筑只有 {} 栋，预期 >= 480", buildings);
+			Dushiyineng.LOGGER.error("[city-test] 蓝图建筑只有 {} 栋，v3 预期 >= 520", buildings);
 		}
 		int landmarks = plan.landmarkBuildings();
-		if (landmarks < 11) {
+		if (landmarks < 14) {
 			errors++;
-			Dushiyineng.LOGGER.error("[city-test] 建筑型地标只有 {} 座，预期 >= 11（+ 中央公园=12景）", landmarks);
+			Dushiyineng.LOGGER.error("[city-test] 建筑型地标只有 {} 座，预期 >= 14（12 景中 11 座 + 3 副塔）",
+					landmarks);
+		}
+		// P4 新模板：3 座副塔 + 客运码头/岸桥 + 小尺度补密必须真的被用上。
+		java.util.Set<String> requiredTemplates = java.util.Set.of(
+				"aurora_tower", "helios_tower", "terra_tower", "harbor_terminal", "gantry_crane",
+				"garden_court", "studio_walkup", "townhouse_c", "small_workshop", "pocket_cafe",
+				"brick_walkup", "alley_house", "corner_office", "bookstore", "flower_kiosk",
+				"corner_bakery");
+		for (String template : requiredTemplates) {
+			if (!plan.templates().contains(template)) {
+				errors++;
+				Dushiyineng.LOGGER.error("[city-test] 缺 P4 模板 {}", template);
+			}
+		}
+		long tallBuildings = plan.buildings().stream().filter(b -> b.h() >= 116).count();
+		if (tallBuildings < 5) {
+			errors++;
+			Dushiyineng.LOGGER.error("[city-test] 116 格以上高塔只有 {} 座，天际线层级不足", tallBuildings);
+		}
+		long footprints = plan.buildings().stream().map(b -> b.w() + "x" + b.d()).distinct().count();
+		if (footprints < 9) {
+			errors++;
+			Dushiyineng.LOGGER.error("[city-test] 建筑占地尺寸只有 {} 种，v3 应 >= 9（32/24/16/48/64…）",
+					footprints);
 		}
 		// 4) 行人、亮窗、环境音
 		int pedestrianCap = CityPedestrianManager.pedestrianCap();
@@ -824,9 +879,11 @@ public final class SelfTestCommands {
 					distinctLines, lines.size());
 		}
 		Dushiyineng.LOGGER.info(
-				"[city-test] 水={} 绿地={} 人行道={} 道路={} 建筑={} 地标={} 线路={}条/{}站 行人上限={} 亮窗={} 环境音={} tower_a 外窗={} 模板错误={} 错误={}",
-				water, park, sidewalk, roadCells, buildings, landmarks, distinctLines, lines.size(),
-				pedestrianCap, legacyLitWindow, ambience, exposedWindows, templateErrors, errors);
+				"[city-test] 水={} 绿地={} 蓝绿={}% 步道={} 绿环节点={}/{} 人行道={} 道路={} 建筑={} 高塔(>=116)={} 占地种类={} 地标={} 线路={}条/{}站 行人上限={} 亮窗={} 环境音={} tower_a 外窗={} 模板错误={} 错误={}",
+				water, park, String.format(java.util.Locale.ROOT, "%.2f", blueGreen * 100.0 / cityArea),
+				greenPath, ringHits, ringWaypoints.length, sidewalk, roadCells, buildings, tallBuildings,
+				footprints, landmarks, distinctLines, lines.size(), pedestrianCap, legacyLitWindow,
+				ambience, exposedWindows, templateErrors, errors);
 		final int errorCount = errors;
 		ctx.getSource().sendSuccess(() -> Component.literal(errorCount == 0
 				? "[city-test] 湾岸都心不变量通过" : "[city-test] 失败，看日志"), false);

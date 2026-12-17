@@ -428,7 +428,7 @@ cd.rectangle([0, 0, W, 10], fill=ACCENT)
 # 页眉
 cd.text((82, 40), "学园都市", font=F("b", 54), fill=INK)
 cd.text((82 + 254, 58), "湾岸都心 · 城市总体规划", font=F("b", 38), fill=INK)
-cd.text((84, 118), "ACADEMY CITY  ·  BAYFRONT MASTERPLAN  v2.0", font=F("b", 18), fill=ACCENT)
+cd.text((84, 118), "ACADEMY CITY  ·  BAYFRONT MASTERPLAN  v3.0", font=F("b", 18), fill=ACCENT)
 tag = "一湾三心 · 两环四轴 · 九区十二景"
 cd.text((W - 82 - cd.textlength(tag, font=F("b", 30)), 58), tag, font=F("b", 30), fill=INK)
 sub = "2048 × 2048 格  ·  现代滨海都市  ·  1 格 ≈ 1 米  ·  上北下南"
@@ -460,10 +460,15 @@ def dashed_path(pts, color, width=3, dash=12, gap=9):
             t += dash + gap
 
 
-# 翡翠绿环（慢行绿道，概念示意）
-GREENWAY = [(-100, -150), (-360, -300), (-620, -650), (-790, -500), (-600, -225), (-420, 360),
-            (-420, 800), (-240, 900), (60, 800), (300, 680), (450, 520), (600, 300),
-            (640, 150), (560, 40), (480, -80), (300, -150), (-100, -150)]
+# 翡翠绿环（P4 已落地：16 格宽绿道 + 4 格步道，按 v3 蓝图实际折线绘制）
+GREENWAY = [(-330, -230), (-410, -275), (-480, -345), (-530, -430), (-560, -530), (-560, -640),
+            (-630, -680), (-690, -625), (-745, -550), (-735, -475), (-710, -380), (-680, -270),
+            (-675, -225), (-550, -225), (-580, -160), (-630, -60), (-640, 100), (-628, 300),
+            (-612, 460), (-612, 540), (-640, 610), (-640, 800), (-650, 860), (-640, 895),
+            (-560, 900), (-400, 910), (-300, 915), (-170, 935), (60, 915), (150, 860),
+            (180, 810), (250, 780), (350, 750), (446, 735), (450, 665), (520, 652),
+            (620, 650), (700, 630), (760, 622), (777, 620), (760, 560), (722, 440),
+            (697, 350), (684, 200), (480, 118), (380, 100), (280, 80), (190, 50), (140, 0)]
 dashed_path(smooth_line(GREENWAY, 8), (92, 158, 96), width=3, dash=10, gap=8)
 
 
@@ -533,6 +538,20 @@ for num, name, zone, wx, wz in LANDMARKS:
     cd.ellipse([sx - r - 2, sy - r - 2, sx + r + 2, sy + r + 2], fill=(255, 255, 255))
     cd.ellipse([sx - r, sy - r, sx + r, sy + r], fill=ACCENT)
     cd.text((sx, sy - 1), str(num), font=F("b", 17), fill=(255, 255, 255), anchor="mm")
+
+# P4 天际线副塔：13 晨星塔 / 14 曜日塔 / 15 叠翠塔
+P4_TOWERS = [
+    (13, "晨星塔", 404, -158),
+    (14, "曜日塔", 488, 182),
+    (15, "叠翠塔", 486, 318),
+]
+for num, name, wx, wz in P4_TOWERS:
+    sx, sy = q(wx, wz)
+    r = 13
+    col = (214, 104, 58)
+    cd.ellipse([sx - r - 2, sy - r - 2, sx + r + 2, sy + r + 2], fill=(255, 255, 255))
+    cd.ellipse([sx - r, sy - r, sx + r, sy + r], fill=col)
+    cd.text((sx, sy - 1), str(num), font=F("b", 15), fill=(255, 255, 255), anchor="mm")
 
 # ---------------------------------------------------------------------------
 # 10) 片区名（深色粗体 + 白色描边）
@@ -669,6 +688,11 @@ for i, (num, name, zone, wx, wz) in enumerate(LANDMARKS):
     cd.text((cx2 + 27, cy2 + 2), name, font=F("", 16), fill=INK)
 y += 6 * 27 + 12
 
+# P4 新增一句话（不占十二景编号）
+cd.text((RX, y), "P4 新增：晨星塔 13 · 曜日塔 14 · 叠翠塔 15 · 潮汐湾客运码头 · 港区岸桥", font=F("", 13), fill=SUB)
+cd.text((RX, y + 19), "翡翠绿环 16 格 · 环城林带 68 格 · 88 个口袋公园 · 蓝绿空间 31.45%", font=F("", 13), fill=SUB)
+y += 48
+
 y = section(y, "参考要点（GitHub）", "WHAT WE BORROW")
 items = [
     ("Arnis", "OSM 真实数据 → 路网分级 / 建筑轮廓与高度 / 用地；用「数据驱动」取代手摆坐标。"),
@@ -693,10 +717,10 @@ cd.text((RX, y), "完整对标、数据格式与实施路线：design/city-map-v
 
 # 页脚
 cd.line([RX, H - 70, RX + RW, H - 70], fill=RULE, width=1)
-cd.text((RX, H - 58), "v2.0 CONCEPT  ·  2026-12-17  ·  Academy City Bayfront Masterplan  ·  light cartographic style",
+cd.text((RX, H - 58), "v3.0 P4 CONCEPT  ·  2026-12-17  ·  Academy City Bayfront Masterplan  ·  light cartographic style",
         font=F("", 13), fill=MUTED)
 
 os.makedirs(DESIGN, exist_ok=True)
-out = os.path.join(DESIGN, "city-map-v2-concept.png")
+out = os.path.join(DESIGN, "city-map-v3-concept.png")
 canvas.save(out, optimize=True)
 print("saved", out, canvas.size)
