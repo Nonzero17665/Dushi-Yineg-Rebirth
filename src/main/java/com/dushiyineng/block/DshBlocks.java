@@ -9,7 +9,12 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 
-/** 城市传送门方块。城市维度入口/返回点都用它。 */
+/**
+ * 城市功能方块：传送门、电梯面板、公交站牌、广告牌与车辆展示。
+ *
+ * <p>道路、路缘、斑马线、井盖、霓虹、亮窗等建筑装饰不再由本模组注册；
+ * 城市生成统一回归原版方块，避免自定义材质与城市建筑风格割裂。
+ */
 public final class DshBlocks {
 	public static final Block CITY_PORTAL = Registry.register(
 			BuiltInRegistries.BLOCK,
@@ -68,28 +73,6 @@ public final class DshBlocks {
 					.strength(-1.0F, 3_600_000.0F)
 					.noLootTable()));
 
-	public static final Block CITY_ASPHALT = road("city_asphalt");
-	public static final Block CITY_CURB = road("city_curb");
-	public static final Block CITY_CROSSWALK = road("city_crosswalk");
-	public static final Block CITY_MANHOLE = road("city_manhole");
-	public static final Block CITY_NEON_CYAN = neon("city_neon_cyan");
-	public static final Block CITY_NEON_MAGENTA = neon("city_neon_magenta");
-	public static final Block CITY_NEON_YELLOW = neon("city_neon_yellow");
-	public static final Block CITY_NEON_RED = neon("city_neon_red");
-
-	/**
-	 * 夜间亮着的窗格。城市生成时把部分朝外的玻璃换成它：
-	 * 既不引入光影依赖，又能在夜里形成「整栋楼有灯亮着」的观感。
-	 */
-	public static final Block CITY_LIT_WINDOW = Registry.register(
-			BuiltInRegistries.BLOCK,
-			ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "city_lit_window"),
-			new Block(BlockBehaviour.Properties.of()
-					.noOcclusion()
-					.lightLevel(state -> 11)
-					.strength(1.5F, 6.0F)
-					.noLootTable()));
-
 	public static final Block WIND_TURBINE = power(PowerKind.WIND);
 	public static final Block SOLAR_ARRAY = power(PowerKind.SOLAR);
 	public static final Block BATTERY_BANK = power(PowerKind.BATTERY);
@@ -103,23 +86,6 @@ public final class DshBlocks {
 						.strength(3.0F, 6.0F)
 						.sound(net.minecraft.world.level.block.SoundType.METAL)
 						.lightLevel(state -> kind.light)));
-	}
-
-	private static Block road(String path) {
-		return Registry.register(BuiltInRegistries.BLOCK,
-				ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, path),
-				new Block(BlockBehaviour.Properties.of().strength(1.5F, 6.0F).noLootTable()));
-	}
-
-	private static Block neon(String path) {
-		return Registry.register(BuiltInRegistries.BLOCK,
-				ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, path),
-				new Block(BlockBehaviour.Properties.of()
-						.noCollission()
-						.noOcclusion()
-						.lightLevel(state -> 15)
-						.strength(0.8F, 3.0F)
-						.noLootTable()));
 	}
 
 	private DshBlocks() {

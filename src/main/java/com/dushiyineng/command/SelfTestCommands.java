@@ -753,13 +753,13 @@ public final class SelfTestCommands {
 			errors++;
 			Dushiyineng.LOGGER.error("[city-test] 行人上限只有 {}，现代街面至少要 40", pedestrianCap);
 		}
-		boolean litWindow = BuiltInRegistries.BLOCK.containsKey(
+		boolean legacyLitWindow = BuiltInRegistries.BLOCK.containsKey(
 				ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "city_lit_window"));
 		boolean ambience = BuiltInRegistries.SOUND_EVENT.containsKey(
 				ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "city_ambience"));
-		if (!litWindow) {
+		if (legacyLitWindow) {
 			errors++;
-			Dushiyineng.LOGGER.error("[city-test] 亮窗方块未注册");
+			Dushiyineng.LOGGER.error("[city-test] 旧 city_lit_window 仍在注册表，建筑装饰方块应已删除");
 		}
 		if (!ambience) {
 			errors++;
@@ -776,7 +776,7 @@ public final class SelfTestCommands {
 		errors += templateErrors;
 		Dushiyineng.LOGGER.info(
 				"[city-test] 中央大道={} 人行道=true 主建筑={} 行人上限={} 亮窗={} 环境音={} tower_a 外窗={} 模板错误={} 错误={}",
-				avenueWidth, buildings, pedestrianCap, litWindow, ambience, exposedWindows,
+				avenueWidth, buildings, pedestrianCap, legacyLitWindow, ambience, exposedWindows,
 				templateErrors, errors);
 		final int errorCount = errors;
 		ctx.getSource().sendSuccess(() -> Component.literal(errorCount == 0

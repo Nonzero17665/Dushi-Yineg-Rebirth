@@ -85,17 +85,17 @@ public final class CityGridFeature extends Feature<NoneFeatureConfiguration> {
 						// 中央广场是行人广场，道路在广场边界终止，不能让大道穿过喷泉和候车亭。
 						set(level, worldX, BASE_Y, worldZ, Blocks.POLISHED_ANDESITE);
 					} else if (isRoad(worldX, worldZ)) {
-						set(level, worldX, BASE_Y, worldZ, DshBlocks.CITY_ASPHALT);
+						set(level, worldX, BASE_Y, worldZ, Blocks.BLACK_CONCRETE);
 						if (isCrosswalk(worldX, worldZ)) {
-							set(level, worldX, BASE_Y, worldZ, DshBlocks.CITY_CROSSWALK);
+							set(level, worldX, BASE_Y, worldZ, Blocks.WHITE_CONCRETE);
 						} else if (isLaneMark(worldX, worldZ)) {
 							set(level, worldX, BASE_Y, worldZ,
 									isArterialMark(worldX, worldZ)
 											? Blocks.YELLOW_CONCRETE : Blocks.WHITE_CONCRETE);
 						} else if (isRoadEdge(worldX, worldZ)) {
-							set(level, worldX, BASE_Y, worldZ, DshBlocks.CITY_CURB);
+							set(level, worldX, BASE_Y, worldZ, Blocks.POLISHED_ANDESITE);
 						} else if (isManhole(worldX, worldZ, level.getSeed())) {
-							set(level, worldX, BASE_Y, worldZ, DshBlocks.CITY_MANHOLE);
+							set(level, worldX, BASE_Y, worldZ, Blocks.POLISHED_BLACKSTONE);
 						}
 					} else if (isSidewalk(worldX, worldZ)) {
 						set(level, worldX, BASE_Y, worldZ, Blocks.SMOOTH_STONE);
@@ -104,7 +104,7 @@ public final class CityGridFeature extends Feature<NoneFeatureConfiguration> {
 							set(level, worldX, BASE_Y + 2, worldZ, Blocks.SEA_LANTERN);
 						} else if (isNeonCorner(worldX, worldZ)) {
 							set(level, worldX, BASE_Y + 1, worldZ, neon(level.getSeed(), worldX, worldZ));
-							set(level, worldX, BASE_Y + 2, worldZ, DshBlocks.CITY_NEON_CYAN);
+							set(level, worldX, BASE_Y + 2, worldZ, Blocks.SEA_LANTERN);
 						} else if (isStreetProp(worldX, worldZ, level.getSeed())) {
 							placeStreetProp(level, worldX, worldZ, level.getSeed());
 						}
@@ -325,9 +325,9 @@ public final class CityGridFeature extends Feature<NoneFeatureConfiguration> {
 			BlockState state = rotation == 0 ? entry.state() : entry.state().rotate(turns);
 			// 朝外的玻璃里抽一部分换成自发光亮窗：夜里看起来是"整栋楼有灯亮着"，
 			// 不依赖光影/资源包；白天则是一块浅色窗格，不影响立面辨识。
-			if (state.is(Blocks.GLASS) && model.exposedGlass().contains(entry.pos())
+			if (isFacadeGlass(state) && model.exposedGlass().contains(entry.pos())
 					&& isLitWindow(level.getSeed(), world)) {
-				state = DshBlocks.CITY_LIT_WINDOW.defaultBlockState();
+				state = litWindowBlock(level.getSeed(), world);
 			}
 			level.setBlock(world, state, Block.UPDATE_CLIENTS);
 			if (entry.nbt() != null) {
@@ -360,7 +360,7 @@ public final class CityGridFeature extends Feature<NoneFeatureConfiguration> {
 		}
 		Set<BlockPos> result = new HashSet<>();
 		for (BlockEntry entry : entries) {
-			if (!entry.state().is(Blocks.GLASS)) {
+			if (!isFacadeGlass(entry.state())) {
 				continue;
 			}
 			BlockPos pos = entry.pos();
@@ -372,6 +372,11 @@ public final class CityGridFeature extends Feature<NoneFeatureConfiguration> {
 		return Set.copyOf(result);
 	}
 
+	/** 幕墙玻璃：旧模板用普通玻璃，读入新模板后改为浅蓝染色玻璃；二者都算可亮窗的窗面。 */
+	private static boolean isFacadeGlass(BlockState state) {
+		return state.is(Blocks.GLASS) || state.is(Blocks.LIGHT_BLUE_STAINED_GLASS);
+	}
+
 	private static boolean isOpen(Map<BlockPos, BlockState> states, BlockPos pos) {
 		BlockState state = states.get(pos);
 		return state == null || state.isAir();
@@ -381,7 +386,24 @@ public final class CityGridFeature extends Feature<NoneFeatureConfiguration> {
 	private static boolean isLitWindow(long seed, BlockPos world) {
 		long value = mix(seed ^ ((long) world.getY() * 0x9E3779B97F4A7C15L),
 				world.getX(), world.getZ());
-		return Math.floorMod(value, 100L) < 38L;
+		return Math.floorMod(value, 100L) < 20L;
+	}
+
+	/** 夜间亮窗：用原版 froglight / 海晶灯 / 菌光体替代旧 city_lit_window，暖冷混合。 */
+	private static BlockState litWindowBlock(long seed, BlockPos world) {
+		long value = mix(seed ^ ((long) world.getY() * 0x9E3779B97F4A7C15L),
+				world.getX(), world.getZ());
+		int pick = (int) Math.floorMod(value >>> 11, 100L);
+		if (pick < 48) {
+			return Blocks.OCHRE_FROGLIGHT.defaultBlockState();
+		}
+		if (pick < 72) {
+			return Blocks.SEA_LANTERN.defaultBlockState();
+		}
+		if (pick < 90) {
+			return Blocks.PEARLESCENT_FROGLIGHT.defaultBlockState();
+		}
+		return Blocks.SHROOMLIGHT.defaultBlockState();
 	}
 
 	/**
@@ -954,10 +976,10 @@ public final class CityGridFeature extends Feature<NoneFeatureConfiguration> {
 
 	private static net.minecraft.world.level.block.Block neon(long seed, int x, int z) {
 		return switch ((int) Math.floorMod(mix(seed, x, z) >>> 23, 4)) {
-			case 0 -> DshBlocks.CITY_NEON_CYAN;
-			case 1 -> DshBlocks.CITY_NEON_MAGENTA;
-			case 2 -> DshBlocks.CITY_NEON_YELLOW;
-			default -> DshBlocks.CITY_NEON_RED;
+			case 0 -> Blocks.SEA_LANTERN;
+			case 1 -> Blocks.PEARLESCENT_FROGLIGHT;
+			case 2 -> Blocks.OCHRE_FROGLIGHT;
+			default -> Blocks.SHROOMLIGHT;
 		};
 	}
 

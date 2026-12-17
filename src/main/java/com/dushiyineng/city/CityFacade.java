@@ -25,10 +25,10 @@ public final class CityFacade {
 	public static final int SIDE_NORTH = 1 << 2;
 	public static final int SIDE_SOUTH = 1 << 3;
 
-	private static final BlockState OFFICE_FIN = Blocks.GRAY_CONCRETE.defaultBlockState();
+	private static final BlockState OFFICE_FIN = Blocks.POLISHED_ANDESITE.defaultBlockState();
 	private static final BlockState LAB_FIN = Blocks.CYAN_CONCRETE.defaultBlockState();
 	private static final BlockState BALCONY_SLAB = Blocks.SMOOTH_QUARTZ_SLAB.defaultBlockState();
-	private static final BlockState HOTEL_SLAB = Blocks.SMOOTH_STONE_SLAB.defaultBlockState();
+	private static final BlockState HOTEL_SLAB = Blocks.POLISHED_ANDESITE_SLAB.defaultBlockState();
 	private static final BlockState BALCONY_RAIL = Blocks.OAK_FENCE.defaultBlockState();
 	private static final BlockState HOTEL_RAIL = Blocks.DARK_OAK_FENCE.defaultBlockState();
 	private static final BlockState CROWN_MAST = Blocks.POLISHED_BLACKSTONE.defaultBlockState();
@@ -49,6 +49,7 @@ public final class CityFacade {
 				continue;
 			}
 			groundFloor(level, origin, style, side, chunk, hash);
+			beltCourses(level, origin, floors, style, side, chunk);
 			if (style == Style.RESIDENTIAL || style == Style.HOTEL) {
 				balconies(level, origin, floors, style, side, chunk, hash, cellX, cellZ);
 			} else if (style == Style.OFFICE || style == Style.LAB) {
@@ -97,10 +98,9 @@ public final class CityFacade {
 					canopyPost(style));
 		}
 		if (style != Style.RESIDENTIAL && style != Style.OFFICE) {
-			// 店招/用途牌：五格宽、两格高，中心一格发光。
+			// 细长的门头灯带：一行五格宽，中心一格光源，比原来 5×2 的色块轻。
 			for (int along = center - 2; along <= center + 2; along++) {
 				setIfAir(level, chunk, at(origin, side, along, 1, canopyY + 1), accent);
-				setIfAir(level, chunk, at(origin, side, along, 1, canopyY + 2), accent);
 			}
 			setIfAir(level, chunk, at(origin, side, center, 1, canopyY + 1), CROWN_LIGHT);
 		}
@@ -133,6 +133,20 @@ public final class CityFacade {
 					setIfAir(level, chunk, at(origin, side, along + 1, 1, y + 1),
 							Blocks.OAK_LEAVES.defaultBlockState());
 				}
+			}
+		}
+	}
+
+	/** 每两层一道外挑薄檐：给大面积玻璃幕墙加一条水平阴影线，减少盒子感。 */
+	private static void beltCourses(WorldGenLevel level, BlockPos origin, int floors, Style style,
+			int side, ChunkPos chunk) {
+		BlockState band = style == Style.OFFICE || style == Style.LAB
+				? Blocks.POLISHED_ANDESITE_SLAB.defaultBlockState()
+				: Blocks.SMOOTH_QUARTZ_SLAB.defaultBlockState();
+		for (int floor = 2; floor < floors; floor += 2) {
+			int y = origin.getY() + floor * 4;
+			for (int along = 1; along < 31; along++) {
+				setIfAir(level, chunk, at(origin, side, along, 1, y), band);
 			}
 		}
 	}
@@ -178,27 +192,22 @@ public final class CityFacade {
 
 	private static BlockState canopy(Style style, long hash) {
 		return switch (style) {
-			case RETAIL -> switch ((int) Math.floorMod(hash >>> 7, 4)) {
-				case 0 -> Blocks.RED_WOOL.defaultBlockState();
-				case 1 -> Blocks.YELLOW_WOOL.defaultBlockState();
-				case 2 -> Blocks.LIGHT_BLUE_WOOL.defaultBlockState();
-				default -> Blocks.ORANGE_WOOL.defaultBlockState();
-			};
+			case RETAIL, OFFICE -> Blocks.POLISHED_DEEPSLATE.defaultBlockState();
 			case HOTEL -> Blocks.GOLD_BLOCK.defaultBlockState();
 			case CIVIC -> Blocks.SMOOTH_QUARTZ.defaultBlockState();
 			case HOSPITAL -> Blocks.WHITE_CONCRETE.defaultBlockState();
 			case ACADEMY -> Blocks.YELLOW_CONCRETE.defaultBlockState();
 			case LIBRARY -> Blocks.DARK_OAK_PLANKS.defaultBlockState();
 			case LAB -> Blocks.CYAN_CONCRETE.defaultBlockState();
-			default -> Blocks.LIGHT_GRAY_CONCRETE.defaultBlockState();
+			default -> Blocks.POLISHED_ANDESITE.defaultBlockState();
 		};
 	}
 
 	private static BlockState accent(Style style, long hash) {
 		return switch (style) {
 			case RETAIL -> switch ((int) Math.floorMod(hash >>> 19, 3)) {
-				case 0 -> Blocks.RED_CONCRETE.defaultBlockState();
-				case 1 -> Blocks.BLUE_CONCRETE.defaultBlockState();
+				case 0 -> Blocks.CYAN_CONCRETE.defaultBlockState();
+				case 1 -> Blocks.LIGHT_BLUE_CONCRETE.defaultBlockState();
 				default -> Blocks.ORANGE_CONCRETE.defaultBlockState();
 			};
 			case HOTEL -> Blocks.GOLD_BLOCK.defaultBlockState();

@@ -23,36 +23,36 @@ AIR = "minecraft:air"
 
 STYLES = {
     "office": {
-        "floor": "minecraft:light_gray_concrete",
-        "roof": "minecraft:smooth_stone",
-        "wall": "minecraft:white_concrete",
-        "spandrel": "minecraft:light_gray_concrete",
+        "floor": "minecraft:polished_andesite",
+        "roof": "minecraft:polished_andesite",
+        "wall": "minecraft:quartz_block",
+        "spandrel": "minecraft:polished_andesite",
         "mullion": "minecraft:polished_diorite",
-        "glass": "minecraft:glass",
+        "glass": "minecraft:light_blue_stained_glass",
         "dark_glass": "minecraft:tinted_glass",
         "accent": "minecraft:cyan_concrete",
         "carpet": "minecraft:light_gray_carpet",
         "interior": "minecraft:smooth_quartz",
     },
     "hotel": {
-        "floor": "minecraft:smooth_stone",
+        "floor": "minecraft:polished_andesite",
         "roof": "minecraft:polished_diorite",
         "wall": "minecraft:quartz_block",
-        "spandrel": "minecraft:white_concrete",
+        "spandrel": "minecraft:quartz_block",
         "mullion": "minecraft:polished_diorite",
-        "glass": "minecraft:glass",
+        "glass": "minecraft:light_blue_stained_glass",
         "dark_glass": "minecraft:tinted_glass",
         "accent": "minecraft:gold_block",
         "carpet": "minecraft:white_carpet",
         "interior": "minecraft:smooth_quartz",
     },
     "apartment": {
-        "floor": "minecraft:light_gray_concrete",
-        "roof": "minecraft:smooth_stone",
-        "wall": "minecraft:white_concrete",
-        "spandrel": "minecraft:light_gray_concrete",
+        "floor": "minecraft:polished_andesite",
+        "roof": "minecraft:polished_andesite",
+        "wall": "minecraft:quartz_block",
+        "spandrel": "minecraft:polished_andesite",
         "mullion": "minecraft:birch_planks",
-        "glass": "minecraft:glass",
+        "glass": "minecraft:light_blue_stained_glass",
         "dark_glass": "minecraft:tinted_glass",
         "accent": "minecraft:oak_planks",
         "carpet": "minecraft:light_gray_carpet",
@@ -61,10 +61,10 @@ STYLES = {
     "hospital": {
         "floor": "minecraft:smooth_quartz",
         "roof": "minecraft:polished_diorite",
-        "wall": "minecraft:white_concrete",
+        "wall": "minecraft:quartz_block",
         "spandrel": "minecraft:light_blue_concrete",
-        "mullion": "minecraft:white_concrete",
-        "glass": "minecraft:glass",
+        "mullion": "minecraft:quartz_block",
+        "glass": "minecraft:light_blue_stained_glass",
         "dark_glass": "minecraft:tinted_glass",
         "accent": "minecraft:red_concrete",
         "carpet": "minecraft:light_blue_carpet",
@@ -74,9 +74,9 @@ STYLES = {
         "floor": "minecraft:polished_diorite",
         "roof": "minecraft:polished_deepslate",
         "wall": "minecraft:polished_diorite",
-        "spandrel": "minecraft:white_concrete",
+        "spandrel": "minecraft:quartz_block",
         "mullion": "minecraft:polished_blackstone",
-        "glass": "minecraft:glass",
+        "glass": "minecraft:light_blue_stained_glass",
         "dark_glass": "minecraft:tinted_glass",
         "accent": "minecraft:gold_block",
         "carpet": "minecraft:gray_carpet",
@@ -84,35 +84,35 @@ STYLES = {
     },
     "mall": {
         "floor": "minecraft:polished_diorite",
-        "roof": "minecraft:smooth_stone",
-        "wall": "minecraft:white_concrete",
-        "spandrel": "minecraft:white_concrete",
+        "roof": "minecraft:polished_andesite",
+        "wall": "minecraft:quartz_block",
+        "spandrel": "minecraft:quartz_block",
         "mullion": "minecraft:polished_diorite",
-        "glass": "minecraft:glass",
-        "dark_glass": "minecraft:glass",
+        "glass": "minecraft:light_blue_stained_glass",
+        "dark_glass": "minecraft:light_blue_stained_glass",
         "accent": "minecraft:cyan_concrete",
         "carpet": "minecraft:white_carpet",
         "interior": "minecraft:smooth_quartz",
     },
     "transit": {
         "floor": "minecraft:polished_andesite",
-        "roof": "minecraft:smooth_stone",
-        "wall": "minecraft:light_gray_concrete",
-        "spandrel": "minecraft:gray_concrete",
+        "roof": "minecraft:polished_andesite",
+        "wall": "minecraft:polished_andesite",
+        "spandrel": "minecraft:polished_deepslate",
         "mullion": "minecraft:polished_blackstone",
-        "glass": "minecraft:glass",
+        "glass": "minecraft:light_blue_stained_glass",
         "dark_glass": "minecraft:tinted_glass",
         "accent": "minecraft:yellow_concrete",
         "carpet": "minecraft:gray_carpet",
-        "interior": "minecraft:smooth_stone",
+        "interior": "minecraft:polished_andesite",
     },
     "lab": {
         "floor": "minecraft:smooth_quartz",
-        "roof": "minecraft:smooth_stone",
-        "wall": "minecraft:white_concrete",
+        "roof": "minecraft:polished_andesite",
+        "wall": "minecraft:quartz_block",
         "spandrel": "minecraft:light_blue_concrete",
         "mullion": "minecraft:polished_diorite",
-        "glass": "minecraft:glass",
+        "glass": "minecraft:light_blue_stained_glass",
         "dark_glass": "minecraft:light_blue_stained_glass",
         "accent": "minecraft:cyan_concrete",
         "carpet": "minecraft:light_gray_carpet",
@@ -231,8 +231,10 @@ class Canvas:
         partition(self, *args, **kwargs)
 
     def building_neon(self, x, y, z, seed=0):
-        colors = ("cyan", "magenta", "yellow", "red")
-        self.set(x, y, z, "dushiyineng:city_neon_" + colors[abs(seed) % 4])
+        # 原版光源替代自定义霓虹方块：冷青、珠光、暖金、林绿四色。
+        colors = ("minecraft:sea_lantern", "minecraft:pearlescent_froglight",
+                  "minecraft:ochre_froglight", "minecraft:shroomlight")
+        self.set(x, y, z, colors[abs(seed) % 4])
 
     def billboard(self, x, y, z, ad=0, facing="north"):
         tag = Compound({
@@ -336,8 +338,8 @@ def desk(c: Canvas, x, y, z, width=2):
     c.set(x, y, z, "minecraft:smooth_quartz")
     if width > 1:
         c.set(x + 1, y, z, "minecraft:smooth_quartz")
-    c.set(x, y + 1, z, "minecraft:black_concrete")
-    c.set(x + 1, y + 1, z, "minecraft:black_concrete")
+    c.set(x, y + 1, z, "minecraft:polished_blackstone")
+    c.set(x + 1, y + 1, z, "minecraft:polished_blackstone")
 
 
 def chair(c: Canvas, x, y, z, facing="south"):
@@ -376,7 +378,7 @@ def roof(c: Canvas, y: int, x0: int, z0: int, x1: int, z1: int, style: str, skip
         return
     # 设备间/机房：所有类型都有，放在西北角
     c.fill(x0 + 2, y + 1, z0 + 2, x0 + 9, y + 2, z0 + 8, "minecraft:iron_block")
-    c.fill(x0 + 3, y + 3, z0 + 3, x0 + 8, y + 3, z0 + 7, "minecraft:light_gray_concrete")
+    c.fill(x0 + 3, y + 3, z0 + 3, x0 + 8, y + 3, z0 + 7, "minecraft:polished_andesite")
     for x in (x0 + 3, x0 + 6, x0 + 8):
         c.set(x, y + 1, z0 + 8, "minecraft:iron_trapdoor",
               {"facing": "north", "half": "bottom", "open": "false", "waterlogged": "false"})
@@ -399,7 +401,7 @@ def roof(c: Canvas, y: int, x0: int, z0: int, x1: int, z1: int, style: str, skip
                 c.set(x, y + 1, z, "minecraft:oak_log")
                 c.set(x, y + 2, z, "minecraft:oak_leaves")
                 c.set(x, y + 3, z, "minecraft:oak_leaves")
-                c.set(x + 2, y + 1, z + 2, "minecraft:white_concrete")
+                c.set(x + 2, y + 1, z + 2, "minecraft:quartz_block")
                 c.set(x + 2, y + 2, z + 2, "minecraft:potted_bamboo")
         for x in range(x0 + 14, x1 - 2, 6):
             c.set(x, y + 1, z0 + 6, "minecraft:spruce_stairs",
@@ -418,13 +420,13 @@ def roof(c: Canvas, y: int, x0: int, z0: int, x1: int, z1: int, style: str, skip
         for x in range(hx0, hx1 + 1):
             for z in range(hz0, hz1 + 1):
                 edge = x in (hx0, hx1) or z in (hz0, hz1)
-                c.set(x, y + 1, z, "minecraft:red_concrete" if edge else "minecraft:light_gray_concrete")
+                c.set(x, y + 1, z, "minecraft:red_concrete" if edge else "minecraft:polished_andesite")
         for x in (x0 + 17, x0 + 23):
             for z in range(hz0 + 3, hz1 - 2):
-                c.set(x, y + 2, z, "minecraft:white_concrete")
+                c.set(x, y + 2, z, "minecraft:quartz_block")
         for z in range(hz0 + 4, hz0 + 6):
             for x in range(x0 + 19, x0 + 22):
-                c.set(x, y + 2, z, "minecraft:white_concrete")
+                c.set(x, y + 2, z, "minecraft:quartz_block")
     if style == "hotel":
         # 屋顶酒吧：木平台 + 吧台 + 沙发
         for x in range(x0 + 12, x1 - 1):
@@ -551,7 +553,7 @@ def _coffee_table(c: Canvas, y: int, x: int, z: int, width=2, depth=1):
 
 
 def _tv(c: Canvas, y: int, x: int, z: int):
-    c.set(x, y + 1, z, "minecraft:black_concrete")
+    c.set(x, y + 1, z, "minecraft:polished_blackstone")
     c.set(x, y + 2, z, "minecraft:black_stained_glass")
 
 
@@ -559,7 +561,7 @@ def _kitchen_counter(c: Canvas, y: int, x0: int, z0: int, x1: int, z1: int, sink
     """L 形操作台；白色柜体 + 水槽/炉灶。"""
     for x in range(min(x0, x1), max(x0, x1) + 1):
         for z in range(min(z0, z1), max(z0, z1) + 1):
-            c.set(x, y + 1, z, "minecraft:white_concrete")
+            c.set(x, y + 1, z, "minecraft:quartz_block")
     if sink:
         c.set(x0, y + 1, z0, "minecraft:water_cauldron")
     c.set(x1, y + 1, z1, "minecraft:smoker")
@@ -584,14 +586,14 @@ def _office_floor(c: Canvas, y: int, level: int):
     c.fill(1, b, 19, 30, b, 30, "minecraft:light_gray_carpet")
 
     # 北侧东端：玻璃会议室（x=20..30）。玻璃隔断 + 长桌 + 白板。
-    _wall_z(c, y, 19, 1, 12, gaps=(5,), mat="minecraft:glass")
+    _wall_z(c, y, 19, 1, 12, gaps=(5,), mat="minecraft:light_blue_stained_glass")
     for x in range(22, 29):
         c.set(x, b, 5, "minecraft:smooth_quartz")
         if x % 2 == 0:
             c.set(x, b, 6, "minecraft:smooth_quartz")
             chair(c, x, b, 4, "south")
             chair(c, x, b, 7, "north")
-    board = "minecraft:black_concrete" if mode == 2 else "minecraft:white_concrete"
+    board = "minecraft:polished_blackstone" if mode == 2 else "minecraft:quartz_block"
     for x in range(22, 29):
         c.set(x, y + 2, 1, board)
         c.set(x, y + 3, 1, board)
@@ -627,8 +629,8 @@ def _office_floor(c: Canvas, y: int, level: int):
     _kitchen_counter(c, y, 1, 30, 8, 30, sink=True)
     c.set(4, b, 30, "minecraft:smoker")
     c.set(6, b, 30, "minecraft:barrel")
-    c.set(8, b, 30, "minecraft:white_concrete")
-    c.set(8, y + 2, 30, "minecraft:white_concrete")
+    c.set(8, b, 30, "minecraft:quartz_block")
+    c.set(8, y + 2, 30, "minecraft:quartz_block")
     for x in (2, 3, 4, 5):
         c.set(x, b, 24, "minecraft:smooth_quartz")
     for x in (2, 4):
@@ -689,7 +691,7 @@ def _hotel_room(c: Canvas, y: int, xa: int, xb: int, north: bool, level: int, in
     # 窗边书桌 + 椅子
     c.set(xb - 1, b, zz(1), "minecraft:smooth_quartz")
     c.set(xb - 2, b, zz(1), "minecraft:smooth_quartz")
-    c.set(xb - 1, y + 2, zz(1), "minecraft:black_concrete")
+    c.set(xb - 1, y + 2, zz(1), "minecraft:polished_blackstone")
     chair(c, xb - 1, b, zz(2), "north" if north else "south")
     # 行李架 / 迷你吧 / 电视
     c.set(xa, b, zz(8), "minecraft:barrel")
@@ -699,7 +701,7 @@ def _hotel_room(c: Canvas, y: int, xa: int, xb: int, north: bool, level: int, in
         # 套房布局：多一组沙发
         _sofa(c, y, xa + 1, zz(6), width=2, facing="south" if north else "north")
     # 卫浴带：玻璃隔断、洗手池、淋浴、马桶
-    _wall_z(c, y, xb, zz(9), zz(11), gaps=(zz(10),), mat="minecraft:glass")
+    _wall_z(c, y, xb, zz(9), zz(11), gaps=(zz(10),), mat="minecraft:light_blue_stained_glass")
     c.set(xa + 1, b, zz(11), "minecraft:water_cauldron")
     c.set(xb - 1, b, zz(11), "minecraft:cauldron")
     c.set(xa + 1, b, zz(10), "minecraft:iron_trapdoor",
@@ -731,7 +733,7 @@ def _hotel_floor(c: Canvas, y: int, level: int):
     # 西北角布草/服务间（楼梯井北侧）
     _wall_z(c, y, 6, 1, 8, gaps=(5,))
     for x in range(1, 6):
-        c.set(x, b, 8, "minecraft:white_concrete")
+        c.set(x, b, 8, "minecraft:quartz_block")
     for x in (1, 2, 3):
         c.set(x, b, 1, "minecraft:barrel")
     _sign(c, y, 2, 5, ["布草间", "LINEN"])
@@ -773,7 +775,7 @@ def _apartment_unit(c: Canvas, y: int, xa: int, xb: int, north: bool, level: int
     chair(c, center + 2, b, zz(9), "north" if north else "south")
     # 厨房：沿右墙操作台 + 冰箱
     for z in range(zz(8), zz(11) + 1, -1 if not north else 1):
-        c.set(xb, b, z, "minecraft:white_concrete")
+        c.set(xb, b, z, "minecraft:quartz_block")
     c.set(xb, b, zz(8), "minecraft:smoker")
     c.set(xb, b, zz(11), "minecraft:barrel")
     # 卫浴：靠走廊的封闭小间
@@ -845,7 +847,7 @@ def _hospital_ward(c: Canvas, y: int, xa: int, xb: int, north: bool, level: int,
             continue
         bed(c, x, b, zz(2), "south" if north else "north")
         c.set(x + 1, b, zz(1), "minecraft:light_blue_concrete")
-        c.set(x + 1, y + 2, zz(1), "minecraft:white_concrete")
+        c.set(x + 1, y + 2, zz(1), "minecraft:quartz_block")
         # 吊帘杆（白色玻璃作隔断）
         if i < 2 and x + 2 < xb:
             _wall_z(c, y, x + 2, zz(0), zz(4), gaps=(zz(2),), mat="minecraft:white_stained_glass")
@@ -866,7 +868,7 @@ def _hospital_clinic(c: Canvas, y: int, xa: int, xb: int, north: bool, level: in
     chair(c, xa + 3, b, zz(5), "south" if north else "north")
     # 检查床 + 柜子
     bed(c, xb - 2, b, zz(2), "south" if north else "north")
-    c.set(xb, b, zz(2), "minecraft:white_concrete")
+    c.set(xb, b, zz(2), "minecraft:quartz_block")
     c.set(xa + 1, b, zz(2), "minecraft:cauldron")
     _sign(c, y, xa + 1, zz(10), ["诊室", f"CLINIC {level}{index:02d}"])
 
@@ -909,7 +911,7 @@ def _civic_floor(c: Canvas, y: int, level: int):
     c.fill(1, b, 1, 30, b, 12, "minecraft:gray_carpet")
     c.fill(1, b, 19, 30, b, 30, "minecraft:gray_carpet")
     # 北侧东端会议室
-    _wall_z(c, y, 19, 1, 12, gaps=(5,), mat="minecraft:glass")
+    _wall_z(c, y, 19, 1, 12, gaps=(5,), mat="minecraft:light_blue_stained_glass")
     for x in range(22, 29):
         c.set(x, b, 5, "minecraft:smooth_quartz")
         if x % 2 == 0:
@@ -937,7 +939,7 @@ def _civic_floor(c: Canvas, y: int, level: int):
     for x in range(2, 15, 3):
         c.set(x, b, 24, "minecraft:smooth_quartz")
         c.set(x + 1, b, 24, "minecraft:smooth_quartz")
-        c.set(x, y + 2, 24, "minecraft:black_concrete")
+        c.set(x, y + 2, 24, "minecraft:polished_blackstone")
         chair(c, x, b, 25, "north")
     _sign(c, y, 2, 20, ["窗口服务", "SERVICE"])
     # 南侧东端办公室
@@ -1000,8 +1002,8 @@ def _classroom(c: Canvas, y: int, xa: int, xb: int, north: bool, level: int, ind
     c.fill(xa, y, min(zz(0), zz(11)), xb, y, max(zz(0), zz(11)), "minecraft:birch_planks")
     # 黑板在靠走廊一侧，讲台在前
     for x in range(xa + 1, xb):
-        c.set(x, y + 2, zz(11), "minecraft:black_concrete")
-        c.set(x, y + 3, zz(11), "minecraft:black_concrete")
+        c.set(x, y + 2, zz(11), "minecraft:polished_blackstone")
+        c.set(x, y + 3, zz(11), "minecraft:polished_blackstone")
     desk(c, xa + 2, b, zz(10), width=2)
     chair(c, xa + 2, b, zz(9), "south" if north else "north")
     # 学生课桌三列四排
@@ -1054,14 +1056,14 @@ def _retail_store(c: Canvas, y: int, xa: int, xb: int, north: bool, level: int, 
             elif kind == 1:
                 c.set(x, b, zz(rel), "minecraft:bookshelf")
             elif kind == 2:
-                c.set(x, b, zz(rel), "minecraft:black_concrete")
+                c.set(x, b, zz(rel), "minecraft:polished_blackstone")
                 c.set(x, y + 2, zz(rel), "minecraft:cyan_stained_glass")
             else:
                 c.set(x, b, zz(rel), "minecraft:barrel")
     # 收银台沿一侧布置，不挡入口
     for rel in range(5, 10):
         c.set(xb, b, zz(rel), "minecraft:smooth_quartz")
-    c.set(xb, b, zz(7), "minecraft:black_concrete")
+    c.set(xb, b, zz(7), "minecraft:polished_blackstone")
     _sign(c, y, xa + 1, zz(10), ["店铺", f"SHOP {level}{shop:02d}"])
 
 
@@ -1069,8 +1071,8 @@ def _retail_floor(c: Canvas, y: int, level: int):
     b = y + 1
     _corridor(c, y)
     _stairwell_shell(c, y)
-    _wall_x(c, y, 13, 1, 30, gaps=(4, 12, 25), mat="minecraft:glass")
-    _wall_x(c, y, 18, 1, 30, gaps=(5, 15, 25), mat="minecraft:glass")
+    _wall_x(c, y, 13, 1, 30, gaps=(4, 12, 25), mat="minecraft:light_blue_stained_glass")
+    _wall_x(c, y, 18, 1, 30, gaps=(5, 15, 25), mat="minecraft:light_blue_stained_glass")
     c.fill(1, y, 1, 30, y, 12, "minecraft:polished_diorite")
     c.fill(1, y, 19, 30, y, 30, "minecraft:polished_diorite")
     # 北侧两间大店（避开楼梯井），南侧三间店
@@ -1102,7 +1104,7 @@ def _lab_floor(c: Canvas, y: int, level: int):
     c.fill(1, b, 19, 30, b, 30, "minecraft:light_gray_carpet")
     # 北侧两间实验室
     _wall_z(c, y, 6, 1, 8, gaps=(5,))
-    _wall_z(c, y, 19, 1, 12, gaps=(5,), mat="minecraft:glass")
+    _wall_z(c, y, 19, 1, 12, gaps=(5,), mat="minecraft:light_blue_stained_glass")
     for xa, xb in ((7, 18), (20, 30)):
         c.fill(xa, y, 1, xb, y, 12, "minecraft:smooth_quartz")
         for z in (4, 8):
@@ -1111,18 +1113,18 @@ def _lab_floor(c: Canvas, y: int, level: int):
                 c.set(x + 1, b, z, "minecraft:smooth_quartz")
                 if (x + z) % 3 == 0:
                     c.set(x, b, z, "minecraft:cauldron")
-            c.set(xa + 2, y + 2, 11, "minecraft:glass")
+            c.set(xa + 2, y + 2, 11, "minecraft:light_blue_stained_glass")
         _sign(c, y, xa + 1, 10, ["实验室", f"LAB {level}"])
     # 西北角准备间
     for x in (1, 2, 3):
         c.set(x, b, 1, "minecraft:barrel")
     _sign(c, y, 2, 5, ["准备间", "PREP"])
     # 南侧服务器机房 + 研究办公室
-    _wall_z(c, y, 11, 19, 30, gaps=(24,), mat="minecraft:glass")
+    _wall_z(c, y, 11, 19, 30, gaps=(24,), mat="minecraft:light_blue_stained_glass")
     _wall_z(c, y, 22, 19, 30, gaps=(24,))
     for z in (21, 24, 27, 30):
         for x in (2, 5, 8):
-            c.set(x, b, z, "minecraft:black_concrete")
+            c.set(x, b, z, "minecraft:polished_blackstone")
             c.set(x, y + 2, z, "minecraft:light_blue_stained_glass")
     _sign(c, y, 2, 20, ["机房", "SERVER"])
     for x in (13, 17):
@@ -1195,7 +1197,7 @@ def _canteen_floor(c: Canvas, y: int, level: int):
     for x in range(2, 12, 3):
         c.set(x, b, 21, "minecraft:smoker")
     for x in range(2, 12, 2):
-        c.set(x, b, 29, "minecraft:white_concrete")
+        c.set(x, b, 29, "minecraft:quartz_block")
     c.set(3, b, 29, "minecraft:water_cauldron")
     c.set(7, b, 29, "minecraft:barrel")
     _sign(c, y, 2, 20, ["取餐口", "SERVING"])
@@ -1220,9 +1222,9 @@ def _retail_lobby(c: Canvas, y: int):
     # 收银台靠东侧
     for z in range(4, 10):
         c.set(27, b, z, "minecraft:smooth_quartz")
-    c.set(27, b, 6, "minecraft:black_concrete")
+    c.set(27, b, 6, "minecraft:polished_blackstone")
     for z in range(4, 10):
-        c.set(28, b, z, "minecraft:white_concrete")
+        c.set(28, b, z, "minecraft:quartz_block")
     _sign(c, y, 26, 3, ["收银", "CHECKOUT"])
     # 货架通道
     for z in (5, 8, 11, 20, 23, 26):
@@ -1245,7 +1247,7 @@ def _lab_lobby(c: Canvas, y: int):
     _wall_x(c, y, 13, 2, 6, gaps=(4,))
     for x in range(19, 25):
         c.set(x, b, 3, "minecraft:smooth_quartz")
-        c.set(x, y + 2, 3, "minecraft:black_concrete")
+        c.set(x, y + 2, 3, "minecraft:polished_blackstone")
     _sign(c, y, 18, 2, ["安检 / 登记", "SECURITY"])
     for x in (26, 27, 28, 29):
         c.set(x, b, 8, "minecraft:barrel")
@@ -1294,7 +1296,7 @@ def compact_lobby(c: Canvas, y: int, kind: str = "civic"):
     for x in range(19, 26):
         c.set(x, b, 3, "minecraft:smooth_quartz")
     for x in range(19, 26, 2):
-        c.set(x, y + 2, 3, "minecraft:black_concrete")
+        c.set(x, y + 2, 3, "minecraft:polished_blackstone")
         chair(c, x, b, 4, "south")
     _sign(c, y, 18, 2, ["接待", "RECEPTION"])
     # 电梯厅导视
@@ -1344,7 +1346,7 @@ def compact_lobby(c: Canvas, y: int, kind: str = "civic"):
         _sign(c, y, 4, 15, ["图书馆大厅", "LIBRARY"])
     elif kind == "canteen":
         for x in range(19, 27):
-            c.set(x, b, 3, "minecraft:smoker" if x % 2 == 0 else "minecraft:white_concrete")
+            c.set(x, b, 3, "minecraft:smoker" if x % 2 == 0 else "minecraft:quartz_block")
         _sign(c, y, 18, 2, ["取餐口", "SERVING"])
         _sign(c, y, 4, 15, ["食堂", "CANTEEN"])
     else:
@@ -1501,29 +1503,29 @@ def emergency_canopy(c, y, x0, z0, x1, z1):
 
 def build_civic():
     add_standard("bureau_hq", "civic", floors=7, seed=1)
-    add_standard("police_station", style_variant("civic", wall="minecraft:light_gray_concrete",
+    add_standard("police_station", style_variant("civic", wall="minecraft:polished_andesite",
                  mullion="minecraft:polished_blackstone", accent="minecraft:blue_concrete"),
                  floors=5, seed=2, interior="civic")
     add_standard("fire_station", style_variant("civic", wall="minecraft:red_concrete",
-                 spandrel="minecraft:light_gray_concrete", accent="minecraft:white_concrete"),
+                 spandrel="minecraft:polished_andesite", accent="minecraft:quartz_block"),
                  floors=4, seed=3, interior="industrial")
-    add_standard("bank", style_variant("civic", wall="minecraft:white_concrete",
-                 accent="minecraft:gold_block", glass="minecraft:glass"), floors=6, seed=4,
+    add_standard("bank", style_variant("civic", wall="minecraft:quartz_block",
+                 accent="minecraft:gold_block", glass="minecraft:light_blue_stained_glass"), floors=6, seed=4,
                  interior="civic")
     add_standard("library", style_variant("civic", wall="minecraft:oak_planks",
                  mullion="minecraft:birch_planks", accent="minecraft:bookshelf",
                  floor="minecraft:birch_planks", interior="minecraft:bookshelf"),
                  floors=5, seed=5, interior="library")
     add_standard("academy", style_variant("civic", wall="minecraft:stone_bricks",
-                 mullion="minecraft:stone_bricks", accent="minecraft:black_concrete"),
+                 mullion="minecraft:stone_bricks", accent="minecraft:polished_blackstone"),
                  floors=6, seed=6, interior="academy")
-    add_standard("training_hall", style_variant("civic", wall="minecraft:smooth_stone",
+    add_standard("training_hall", style_variant("civic", wall="minecraft:polished_andesite",
                  accent="minecraft:orange_concrete"), floors=5, seed=7, interior="academy")
     add_standard("dormitory", "apartment", floors=6, seed=8, interior="apartment")
     add_standard("cafeteria", style_variant("mall", wall="minecraft:oak_planks",
                  mullion="minecraft:bricks", floor="minecraft:oak_planks",
                  accent="minecraft:orange_concrete"), floors=3, seed=9, interior="canteen")
-    add_standard("community_center", style_variant("civic", wall="minecraft:light_gray_concrete",
+    add_standard("community_center", style_variant("civic", wall="minecraft:polished_andesite",
                  accent="minecraft:green_concrete"), floors=3, seed=10, interior="civic")
 
 
@@ -1531,7 +1533,7 @@ def build_retail():
     add_standard("market", style_variant("mall", wall="minecraft:deepslate_tiles",
                  mullion="minecraft:polished_blackstone", floor="minecraft:polished_andesite"),
                  floors=4, seed=11, interior="retail")
-    add_standard("convenience", style_variant("mall", wall="minecraft:white_concrete",
+    add_standard("convenience", style_variant("mall", wall="minecraft:quartz_block",
                  accent="minecraft:green_concrete"), floors=2, seed=12, interior="retail")
     add_standard("shop", style_variant("mall", wall="minecraft:bricks",
                  mullion="minecraft:bricks", accent="minecraft:red_concrete"), floors=3, seed=13,
@@ -1541,9 +1543,9 @@ def build_retail():
 def build_industrial():
     add_standard("power_station", style_variant("transit", accent="minecraft:yellow_concrete"),
                  floors=3, seed=14, interior="industrial")
-    add_standard("water_tower", style_variant("transit", wall="minecraft:light_gray_concrete",
-                 floor="minecraft:smooth_stone"), floors=5, seed=15, interior="industrial")
-    add_standard("warehouse", style_variant("transit", wall="minecraft:gray_concrete",
+    add_standard("water_tower", style_variant("transit", wall="minecraft:polished_andesite",
+                 floor="minecraft:polished_andesite"), floors=5, seed=15, interior="industrial")
+    add_standard("warehouse", style_variant("transit", wall="minecraft:polished_deepslate",
                  mullion="minecraft:polished_deepslate"), floors=4, seed=16, interior="industrial")
 
 
@@ -1551,26 +1553,26 @@ def build_industrial():
 
 def build_infill():
     """现代都市的低层/中层街区建筑，用于避免全城只有高层塔楼。"""
-    add_standard("rowhouse", style_variant("apartment", wall="minecraft:white_concrete",
+    add_standard("rowhouse", style_variant("apartment", wall="minecraft:quartz_block",
                  mullion="minecraft:oak_planks", accent="minecraft:orange_concrete"),
                  floors=4, seed=21, interior="apartment")
-    add_standard("rowhouse_b", style_variant("apartment", wall="minecraft:light_gray_concrete",
+    add_standard("rowhouse_b", style_variant("apartment", wall="minecraft:polished_andesite",
                  mullion="minecraft:birch_planks", accent="minecraft:cyan_concrete"),
                  floors=4, seed=22, interior="apartment")
     add_standard("corner_shop", style_variant("mall", wall="minecraft:bricks",
                  mullion="minecraft:bricks", accent="minecraft:red_concrete"),
                  floors=2, seed=23, interior="retail")
-    add_standard("low_office", style_variant("office", wall="minecraft:white_concrete",
+    add_standard("low_office", style_variant("office", wall="minecraft:quartz_block",
                  mullion="minecraft:polished_diorite", accent="minecraft:cyan_concrete"),
                  floors=4, seed=24, interior="office")
-    add_standard("workshop", style_variant("transit", wall="minecraft:gray_concrete",
+    add_standard("workshop", style_variant("transit", wall="minecraft:polished_deepslate",
                  mullion="minecraft:polished_deepslate", accent="minecraft:orange_concrete"),
                  floors=3, seed=25, interior="industrial")
-    add_standard("parking_garage", style_variant("transit", wall="minecraft:light_gray_concrete",
-                 mullion="minecraft:gray_concrete", accent="minecraft:yellow_concrete"),
+    add_standard("parking_garage", style_variant("transit", wall="minecraft:polished_andesite",
+                 mullion="minecraft:polished_deepslate", accent="minecraft:yellow_concrete"),
                  floors=2, seed=26, interior="industrial")
     add_standard("residential_block", "apartment", floors=6, seed=27, interior="apartment")
-    add_standard("civic_hall", style_variant("civic", wall="minecraft:light_gray_concrete",
+    add_standard("civic_hall", style_variant("civic", wall="minecraft:polished_andesite",
                  accent="minecraft:green_concrete"), floors=3, seed=28, interior="civic")
 
 
@@ -1610,12 +1612,12 @@ def build_mall():
             # 上层环绕中庭的玻璃栏板、店铺与休息区
             for x in range(20, 37):
                 for z in (20, 36):
-                    c.set(x, y + 1, z, "minecraft:glass")
-                    c.set(x, y + 2, z, "minecraft:glass")
+                    c.set(x, y + 1, z, "minecraft:light_blue_stained_glass")
+                    c.set(x, y + 2, z, "minecraft:light_blue_stained_glass")
             for z in range(21, 36):
                 for x in (20, 36):
-                    c.set(x, y + 1, z, "minecraft:glass")
-                    c.set(x, y + 2, z, "minecraft:glass")
+                    c.set(x, y + 1, z, "minecraft:light_blue_stained_glass")
+                    c.set(x, y + 2, z, "minecraft:light_blue_stained_glass")
             for x in range(2, w - 2, 8):
                 c.partition(y, x, 1, x, 10)
                 c.partition(y, x, d - 10, x, d - 2)
@@ -1634,11 +1636,11 @@ def build_mall():
                   {"facing": "south", "half": "bottom", "shape": "straight", "waterlogged": "false"})
         stairs(c, y)
     # 中庭玻璃顶与结构梁
-    c.fill(20, 16, 20, 36, 16, 36, "minecraft:glass")
+    c.fill(20, 16, 20, 36, 16, 36, "minecraft:light_blue_stained_glass")
     for x in range(20, 37, 4):
-        c.fill(x, 16, 20, x, 16, 36, "minecraft:light_gray_concrete")
+        c.fill(x, 16, 20, x, 16, 36, "minecraft:polished_andesite")
     for z in range(20, 37, 4):
-        c.fill(20, 16, z, 36, 16, z, "minecraft:light_gray_concrete")
+        c.fill(20, 16, z, 36, 16, z, "minecraft:polished_andesite")
     c.set(28, 16, 28, "minecraft:sea_lantern")
     c.billboard(28, 6, 0, 2, "north")
     for x in range(2, w - 2, 8):
@@ -1659,7 +1661,7 @@ def build_bus_terminal():
           {"type": "bottom", "waterlogged": "false"})
     c.set(7, 1, 5, "minecraft:smooth_quartz_slab",
           {"type": "bottom", "waterlogged": "false"})
-    c.set(8, 1, 5, "minecraft:black_concrete")
+    c.set(8, 1, 5, "minecraft:polished_blackstone")
     c.sign(6, 1, 4, ["售票", "TICKETS"], 8)
     for x in range(3, 9, 3):
         chair(c, x, 1, 8, "north")
@@ -1670,10 +1672,10 @@ def build_bus_terminal():
     c.sign(12, 1, 7, ["发车信息", "DEPARTURES"], 8)
     # 东侧候车雨棚
     for z in range(3, 21):
-        c.set(22, 4, z, "minecraft:light_gray_concrete")
-        c.set(23, 4, z, "minecraft:light_gray_concrete")
+        c.set(22, 4, z, "minecraft:polished_andesite")
+        c.set(23, 4, z, "minecraft:polished_andesite")
         c.set(22, 1, z, "minecraft:iron_bars")
-    c.set(22, 1, 3, "minecraft:light_gray_concrete")
+    c.set(22, 1, 3, "minecraft:polished_andesite")
     # 大厅上部玻璃与高窗
     for y in (4, 5):
         for x in range(0, 25):
@@ -1768,7 +1770,7 @@ def build_subway():
     for x in range(9, 16):
         for y in range(19, 22):
             c.set(x, y, 0, AIR)
-    c.fill(0, 22, 0, 24, 22, 24, "minecraft:smooth_stone")
+    c.fill(0, 22, 0, 24, 22, 24, "minecraft:polished_andesite")
     for x in range(1, 24):
         for z in (0, 24):
             c.set(x, 23, z, st["mullion"])
@@ -1783,7 +1785,7 @@ def build_subway():
     # 地面售票厅：自动售票机、闸机、候车座椅
     for x in (5, 8):
         c.set(x, 19, 8, "minecraft:polished_andesite")
-        c.set(x, 20, 8, "minecraft:black_concrete")
+        c.set(x, 20, 8, "minecraft:polished_blackstone")
         c.sign(x, 19, 7, ["自动售票", "TICKETS"], 8)
     for x in (17, 20):
         chair(c, x, 19, 8, "north")
@@ -1970,13 +1972,13 @@ def build_construction():
     for x in range(1, 31):
         for z in (1, 30):
             for y in range(1, 4):
-                c.set(x, y, z, "minecraft:yellow_concrete" if y == 2 else "minecraft:gray_concrete")
+                c.set(x, y, z, "minecraft:yellow_concrete" if y == 2 else "minecraft:polished_deepslate")
     for z in range(2, 30):
         for x in (1, 30):
             for y in range(1, 4):
-                c.set(x, y, z, "minecraft:yellow_concrete" if y == 2 else "minecraft:gray_concrete")
+                c.set(x, y, z, "minecraft:yellow_concrete" if y == 2 else "minecraft:polished_deepslate")
     # 基础坑与钢筋
-    c.fill(5, 2, 5, 18, 2, 18, "minecraft:smooth_stone")
+    c.fill(5, 2, 5, 18, 2, 18, "minecraft:polished_andesite")
     for x in range(6, 18, 3):
         for z in range(6, 18, 3):
             c.set(x, 3, z, "minecraft:iron_bars")
@@ -1992,8 +1994,8 @@ def build_construction():
     c.fill(18, 19, 23, 23, 19, 23, "minecraft:iron_block")
     c.set(23, 20, 23, "minecraft:redstone_lamp", {"lit": "true"})
     # 临时办公与告示
-    c.fill(23, 2, 6, 28, 3, 11, "minecraft:white_concrete")
-    c.fill(24, 4, 7, 27, 4, 10, "minecraft:light_gray_concrete")
+    c.fill(23, 2, 6, 28, 3, 11, "minecraft:quartz_block")
+    c.fill(24, 4, 7, 27, 4, 10, "minecraft:polished_andesite")
     c.sign(24, 1, 12, ["施工重地", "CONSTRUCTION"], 8)
     c.set(5, 1, 26, "minecraft:barrel")
     c.set(6, 1, 26, "minecraft:barrel")

@@ -14,23 +14,16 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 
-/** 城市方块物品与创造模式分类。没有 BlockItem 的方块无法用创造模式中键拾取。 */
+/**
+ * 物品与创造模式分类。
+ *
+ * <p>城市建筑装饰已全部回归原版方块；城市类只保留广告牌作为可放置物品。
+ * 传送门/电梯/公交站牌/车辆展示是内部功能方块，不进入创造物品栏，也不再作为建筑方块出现。
+ */
 public final class DshItems {
 	private static final Item.Properties BLOCK_PROPERTIES = new Item.Properties();
 
-	public static final Item CITY_PORTAL = blockItem("city_portal", DshBlocks.CITY_PORTAL);
-	public static final Item CITY_ELEVATOR = blockItem("city_elevator", DshBlocks.CITY_ELEVATOR);
-	public static final Item CITY_TRANSIT = blockItem("city_transit", DshBlocks.CITY_TRANSIT);
 	public static final Item CITY_BILLBOARD = blockItem("city_billboard", DshBlocks.CITY_BILLBOARD);
-	public static final Item CITY_ASPHALT = blockItem("city_asphalt", DshBlocks.CITY_ASPHALT);
-	public static final Item CITY_CURB = blockItem("city_curb", DshBlocks.CITY_CURB);
-	public static final Item CITY_CROSSWALK = blockItem("city_crosswalk", DshBlocks.CITY_CROSSWALK);
-	public static final Item CITY_MANHOLE = blockItem("city_manhole", DshBlocks.CITY_MANHOLE);
-	public static final Item CITY_NEON_CYAN = blockItem("city_neon_cyan", DshBlocks.CITY_NEON_CYAN);
-	public static final Item CITY_NEON_MAGENTA = blockItem("city_neon_magenta", DshBlocks.CITY_NEON_MAGENTA);
-	public static final Item CITY_NEON_YELLOW = blockItem("city_neon_yellow", DshBlocks.CITY_NEON_YELLOW);
-	public static final Item CITY_NEON_RED = blockItem("city_neon_red", DshBlocks.CITY_NEON_RED);
-	public static final Item CITY_LIT_WINDOW = blockItem("city_lit_window", DshBlocks.CITY_LIT_WINDOW);
 	public static final Item WIND_TURBINE = blockItem("wind_turbine", DshBlocks.WIND_TURBINE);
 	public static final Item SOLAR_ARRAY = blockItem("solar_array", DshBlocks.SOLAR_ARRAY);
 	public static final Item BATTERY_BANK = blockItem("battery_bank", DshBlocks.BATTERY_BANK);
@@ -38,22 +31,10 @@ public final class DshItems {
 	public static final Item ABILITY_DEVELOPER = blockItem("ability_developer", DshBlocks.ABILITY_DEVELOPER);
 
 	public static final CreativeModeTab CITY_TAB = FabricItemGroup.builder()
-			.title(Component.literal("都市异能 · 城市方块"))
-			.icon(() -> new ItemStack(DshBlocks.CITY_NEON_CYAN))
+			.title(Component.literal("都市异能 · 城市广告与建材"))
+			.icon(() -> new ItemStack(DshBlocks.CITY_BILLBOARD))
 			.displayItems((parameters, output) -> {
-				output.accept(CITY_ASPHALT);
-				output.accept(CITY_CURB);
-				output.accept(CITY_CROSSWALK);
-				output.accept(CITY_MANHOLE);
-				output.accept(CITY_NEON_CYAN);
-				output.accept(CITY_NEON_MAGENTA);
-				output.accept(CITY_NEON_YELLOW);
-			output.accept(CITY_NEON_RED);
-			output.accept(CITY_LIT_WINDOW);
 				output.accept(CITY_BILLBOARD);
-				output.accept(CITY_ELEVATOR);
-				output.accept(CITY_TRANSIT);
-				output.accept(CITY_PORTAL);
 				// 常用现代建筑调色板：中键拾取不到的常用方块也集中在这里。
 				output.accept(Items.WHITE_CONCRETE);
 				output.accept(Items.LIGHT_GRAY_CONCRETE);
