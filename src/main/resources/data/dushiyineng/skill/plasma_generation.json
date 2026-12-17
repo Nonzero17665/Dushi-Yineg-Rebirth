@@ -1,0 +1,31 @@
+{
+	"windup": 12,
+	"impact_window": 4,
+	"recovery": 16,
+	"shape": "forward_box",
+	"range": 12.0,
+	"angle": 360.0,
+	"damage": 78.0,
+	"cost": 150.0,
+	"cooldown": 85,
+	"knockback": 1.8,
+	"launch": 1.3,
+	"fx": "vector",
+	"hitstop": 4,
+	"destruction": {
+		"radius": 3.0,
+		"hardness": 3.2,
+		"crater": "sphere",
+		"debris": 0.9
+	},
+	"effects": {
+		"hit": {
+			"id": "minecraft:weakness",
+			"duration": 100,
+			"amplifier": 2
+		}
+	},
+	"animations": [
+		"dushiyineng:plasma_generation"
+	]
+}

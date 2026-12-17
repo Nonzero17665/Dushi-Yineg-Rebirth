@@ -85,7 +85,9 @@ public final class SkillAnimationCatalog {
 		if (path.startsWith("shadow_") || path.startsWith("night_") || path.startsWith("umbra_")) {
 			return CHARGE_UMBRA;
 		}
-		if (path.startsWith("vector_")) {
+		// 矢量操作：AC 同名技能 dir_strike / black_wing / plasma_generation 没有 vector_ 前缀，单独列出。
+		if (path.startsWith("vector_") || path.equals("dir_strike") || path.equals("black_wing")
+				|| path.equals("plasma_generation")) {
 			return CHARGE_VECTOR;
 		}
 		if (path.startsWith("meltdown_")) {

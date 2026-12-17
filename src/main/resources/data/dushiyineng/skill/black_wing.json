@@ -1,0 +1,35 @@
+{
+	"windup": 8,
+	"impact_window": 6,
+	"recovery": 14,
+	"shape": "forward_box",
+	"range": 10.0,
+	"angle": 360.0,
+	"damage": 30.0,
+	"cost": 120.0,
+	"cooldown": 60,
+	"knockback": 2.0,
+	"launch": 1.05,
+	"fx": "vector",
+	"hitstop": 3,
+	"destruction": {
+		"radius": 2.2,
+		"hardness": 2.8,
+		"crater": "sphere",
+		"debris": 0.8
+	},
+	"hit_ticks": [
+		0,
+		3
+	],
+	"effects": {
+		"hit": {
+			"id": "minecraft:slowness",
+			"duration": 60,
+			"amplifier": 2
+		}
+	},
+	"animations": [
+		"dushiyineng:black_wing"
+	]
+}

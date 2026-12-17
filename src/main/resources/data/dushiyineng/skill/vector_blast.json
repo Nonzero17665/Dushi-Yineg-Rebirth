@@ -1,0 +1,25 @@
+{
+	"windup": 4,
+	"impact_window": 3,
+	"recovery": 8,
+	"shape": "line",
+	"range": 24.0,
+	"angle": 30.0,
+	"damage": 26.0,
+	"cost": 36.0,
+	"cooldown": 16,
+	"knockback": 1.55,
+	"launch": 0.22,
+	"fx": "vector",
+	"hitstop": 2,
+	"effects": {
+		"hit": {
+			"id": "minecraft:slowness",
+			"duration": 40,
+			"amplifier": 1
+		}
+	},
+	"animations": [
+		"dushiyineng:vector_blast"
+	]
+}

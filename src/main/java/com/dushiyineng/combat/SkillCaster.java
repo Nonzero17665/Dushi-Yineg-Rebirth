@@ -258,6 +258,15 @@ public final class SkillCaster {
 				ShadowField.toggle(level, player, type, id);
 			}
 		}
+		// 矢量操作：两张常驻矢量场（偏移 / 反射）按技能 id 触发，不额外占 SkillType 字段，
+		// 与空间系 swap / 空间域同一套写法。见 VectorFieldService。
+		if (caster instanceof ServerPlayer vectorPlayer) {
+			if (VectorFieldService.DEVIATION_SKILL.equals(id)) {
+				VectorFieldService.toggleDeviation(level, vectorPlayer, type, id);
+			} else if (VectorFieldService.REFLECTION_SKILL.equals(id)) {
+				VectorFieldService.toggleReflection(level, vectorPlayer, type, id);
+			}
+		}
 		// 空间系：换位与空间域按技能 id 触发，不额外占数据字段
 		if (caster instanceof ServerPlayer player) {
 			if (SpatialSkills.SWAP.equals(id)) {

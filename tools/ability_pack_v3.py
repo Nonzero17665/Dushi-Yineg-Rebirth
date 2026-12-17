@@ -1,15 +1,16 @@
 # -*- coding: utf-8 -*-
-"""异能扩充 v3：参考 AcademyCraft-Reborn，新增 4 个本源 × 7 个主动技能。
+"""异能扩充 v3：参考 AcademyCraft-Reborn，新增 3 个本源 × 7 个主动技能（矢量操作已迁出）。
 
 来源与选型见 design/ability-expansion-v3.md：
-  * vector      矢量操作（A） —— 冲击、斥力、突进、矢量井、偏转、过载、坍缩
+  * （矢量操作 vector 已于 v4 重做并迁到 ability_pack_v4.py：S 级、7 个全新技能；
+    本脚本不再生成 vector 的任何文件，重跑不会回退 v4。）
   * meltdowner  原子崩坏（S） —— 高速电子束、散射、熔穿、光盾、波形炮、解离、临界熔毁
   * darkmatter  未元物质（B） —— 切割、枪刺、绽放、修补、照射、六翼崩落、蚀界
   * mentalout   心理掌握（A） —— 探针、威压、呆然、感官扭曲、提线木偶、心智崩坏、全知镇压
 
-本脚本是幂等的：生成 4 个 ability JSON、28 个 skill JSON、28 个技能图标、32 个
-player_animations（4 个蓄力姿态 + 28 个释放动作）、以及 zh_cn / en_us 的 32 条名称。
-不改动已有 9 个本源的任何文件。
+本脚本是幂等的：生成 3 个 ability JSON、21 个 skill JSON、21 个技能图标、25 个
+player_animations（4 个蓄力姿态 + 21 个释放动作）、以及 zh_cn / en_us 的 21 条名称。
+不改动已有 9 个本源的任何文件，也不碰 v4 重做后的矢量操作。
 """
 import json
 import os
@@ -226,52 +227,6 @@ CHARGE_STANCES = [
 # 四套技能表
 # ---------------------------------------------------------------------------
 ABILITIES = [
-    {
-        "id": "vector", "rarity": "a", "zh": "矢量操作", "en": "Vector Control",
-        "fx": "vector", "palette": ((255, 107, 82), (255, 228, 214)),
-        "skills": [
-            {"id": "vector_impact", "zh": "矢量冲击", "en": "Vector Impact", "tier": 0,
-             "w": 2, "i": 2, "r": 6, "shape": "forward_box", "range": 4.2, "angle": 100.0,
-             "damage": 16.0, "cost": 30.0, "cooldown": 12, "knockback": 1.35, "launch": 0.3,
-             "fx": "vector", "pose": "punch_r", "icon": "impact",
-             "hit": {"id": "minecraft:slowness", "duration": 30, "amplifier": 0}},
-            {"id": "vector_repel", "zh": "斥力脉冲", "en": "Repulse Pulse", "tier": 1,
-             "w": 3, "i": 3, "r": 8, "shape": "forward_box", "range": 6.0, "angle": 130.0,
-             "damage": 24.0, "cost": 48.0, "cooldown": 22, "knockback": 2.0, "launch": 0.55,
-             "fx": "vector", "pose": "push_both", "icon": "repel",
-             "hit": {"id": "minecraft:slowness", "duration": 40, "amplifier": 1}},
-            {"id": "vector_charge", "zh": "矢量突进", "en": "Vector Rush", "tier": 2,
-             "w": 3, "i": 3, "r": 8, "shape": "forward_box", "range": 4.2, "angle": 110.0,
-             "damage": 22.0, "cost": 42.0, "cooldown": 22, "knockback": 0.8, "launch": 0.25,
-             "fx": "vector", "pose": "dash", "icon": "charge",
-             "motion": {"type": "dash", "distance": 7.5, "speed": 1.25, "during": "windup"},
-             "iframe": 8,
-             "hit": {"id": "minecraft:slowness", "duration": 30, "amplifier": 0}},
-            {"id": "vector_field", "zh": "矢量井", "en": "Vector Well", "tier": 3,
-             "w": 2, "i": 2, "r": 5, "shape": "forward_box", "range": 7.0, "angle": 90.0,
-             "damage": 0.0, "cost": 0.0, "cooldown": 20, "knockback": 0.0, "launch": 0.0,
-             "fx": "vector", "pose": "gather", "icon": "field",
-             "gravity_well": True},
-            {"id": "vector_deflect", "zh": "矢量偏转", "en": "Vector Deflection", "tier": 4,
-             "w": 2, "i": 2, "r": 6, "shape": "forward_box", "range": 1.0, "angle": 360.0,
-             "damage": 0.0, "cost": 46.0, "cooldown": 42, "knockback": 0.0, "launch": 0.0,
-             "fx": "vector", "pose": "guard", "icon": "deflect",
-             "iframe": 16,
-             "self": {"id": "minecraft:resistance", "duration": 70, "amplifier": 1}},
-            {"id": "vector_overdrive", "zh": "过载冲拳", "en": "Overdrive Impact", "tier": 5,
-             "w": 6, "i": 4, "r": 14, "shape": "forward_box", "range": 7.0, "angle": 360.0,
-             "damage": 58.0, "cost": 140.0, "cooldown": 58, "knockback": 1.6, "launch": 0.9,
-             "fx": "vector", "pose": "punch_r", "icon": "overdrive",
-             "destruction": {"radius": 2.6, "hardness": 2.8, "debris": 0.6},
-             "hit": {"id": "minecraft:slowness", "duration": 80, "amplifier": 2}},
-            {"id": "vector_collapse", "zh": "矢量坍缩", "en": "Vector Collapse", "tier": 5,
-             "w": 5, "i": 2, "r": 12, "shape": "forward_box", "range": 9.0, "angle": 90.0,
-             "damage": 0.0, "cost": 130.0, "cooldown": 180, "knockback": 0.0, "launch": 0.0,
-             "fx": "vector", "pose": "vortex", "icon": "collapse",
-             "gravity_collapse": True, "gravity_ticks": 40,
-             "destruction": {"radius": 2.8, "hardness": 3.0, "crater": "cylinder"}},
-        ],
-    },
     {
         "id": "meltdowner", "rarity": "s", "zh": "原子崩坏", "en": "Meltdowner",
         "fx": "meltdowner", "palette": ((158, 255, 92), (235, 255, 208)),

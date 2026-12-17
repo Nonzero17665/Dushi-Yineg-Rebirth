@@ -1,6 +1,7 @@
 {
-	"values": [
-		"dushiyineng:skill_impact",
-		"dushiyineng:space_cut"
-	]
+    "values":  [
+                   "dushiyineng:skill_impact",
+                   "dushiyineng:space_cut",
+                   "dushiyineng:vector_reflect"
+               ]
 }

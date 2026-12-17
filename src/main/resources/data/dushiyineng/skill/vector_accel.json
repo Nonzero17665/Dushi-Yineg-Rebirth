@@ -1,21 +1,22 @@
 {
-	"windup": 3,
-	"impact_window": 3,
+	"windup": 4,
+	"impact_window": 2,
 	"recovery": 8,
 	"shape": "forward_box",
-	"range": 4.2,
-	"angle": 110.0,
+	"range": 6.0,
+	"angle": 90.0,
 	"damage": 22.0,
-	"cost": 42.0,
-	"cooldown": 22,
-	"knockback": 0.8,
-	"launch": 0.25,
+	"cost": 40.0,
+	"cooldown": 20,
+	"knockback": 1.2,
+	"launch": 0.15,
 	"fx": "vector",
-	"iframe": 8,
+	"iframe": 10,
+	"hitstop": 1,
 	"motion": {
 		"type": "dash",
-		"distance": 7.5,
-		"speed": 1.25,
+		"distance": 8.0,
+		"speed": 1.4,
 		"during": "windup"
 	},
 	"effects": {
@@ -26,6 +27,6 @@
 		}
 	},
 	"animations": [
-		"dushiyineng:vector_charge"
+		"dushiyineng:vector_accel"
 	]
 }

@@ -194,6 +194,11 @@ final class SkillFxLibrary {
 				self && Minecraft.getInstance().options.getCameraType().isFirstPerson(),
 				level.random, payload.power());
 
+		// 矢量操作 v4 走独立的一套配方（VectorFx）；其它本源仍走下面的家族通用 + 技能加料。
+		if (VectorFx.handles(payload)) {
+			VectorFx.play(level, payload, ev);
+			return;
+		}
 		switch (payload.kind()) {
 			case SkillFxPayload.CAST -> cast(ev, payload.skill());
 			case SkillFxPayload.STRIKE -> strike(ev, payload.skill());
@@ -2122,7 +2127,7 @@ final class SkillFxLibrary {
 	// ------------------------------------------------------------------
 
 	/** 空间系玻璃碎片：用独立碎片贴图，带自旋、飞散和轻微重力。 */
-	private static void glassShards(Ev ev, Vec3 at, int count, double spread) {
+	static void glassShards(Ev ev, Vec3 at, int count, double spread) {
 		count = Math.max(1, Math.round(count * density()));
 		for (int i = 0; i < count; i++) {
 			double angle = ev.rng().nextDouble() * Mth.TWO_PI;
@@ -2160,30 +2165,30 @@ final class SkillFxLibrary {
 	}
 
 	/** 星芒爆闪。 */
-	private static void flash(Vec3 at, float from, float to, int life, float[] rgb, float alpha) {
+	static void flash(Vec3 at, float from, float to, int life, float[] rgb, float alpha) {
 		SkillFxEngine.add(new QuadFx(VfxTextures.FLASH, true, at.x, at.y, at.z, life)
 				.size(from, to, life).color(rgb).alpha(alpha, 0.0F));
 	}
 
 	/** 柔光晕。 */
-	private static void glow(Vec3 at, float from, float to, int grow, int life, float[] rgb,
+	static void glow(Vec3 at, float from, float to, int grow, int life, float[] rgb,
 			float alphaFrom, float alphaTo) {
 		SkillFxEngine.add(new QuadFx(VfxTextures.SOFT_GLOW, true, at.x, at.y, at.z, life)
 				.size(from, to, grow).color(rgb).alpha(alphaFrom, alphaTo));
 	}
 
-	private static RingFx.Builder ring(Vec3 at, Vec3 normal) {
+	static RingFx.Builder ring(Vec3 at, Vec3 normal) {
 		return RingFx.at(VfxTextures.RING, true, at.x, at.y, at.z).normal(normal.x, normal.y, normal.z);
 	}
 
 	/** 贴在地面的裂纹方片。{@code glowing} 为真是烧红的一层，否则是吃光照的暗缝。 */
-	private static QuadFx groundCrack(Vec3 at, float size, int life, float roll, boolean glowing, float[] rgb) {
+	static QuadFx groundCrack(Vec3 at, float size, int life, float roll, boolean glowing, float[] rgb) {
 		QuadFx crack = new QuadFx(VfxTextures.CRACK, glowing, at.x, at.y, at.z, life)
 				.ground().size(0.4F, size, 3).roll(roll, roll).color(rgb);
 		return glowing ? crack : crack.lit();
 	}
 
-	private static void crack(Ev ev, Vec3 feet, float size) {
+	static void crack(Ev ev, Vec3 feet, float size) {
 		float roll = ev.rng().nextFloat() * Mth.TWO_PI;
 		Vec3 ground = ev.ground(feet);
 		SkillFxEngine.add(groundCrack(ground, size, 110, roll, false, DARK).alpha(0.92F, 0.0F));
@@ -2200,7 +2205,7 @@ final class SkillFxLibrary {
 	 * <p>两层分开画而不是一层：电的观感来自"亮芯被包在一团更淡的光里"，
 	 * 单层纯白只会像一根白线。两层各自抖动，叠起来才有噼啪的碎感。
 	 */
-	private static void bolt(Ev ev, Vec3 from, Vec3 to, float halfWidth, int life, int segments, float amplitude) {
+	static void bolt(Ev ev, Vec3 from, Vec3 to, float halfWidth, int life, int segments, float amplitude) {
 		SkillFxEngine.add(new BoltFx(VfxTextures.STREAK, true, from.x, from.y, from.z, to.x, to.y, to.z,
 				life, segments, halfWidth, amplitude, ev.line(), 0.55F, 0.0F));
 		SkillFxEngine.add(new BoltFx(VfxTextures.STREAK, true, from.x, from.y, from.z, to.x, to.y, to.z,
@@ -2274,7 +2279,7 @@ final class SkillFxLibrary {
 	 * 一道细长的风刃。两层：里层近白、外层青绿更宽更淡 ——
 	 * 风刃在远处会缩成一像素，外面那层柔光是用来"撑住形状"的。
 	 */
-	private static void windCrescent(Ev ev, Vec3 center, float radius, float sweep, float tilt, int life) {
+	static void windCrescent(Ev ev, Vec3 center, float radius, float sweep, float tilt, int life) {
 		float scale = ev.scale();
 		float offset = arcOffsetFor(center, ev.dir(), sweep) + tilt;
 		SkillFxEngine.add(ring(center, UP).facingCamera().arcOffset(offset).sweep(sweep * 0.35F, sweep).taper()
@@ -2286,7 +2291,7 @@ final class SkillFxLibrary {
 	}
 
 	/** 涡旋：一圈转得很快、沿圆周明暗起伏很大的环。收缩用负的半径差，扩散用正的。 */
-	private static void vortex(Ev ev, Vec3 center, Vec3 normal, float from, float to, int life, float alpha,
+	static void vortex(Ev ev, Vec3 center, Vec3 normal, float from, float to, int life, float alpha,
 			float[] rgb) {
 		float scale = ev.scale();
 		SkillFxEngine.add(ring(center, normal).life(life).radius(from, to).thickness(0.32F * scale, 0.06F)
@@ -2294,7 +2299,7 @@ final class SkillFxLibrary {
 	}
 
 	/** 被吸进去的气：两条从外侧收回中心的光带。 */
-	private static void intake(Ev ev, Vec3 center, float distance, int count, int life) {
+	static void intake(Ev ev, Vec3 center, float distance, int count, int life) {
 		float scale = ev.scale();
 		for (int i = 0; i < count; i++) {
 			double angle = Mth.TWO_PI * i / count + ev.rng().nextDouble() * 0.6;
@@ -2394,7 +2399,7 @@ final class SkillFxLibrary {
 	 * "多片零厚度平面 + 逐片延迟"，这里换成面向镜头的加法贴片：
 	 * 任意角度都不会侧成一条线，也不需要额外实体与同步。
 	 */
-	private static void swingSmear(Ev ev, Vec3 pivot, float size, float roll, int layers, int life,
+	static void swingSmear(Ev ev, Vec3 pivot, float size, float roll, int layers, int life,
 			float[] head, float[] tail, double speed) {
 		float scale = ev.scale();
 		for (int i = 0; i < layers; i++) {
@@ -2415,7 +2420,7 @@ final class SkillFxLibrary {
 		}
 	}
 
-	private static QuadFx smear(Ev ev, Vec3 at, float roll, float from, float to, int life, float alpha,
+	static QuadFx smear(Ev ev, Vec3 at, float roll, float from, float to, int life, float alpha,
 			float[] head, float[] tail, double speed) {
 		return new QuadFx(VfxTextures.SWING_SMEAR, true, at.x, at.y, at.z, life)
 				.size(from, to, 4).ratio(0.92F).color(head, tail).alpha(alpha, 0.0F)
@@ -2424,7 +2429,7 @@ final class SkillFxLibrary {
 	}
 
 	/** 残影层：出生晚、活得久、更宽更淡，方向已经固定不再转。 */
-	private static void lingerSmear(Ev ev, Vec3 pivot, float size, float roll, float[] rgb, float alpha) {
+	static void lingerSmear(Ev ev, Vec3 pivot, float size, float roll, float[] rgb, float alpha) {
 		Vec3 at = pivot.add(ev.dir().scale(0.35));
 		SkillFxEngine.add(new ScheduledFx(at.x, at.y, at.z, 4,
 				() -> new QuadFx(VfxTextures.SWING_SMEAR, true, at.x, at.y, at.z, 12)
@@ -2438,7 +2443,7 @@ final class SkillFxLibrary {
 	 * 一段朝出手方向鼓起来的月牙。内层亮芯短促收得快，外层柔光更宽更慢，
 	 * 两层叠起来才像"挥过去的一道痕"，而不是一个发光的扇形。
 	 */
-	private static void bladeArc(Ev ev, Vec3 center, float radius, float sweep, float[] inner, float[] outer,
+	static void bladeArc(Ev ev, Vec3 center, float radius, float sweep, float[] inner, float[] outer,
 			int life) {
 		float scale = ev.scale();
 		float offset = arcOffsetFor(center, ev.dir(), sweep);
@@ -2489,7 +2494,7 @@ final class SkillFxLibrary {
 	}
 
 	/** 一条面向镜头的光带。 */
-	private static void streak(ResourceLocation texture, Vec3 from, Vec3 to, float tailHalf, float headHalf,
+	static void streak(ResourceLocation texture, Vec3 from, Vec3 to, float tailHalf, float headHalf,
 			float[] tailRgb, float[] headRgb, float alpha, int life, Vec3 velocity) {
 		SkillFxEngine.add(RibbonFx.segment(texture, true, from.x, from.y, from.z, to.x, to.y, to.z)
 				.width(tailHalf, headHalf)
@@ -2500,7 +2505,7 @@ final class SkillFxLibrary {
 	}
 
 	/** 气流线：沿视线向前喷出的一束细长光条。 */
-	private static void speedLines(Ev ev, Vec3 origin, int count, float length, float spread, float alpha) {
+	static void speedLines(Ev ev, Vec3 origin, int count, float length, float spread, float alpha) {
 		Vec3 right = ev.right();
 		Vec3 up = ev.up();
 		count = Math.max(1, Math.round(count * density()));
@@ -2516,7 +2521,7 @@ final class SkillFxLibrary {
 	}
 
 	/** 加法发光的拖尾火星：沿运动方向拉长、边飞边烧短。 */
-	private static void sparks(Ev ev, Vec3 at, Vec3 dir, int count, double speed) {
+	static void sparks(Ev ev, Vec3 at, Vec3 dir, int count, double speed) {
 		RandomSource rng = ev.rng();
 		count = Math.max(1, Math.round(count * density()));
 		for (int i = 0; i < count; i++) {
@@ -2531,7 +2536,7 @@ final class SkillFxLibrary {
 	}
 
 	/** 四散的六边甲片。 */
-	private static void hexShards(Ev ev, Vec3 at, int count) {
+	static void hexShards(Ev ev, Vec3 at, int count) {
 		RandomSource rng = ev.rng();
 		float scale = ev.scale();
 		count = Math.max(1, Math.round(count * density()));
@@ -2549,7 +2554,7 @@ final class SkillFxLibrary {
 	}
 
 	/** 贴着地皮往外推的一圈尘墙。 */
-	private static void dustWall(Ev ev, Vec3 feet, float radius, int count) {
+	static void dustWall(Ev ev, Vec3 feet, float radius, int count) {
 		RandomSource rng = ev.rng();
 		float scale = ev.scale();
 		count = Math.max(1, Math.round(count * density()));
@@ -2567,7 +2572,7 @@ final class SkillFxLibrary {
 	}
 
 	/** 命中点扬起的几团尘。 */
-	private static void smokeBurst(Ev ev, Vec3 at, int count) {
+	static void smokeBurst(Ev ev, Vec3 at, int count) {
 		RandomSource rng = ev.rng();
 		float scale = ev.scale();
 		for (int i = 0; i < count; i++) {
@@ -2586,7 +2591,7 @@ final class SkillFxLibrary {
 	// 原版粒子（受光照、带碰撞的碎屑）
 	// ------------------------------------------------------------------
 
-	private static void motes(Ev ev, Vec3 at, int count, double ringRadius, Vec3 bias, double radialSpeed,
+	static void motes(Ev ev, Vec3 at, int count, double ringRadius, Vec3 bias, double radialSpeed,
 			float alpha) {
 		FabricSpriteProvider sprites = DshParticlesClient.dustSprites();
 		if (sprites == null) {
@@ -2610,7 +2615,7 @@ final class SkillFxLibrary {
 		}
 	}
 
-	private static void shards(Ev ev, Vec3 at, int count, double speed) {
+	static void shards(Ev ev, Vec3 at, int count, double speed) {
 		FabricSpriteProvider sprites = DshParticlesClient.shardSprites();
 		if (sprites == null) {
 			return;
@@ -2628,7 +2633,7 @@ final class SkillFxLibrary {
 		}
 	}
 
-	private static void embers(Ev ev, Vec3 at, Vec3 dir, int count, double speed) {
+	static void embers(Ev ev, Vec3 at, Vec3 dir, int count, double speed) {
 		FabricSpriteProvider sprites = DshParticlesClient.emberSprites();
 		if (sprites == null) {
 			return;
@@ -2651,7 +2656,7 @@ final class SkillFxLibrary {
 	}
 
 	/** 原版"粒子效果"设置：越低，碎屑越少。发光体不受影响 —— 它们是技能的样子，不是环境装饰。 */
-	private static float density() {
+	static float density() {
 		ParticleStatus status = Minecraft.getInstance().options.particles().get();
 		return switch (status) {
 			case MINIMAL -> 0.2F;
@@ -2661,7 +2666,7 @@ final class SkillFxLibrary {
 	}
 
 	/** 远处别人的命中不该推本地玩家的屏幕；只给镜头附近的事件上冲击帧。 */
-	private static boolean near(Ev ev) {
+	static boolean near(Ev ev) {
 		return Minecraft.getInstance().player != null
 				&& Minecraft.getInstance().player.position().distanceToSqr(ev.at()) < 14.0 * 14.0;
 	}
@@ -2669,7 +2674,7 @@ final class SkillFxLibrary {
 	// ------------------------------------------------------------------
 
 	/** 一个家族的配色。{@code stone} 为真时命中多溅石屑。 */
-	private record Palette(float[] core, float[] accent, float[] dust, float[] line, boolean stone) {
+	record Palette(float[] core, float[] accent, float[] dust, float[] line, boolean stone) {
 	}
 
 	/**
@@ -2678,7 +2683,7 @@ final class SkillFxLibrary {
 	 * @param at 施法者事件里是脚底，命中事件里是目标胸口
 	 * @param scale 规模，由伤害量换算
 	 */
-	private record Ev(ClientLevel level, Vec3 at, Vec3 dir, float eye, Palette palette, float scale, float radius,
+	record Ev(ClientLevel level, Vec3 at, Vec3 dir, float eye, Palette palette, float scale, float radius,
 			int windup, WeaponStyle weapon, boolean electric, Vec3 casterAt, boolean self, boolean firstPerson,
 			RandomSource rng, float power) {
 		/** 施法者胸口。只对施法者自己的事件有意义。 */

@@ -111,6 +111,18 @@ public final class SkillFxBroadcast {
 		send(level, build(caster, SkillFxPayload.BLINK, id, type, 0, from, caster.getLookAngle(), 1.0, 0.0));
 	}
 
+	/**
+	 * 矢量反射触发：{@code at} 是反射发生的位置（来袭者胸口 / 被弹回的投射物），
+	 * {@code dir} 是「弹回去」的方向，{@code power} 是被反射的伤害量（客户端据此定规模）。
+	 */
+	public static void reflect(ServerLevel level, LivingEntity caster, ResourceLocation id, SkillType type,
+			Vec3 at, Vec3 dir, double power) {
+		send(level, new SkillFxPayload(caster.getId(), SkillFxPayload.REFLECT, id, type.fx().ordinal(),
+				WeaponStyle.of(caster.getMainHandItem()).ordinal(), 0,
+				at.x, at.y, at.z, (float) dir.x, (float) dir.y, (float) dir.z,
+				(float) power, 1.0F));
+	}
+
 	/** 瞬移的两端各报一次：起点是收束，落点是炸开。 */
 	public static void blink(ServerLevel level, LivingEntity caster, ResourceLocation id, SkillType type,
 			Vec3 from, Vec3 to) {

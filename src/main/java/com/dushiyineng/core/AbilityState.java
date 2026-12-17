@@ -97,6 +97,20 @@ public final class AbilityState {
 		mastery.put(key, next);
 	}
 
+	/**
+	 * 迁移用：把旧技能 id 的掌握度挪到新技能 id 上（技能重做、旧 id 退役时用）。
+	 * 目标已有更高值时保留更高的那一个。
+	 */
+	public void renameMastery(ResourceLocation from, ResourceLocation to) {
+		if (from == null || to == null) {
+			return;
+		}
+		Double value = mastery.remove(from.toString());
+		if (value != null) {
+			mastery.merge(to.toString(), value, Math::max);
+		}
+	}
+
 	public boolean isAwakened() {
 		return ability != null;
 	}

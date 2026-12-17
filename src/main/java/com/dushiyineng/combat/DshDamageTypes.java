@@ -25,6 +25,13 @@ public final class DshDamageTypes {
 	public static final ResourceKey<DamageType> SPACE_CUT = ResourceKey.create(
 			Registries.DAMAGE_TYPE,
 			ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "space_cut"));
+	/**
+	 * 矢量反射：被反射回去的伤害。单独一种伤害类型，VectorFieldService 用它做重入判断 ——
+	 * 反射出去的那一下即使弹到另一位开着反射场的玩家，也不会被二次反射成无限乒乓。
+	 */
+	public static final ResourceKey<DamageType> VECTOR_REFLECT = ResourceKey.create(
+			Registries.DAMAGE_TYPE,
+			ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "vector_reflect"));
 
 	private DshDamageTypes() {
 	}
@@ -35,6 +42,15 @@ public final class DshDamageTypes {
 
 	public static DamageSource spaceCut(ServerLevel level, LivingEntity caster) {
 		return source(level, caster, SPACE_CUT);
+	}
+
+	/** 矢量反射：{@code caster} 是开反射场的人（伤害归属给他），{@code direct} 是被弹回去的实体（箭头等）。 */
+	public static DamageSource vectorReflect(ServerLevel level, LivingEntity caster,
+			@org.jetbrains.annotations.Nullable net.minecraft.world.entity.Entity direct) {
+		Holder<DamageType> holder = level.registryAccess()
+				.registryOrThrow(Registries.DAMAGE_TYPE)
+				.getHolderOrThrow(VECTOR_REFLECT);
+		return new DamageSource(holder, caster, direct != null ? direct : caster);
 	}
 
 	private static DamageSource source(ServerLevel level, LivingEntity caster, ResourceKey<DamageType> key) {

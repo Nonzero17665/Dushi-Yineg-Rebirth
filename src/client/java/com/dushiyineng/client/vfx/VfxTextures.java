@@ -43,6 +43,14 @@ final class VfxTextures {
 	static final ResourceLocation SIGIL_B = id("textures/vfx/sigil_b.png");
 	static final ResourceLocation SIGIL_C = id("textures/vfx/sigil_c.png");
 	static final ResourceLocation SIGIL_D = id("textures/vfx/sigil_d.png");
+	/** 矢量操作 v4：等离子体的白热 -> 冰蓝 -> 紫电离光球。 */
+	static final ResourceLocation PLASMA_CORE = id("textures/vfx/plasma_core.png");
+	/** 矢量操作 v4：黑翼的炭黑羽刃（赤红羽缘、白热羽脊，非叠加）。 */
+	static final ResourceLocation VECTOR_WING = id("textures/vfx/vector_wing.png");
+	/** 矢量操作 v4：矢量冲击的云雾风眼（同心云环 + 螺旋风带，中间留空）。 */
+	static final ResourceLocation VECTOR_FUNNEL = id("textures/vfx/vector_funnel.png");
+	/** 矢量操作 v4：矢量反射阵的六边晶格环。 */
+	static final ResourceLocation VECTOR_LATTICE = id("textures/vfx/vector_lattice.png");
 
 	private VfxTextures() {
 	}

@@ -698,6 +698,11 @@ public final class DshNetworking {
 		public static final int MARK = 8;
 		/** 换位：position 是起点，dx/dy/dz 直接携带终点的绝对坐标。 */
 		public static final int SWAP = 9;
+		/**
+		 * 矢量反射：position 是反射点，dx/dy/dz 是弹回去的方向，power 是被反射的伤害量。
+		 * 只有矢量操作会发这种事件（由 VectorFieldService 触发）。
+		 */
+		public static final int REFLECT = 10;
 
 		public static final Type<SkillFxPayload> TYPE =
 				new Type<>(ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "skill_fx"));
@@ -1482,34 +1487,34 @@ public final class DshNetworking {
 			return TYPE;
 		}
 	}
-
-
-	/** S2C: city travel snapshot; open=true opens the commuter terminal screen. */
-	public record CityTravelSyncPayload(String json, boolean open) implements CustomPacketPayload {
-		public static final Type<CityTravelSyncPayload> TYPE =
-				new Type<>(ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "city_travel_sync"));
-		public static final StreamCodec<RegistryFriendlyByteBuf, CityTravelSyncPayload> CODEC = StreamCodec.of(
-				(buf, payload) -> {
-					buf.writeUtf(payload.json(), 16384);
-					buf.writeBoolean(payload.open());
-				},
-				buf -> new CityTravelSyncPayload(buf.readUtf(16384), buf.readBoolean()));
-		@Override
-		public Type<? extends CustomPacketPayload> type() {
-			return TYPE;
-		}
-	}
-
-	/** C2S: 0 = enter city, 1 = return to saved point, 2 = return to world spawn, 3 = refresh. */
-	public record CityTravelActionPayload(int action) implements CustomPacketPayload {
-		public static final Type<CityTravelActionPayload> TYPE =
-				new Type<>(ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "city_travel_action"));
-		public static final StreamCodec<RegistryFriendlyByteBuf, CityTravelActionPayload> CODEC = StreamCodec.of(
-				(buf, payload) -> buf.writeVarInt(payload.action()),
-				buf -> new CityTravelActionPayload(buf.readVarInt()));
-		@Override
-		public Type<? extends CustomPacketPayload> type() {
-			return TYPE;
-		}
-	}
-}
+
+
+	/** S2C: city travel snapshot; open=true opens the commuter terminal screen. */
+	public record CityTravelSyncPayload(String json, boolean open) implements CustomPacketPayload {
+		public static final Type<CityTravelSyncPayload> TYPE =
+				new Type<>(ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "city_travel_sync"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, CityTravelSyncPayload> CODEC = StreamCodec.of(
+				(buf, payload) -> {
+					buf.writeUtf(payload.json(), 16384);
+					buf.writeBoolean(payload.open());
+				},
+				buf -> new CityTravelSyncPayload(buf.readUtf(16384), buf.readBoolean()));
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** C2S: 0 = enter city, 1 = return to saved point, 2 = return to world spawn, 3 = refresh. */
+	public record CityTravelActionPayload(int action) implements CustomPacketPayload {
+		public static final Type<CityTravelActionPayload> TYPE =
+				new Type<>(ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "city_travel_action"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, CityTravelActionPayload> CODEC = StreamCodec.of(
+				(buf, payload) -> buf.writeVarInt(payload.action()),
+				buf -> new CityTravelActionPayload(buf.readVarInt()));
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+}

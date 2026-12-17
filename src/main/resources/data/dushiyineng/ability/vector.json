@@ -1,24 +1,24 @@
 {
-	"rarity": "a",
+	"rarity": "s",
 	"skills": [
-		"dushiyineng:vector_impact"
+		"dushiyineng:vector_blast"
 	],
 	"unlocks": {
 		"1": [
-			"dushiyineng:vector_repel"
+			"dushiyineng:vector_accel"
 		],
 		"2": [
-			"dushiyineng:vector_charge"
+			"dushiyineng:dir_strike"
 		],
 		"3": [
-			"dushiyineng:vector_field"
+			"dushiyineng:vector_deviation"
 		],
 		"4": [
-			"dushiyineng:vector_deflect"
+			"dushiyineng:vector_reflection"
 		],
 		"5": [
-			"dushiyineng:vector_overdrive",
-			"dushiyineng:vector_collapse"
+			"dushiyineng:black_wing",
+			"dushiyineng:plasma_generation"
 		]
 	}
 }

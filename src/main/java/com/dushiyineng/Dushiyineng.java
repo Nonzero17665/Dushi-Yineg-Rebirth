@@ -111,6 +111,7 @@ public final class Dushiyineng implements ModInitializer {
 		TimeDomain.init();
 		com.dushiyineng.combat.SpeedsterDodge.init();
 		com.dushiyineng.combat.GradeDefense.init();
+		com.dushiyineng.combat.VectorFieldService.init();
 		com.dushiyineng.quest.QuestService.init();
 		DialogueService.init();
 		CityService.init();
@@ -390,6 +391,7 @@ public final class Dushiyineng implements ModInitializer {
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
 				server.execute(() -> {
 					SkillCaster.clearStaleState(handler.getPlayer());
+					com.dushiyineng.core.VectorLegacyMigration.migrate(handler.getPlayer());
 					LoadoutService.sync(handler.getPlayer());
 					AwakeningService.onJoin(handler.getPlayer());
 					DevelopmentService.onJoin(handler.getPlayer());
@@ -408,6 +410,7 @@ public final class Dushiyineng implements ModInitializer {
 			com.dushiyineng.combat.GravityField.forget(handler.getPlayer());
 			com.dushiyineng.combat.ShadowField.forget(handler.getPlayer());
 			com.dushiyineng.combat.SpatialField.forget(handler.getPlayer());
+			com.dushiyineng.combat.VectorFieldService.forget(handler.getPlayer());
 			com.dushiyineng.trial.TrialService.onDisconnect(handler.getPlayer());
 			com.dushiyineng.party.PartyService.onDisconnect(handler.getPlayer());
 		});
@@ -439,6 +442,7 @@ public final class Dushiyineng implements ModInitializer {
 				com.dushiyineng.combat.ResonanceMark.tickLevel(level);
 				com.dushiyineng.combat.ShadowField.tickLevel(level);
 				com.dushiyineng.combat.SpatialField.tickLevel(level);
+				com.dushiyineng.combat.VectorFieldService.tickLevel(level);
 			com.dushiyineng.quest.QuestService.tickLevel(level);
 			com.dushiyineng.trial.TrialService.tick(level);
 			com.dushiyineng.party.PartyService.tick(level);

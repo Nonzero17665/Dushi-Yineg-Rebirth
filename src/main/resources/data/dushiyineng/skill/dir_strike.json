@@ -1,0 +1,31 @@
+{
+	"windup": 5,
+	"impact_window": 2,
+	"recovery": 10,
+	"shape": "forward_box",
+	"range": 8.5,
+	"angle": 360.0,
+	"damage": 26.0,
+	"cost": 46.0,
+	"cooldown": 24,
+	"knockback": 1.45,
+	"launch": 0.5,
+	"fx": "vector",
+	"hitstop": 2,
+	"destruction": {
+		"radius": 1.5,
+		"hardness": 2.4,
+		"crater": "cylinder",
+		"debris": 0.7
+	},
+	"effects": {
+		"hit": {
+			"id": "minecraft:slowness",
+			"duration": 40,
+			"amplifier": 1
+		}
+	},
+	"animations": [
+		"dushiyineng:dir_strike"
+	]
+}
