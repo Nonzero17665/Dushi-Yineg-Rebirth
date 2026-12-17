@@ -16,6 +16,7 @@ import net.minecraft.resources.ResourceLocation;
 import com.dushiyineng.client.menu.DshScreen;
 import com.dushiyineng.client.menu.AbilityTreeScreen;
 import com.dushiyineng.client.menu.PowerMonitorScreen;
+import com.dushiyineng.client.menu.CommuterTerminalScreen;
 import com.dushiyineng.client.particle.DshParticlesClient;
 import com.dushiyineng.client.state.ClientAbility;
 import com.dushiyineng.client.state.ClientCastState;
@@ -25,6 +26,7 @@ import com.dushiyineng.client.state.ClientCooldowns;
 import com.dushiyineng.client.state.ClientLoadout;
 import com.dushiyineng.client.state.ClientDevelopment;
 import com.dushiyineng.client.state.ClientPower;
+import com.dushiyineng.client.state.ClientTravel;
 import com.dushiyineng.client.state.ClientProfile;
 import com.dushiyineng.client.state.ClientSkillAnim;
 import com.dushiyineng.client.menu.dialogue.NpcDialogueScreen;
@@ -169,6 +171,13 @@ public final class DushiyinengClient implements ClientModInitializer {
 					ClientPower.apply(payload.json());
 					if (payload.open() && context.client().screen == null) {
 						context.client().setScreen(new PowerMonitorScreen());
+					}
+				}));
+		ClientPlayNetworking.registerGlobalReceiver(DshNetworking.CityTravelSyncPayload.TYPE, (payload, context) ->
+				context.client().execute(() -> {
+					ClientTravel.apply(payload.json());
+					if (payload.open()) {
+						context.client().setScreen(new CommuterTerminalScreen());
 					}
 				}));
 		ClientPlayNetworking.registerGlobalReceiver(DshNetworking.AwakeningOptionsPayload.TYPE, (payload, context) ->

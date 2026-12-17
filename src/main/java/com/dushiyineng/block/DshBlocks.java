@@ -10,22 +10,12 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 
 /**
- * 城市功能方块：传送门、电梯面板、公交站牌、广告牌与车辆展示。
+ * 城市功能方块：电梯面板、公交站牌、广告牌与车辆展示。
  *
  * <p>道路、路缘、斑马线、井盖、霓虹、亮窗等建筑装饰不再由本模组注册；
  * 城市生成统一回归原版方块，避免自定义材质与城市建筑风格割裂。
  */
 public final class DshBlocks {
-	public static final Block CITY_PORTAL = Registry.register(
-			BuiltInRegistries.BLOCK,
-			ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "city_portal"),
-			new CityPortalBlock(BlockBehaviour.Properties.of()
-					.noCollission()
-					.noOcclusion()
-					.lightLevel(state -> 15)
-					.strength(-1.0F, 3_600_000.0F)
-					.noLootTable()));
-
 	public static final Block CITY_ELEVATOR = Registry.register(
 			BuiltInRegistries.BLOCK,
 			ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "city_elevator"),

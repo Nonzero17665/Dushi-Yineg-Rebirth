@@ -1826,7 +1826,7 @@ def build_gateway():
                 c.set(x, y, z, st["mullion"] if z % 4 == 0 else st["glass"])
     # 地面与导视
     c.fill(1, 1, 1, 30, 1, 10, "minecraft:light_gray_carpet")
-    # 传送门框：门框在室内后墙，方块只出现在门框内部。
+    # 通勤站信息屏与闸机：不再放置任何实体传送门。
     for y in range(1, 5):
         c.set(13, y, 4, "minecraft:polished_blackstone")
         c.set(17, y, 4, "minecraft:polished_blackstone")
@@ -1834,9 +1834,12 @@ def build_gateway():
         c.set(x, 4, 4, "minecraft:polished_blackstone")
     for x in range(14, 17):
         for y in range(1, 4):
-            c.set(x, y, 4, "dushiyineng:city_portal")
+            c.set(x, y, 4, "minecraft:sea_lantern" if y == 2 else "minecraft:light_blue_stained_glass")
+    for x in (12, 18):
+        c.set(x, 1, 4, "minecraft:polished_deepslate")
+        c.set(x, 2, 4, "minecraft:sea_lantern")
     c.sign(12, 1, 1, ["第七区", "空间枢纽"], 8)
-    c.sign(12, 1, 5, ["传送门", "GATEWAY"], 8)
+    c.sign(12, 1, 5, ["通勤站", "COMMUTER"], 8)
     for x in (5, 26):
         chair(c, x, 1, 8, "north")
         c.set(x, 1, 9, "minecraft:sea_lantern")

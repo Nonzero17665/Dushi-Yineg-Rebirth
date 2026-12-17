@@ -17,13 +17,17 @@ import org.jetbrains.annotations.Nullable;
 public final class ClientDevelopment {
 	public record Node(String id, String kind, String skill, String name, String desc,
 			int tier, float x, float y, int cost, boolean free, String group,
-			List<String> requires, boolean learned) {
+			List<String> requires, boolean learned, String page) {
 		public boolean active() {
 			return "active".equals(kind);
 		}
 
 		public boolean passive() {
 			return "passive".equals(kind) || "capstone".equals(kind);
+		}
+
+		public boolean common() {
+			return "common".equals(page);
 		}
 
 		public String displayName() {
@@ -85,7 +89,8 @@ public final class ClientDevelopment {
 							node.has("free") && node.get("free").getAsBoolean(),
 							node.has("group") ? node.get("group").getAsString() : "",
 							List.copyOf(requires),
-							node.has("learned") && node.get("learned").getAsBoolean()));
+							node.has("learned") && node.get("learned").getAsBoolean(),
+							node.has("page") ? node.get("page").getAsString() : "ability"));
 				}
 			}
 			nodes = List.copyOf(next);

@@ -140,14 +140,6 @@ public final class CityService {
 		return true;
 	}
 
-	public static void usePortal(ServerPlayer player, boolean inCity) {
-		if (inCity) {
-			leave(player);
-		} else {
-			enter(player);
-		}
-	}
-
 	private static void ensureBuilt(ServerLevel city) {
 		// 城市由 CityGridFeature 在区块生成阶段搭建；这里只检查锚点。
 		// 保留 CityBuilder.isBuilt 作为调试/旧存档判断，不再在进入时摆整城。
@@ -217,8 +209,8 @@ public final class CityService {
 		int x = spawn.getX() + 8;
 		int z = spawn.getZ() + 4;
 		int y = overworld.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
-		if (overworld.getBlockState(new BlockPos(x, y + 1, z)).is(
-				com.dushiyineng.block.DshBlocks.CITY_PORTAL)) {
+		if (overworld.getBlockState(new BlockPos(x, y, z)).is(
+				net.minecraft.world.level.block.Blocks.LODESTONE)) {
 			return;
 		}
 		// 先清出一个小平台，防止门框卡在树/草里。

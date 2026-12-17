@@ -16,18 +16,25 @@ import org.jetbrains.annotations.Nullable;
  * 被动/Capstone 目前集中在这里，后续可以无痛迁到 data/ability_tree 的 JSON。
  */
 public final class DevelopmentTree {
+	public static final String PAGE_ABILITY = "ability";
+	public static final String PAGE_COMMON = "common";
+
 	public record Modifier(String type, float value) {
 	}
 
 	public record Node(String id, String kind, String skill, String name, String desc,
 			int tier, float x, float y, int cost, boolean free, List<String> requires,
-			@Nullable String group, List<Modifier> modifiers) {
+			@Nullable String group, List<Modifier> modifiers, String page) {
 		public boolean isActive() {
 			return "active".equals(kind);
 		}
 
 		public boolean isPassive() {
 			return "passive".equals(kind) || "capstone".equals(kind);
+		}
+
+		public boolean isCommon() {
+			return PAGE_COMMON.equals(page);
 		}
 	}
 
@@ -59,6 +66,16 @@ public final class DevelopmentTree {
 
 	private static final Map<String, List<Def>> PASSIVES = new LinkedHashMap<>();
 	private static final Map<String, List<Def>> CAPSTONES = new LinkedHashMap<>();
+	private static final List<Def> COMMON_PASSIVES = List.of(
+			def("brain_domain", "脑域开发", mod("regen", 0.08F)),
+			def("endurance", "耐力训练", mod("max_health", 0.06F)),
+			def("physical", "体术训练", mod("cost", -0.04F)),
+			def("output_control", "输出控制", mod("damage", 0.05F), mod("cost", -0.04F)),
+			def("multiple_brain", "多重脑域分割", mod("cooldown", -0.05F)),
+			def("parallel_thought", "思考并列演算", mod("mastery_gain", 0.15F)),
+			def("complete_consciousness", "意识完全解析", mod("max_energy", 0.08F)),
+			def("absolute_self_control", "自我绝对控制", mod("damage", 0.06F), mod("max_health", 0.04F),
+					mod("regen", 0.04F)));
 
 	static {
 		// 蛮力：正面硬撼与承伤
@@ -139,7 +156,7 @@ public final class DevelopmentTree {
 			def("awakened", "觉醒形态", mod("damage", 0.16F), mod("cooldown", -0.05F)),
 			def("transcendent", "超越形态", mod("max_health", 0.15F), mod("regen", 0.12F)));
 
-	/** 按能力生成树；未觉醒/未知能力返回空树。 */
+	/** 按能力生成树；未觉醒/未知能力返回空树。能力专精与通用素养分两页。 */
 	public static Tree forAbility(@Nullable ResourceLocation abilityId) {
 		if (abilityId == null) {
 			return new Tree(null, List.of());
@@ -150,47 +167,47 @@ public final class DevelopmentTree {
 		}
 		String path = abilityId.getPath();
 		List<Node> nodes = new ArrayList<>();
-		List<ResourceLocation> starters = type.startingSkills();
+
+		// 能力专精页：根节点在最左，按评定等级向右推进；被动放在下方独立 lane。
+		List<ResourceLocation> starters = dedupe(type.startingSkills());
 		String root = null;
-		int si = 0;
-		for (ResourceLocation skill : dedupe(starters)) {
+		for (int i = 0; i < starters.size(); i++) {
+			ResourceLocation skill = starters.get(i);
 			String id = "active:" + skill.getPath();
-			float x = (si - (starters.size() - 1) / 2.0F) * 1.7F;
+			float y = (i - (starters.size() - 1) / 2.0F) * 0.8F;
 			nodes.add(new Node(id, "active", skill.toString(), "", "",
-					0, x, 0.0F, 0, true, List.of(), null, List.of()));
+					0, 0.0F, y, 0, true, List.of(), null, List.of(), PAGE_ABILITY));
 			if (root == null) {
 				root = id;
 			}
-			si++;
 		}
 		String lastLink = root;
 		for (int grade = 1; grade <= 5; grade++) {
 			List<ResourceLocation> unlocks = dedupe(type.unlockedAt(grade));
-			int ui = 0;
-			for (ResourceLocation skill : unlocks) {
+			for (int ui = 0; ui < unlocks.size(); ui++) {
+				ResourceLocation skill = unlocks.get(ui);
 				String id = "active:" + skill.getPath();
 				List<String> requires = lastLink == null ? List.of() : List.of(lastLink);
-				float x = (ui - (unlocks.size() - 1) / 2.0F) * 1.8F + (grade % 2 == 0 ? 0.4F : -0.4F);
+				float y = ui == 0 ? -0.35F : (ui == 1 ? 0.75F : 1.55F);
 				int cost = grade >= 5 ? 2 : 1;
 				nodes.add(new Node(id, "active", skill.toString(), "", "",
-						grade, x, grade * 1.15F + 0.1F, cost, false, requires, null, List.of()));
+						grade, grade, y, cost, false, requires, null, List.of(), PAGE_ABILITY));
 				lastLink = id;
-				ui++;
 			}
 		}
 
-		String link = root;
+		String passiveLink = root;
 		List<Def> passives = PASSIVES.getOrDefault(path, DEFAULT_PASSIVES);
 		for (int i = 0; i < passives.size(); i++) {
 			Def def = passives.get(i);
 			int tier = Math.min(3, i + 1);
 			String id = "passive:" + def.suffix();
 			nodes.add(new Node(id, "passive", "", def.name(), describe(def.modifiers()),
-					tier, -2.75F - (i % 2) * 0.25F, tier * 1.15F + 0.35F,
-					i == 2 ? 3 : 2, false, link == null ? List.of() : List.of(link), null, def.modifiers()));
-			link = id;
+					tier, 0.85F + i, 1.75F + i * 0.62F, i == 0 ? 1 : 2, false,
+					passiveLink == null ? List.of() : List.of(passiveLink), null, def.modifiers(), PAGE_ABILITY));
+			passiveLink = id;
 		}
-		String lastPassive = link;
+		String lastPassive = passiveLink;
 		List<Def> capstones = CAPSTONES.getOrDefault(path, DEFAULT_CAPSTONES);
 		for (int i = 0; i < capstones.size(); i++) {
 			Def def = capstones.get(i);
@@ -203,8 +220,25 @@ public final class DevelopmentTree {
 				requires.add(lastPassive);
 			}
 			nodes.add(new Node(id, "capstone", "", def.name(), describe(def.modifiers()),
-					5, (i == 0 ? -1.45F : 1.45F), 6.35F, 5, false, List.copyOf(requires),
-					"capstone:" + path, def.modifiers()));
+					5, 6.0F, i == 0 ? -1.60F : 0.70F, 4, false, List.copyOf(requires),
+					"capstone:" + path, def.modifiers(), PAGE_ABILITY));
+		}
+
+		// 通用素养页：8 个所有能力共享的被动，独立页签、独立布局。
+		String[] commonNames = {"brain_domain", "endurance", "physical", "output_control",
+				"multiple_brain", "parallel_thought", "complete_consciousness", "absolute_self_control"};
+		String[] commonRequires = {"", "common:brain_domain", "common:brain_domain", "common:brain_domain",
+				"common:brain_domain", "common:multiple_brain", "common:parallel_thought",
+				"common:complete_consciousness"};
+		int[] commonTier = {0, 0, 0, 0, 1, 2, 3, 5};
+		float[][] commonPos = {{0, 0}, {1, -1}, {1, 0}, {1, 1}, {2, -0.5F}, {3, -0.5F}, {4, -0.5F}, {5, -0.5F}};
+		for (int i = 0; i < COMMON_PASSIVES.size(); i++) {
+			Def def = COMMON_PASSIVES.get(i);
+			String id = "common:" + def.suffix();
+			List<String> requires = commonRequires[i].isEmpty() ? List.of() : List.of(commonRequires[i]);
+			nodes.add(new Node(id, "passive", "", def.name(), describe(def.modifiers()),
+					commonTier[i], commonPos[i][0], commonPos[i][1], 1, false, requires, null,
+					def.modifiers(), PAGE_COMMON));
 		}
 		return new Tree(abilityId, List.copyOf(nodes));
 	}

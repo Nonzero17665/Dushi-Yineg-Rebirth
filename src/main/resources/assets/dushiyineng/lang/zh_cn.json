@@ -82,7 +82,6 @@
   "tag.item.dushiyineng.blade": "利刃",
   "tag.item.dushiyineng.blunt": "钝器",
   "tag.item.dushiyineng.polearm": "长柄",
-  "block.dushiyineng.city_portal": "城市传送门",
   "block.dushiyineng.city_elevator": "城市电梯",
   "block.dushiyineng.city_transit": "城市站牌",
   "block.dushiyineng.city_billboard": "城市广告牌",
@@ -171,5 +170,6 @@
   "block.dushiyineng.solar_array": "光伏阵列",
   "block.dushiyineng.battery_bank": "储能电池组",
   "block.dushiyineng.grid_relay": "城市电网中继塔",
-  "block.dushiyineng.ability_developer": "能力开发机"
+  "block.dushiyineng.ability_developer": "能力开发机",
+  "item.dushiyineng.commuter_terminal": "城市通勤终端"
 }

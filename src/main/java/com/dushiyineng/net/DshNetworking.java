@@ -83,6 +83,8 @@ public final class DshNetworking {
 		PayloadTypeRegistry.playC2S().register(DevelopmentActionPayload.TYPE, DevelopmentActionPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(PowerSyncPayload.TYPE, PowerSyncPayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(PowerActionPayload.TYPE, PowerActionPayload.CODEC);
+		PayloadTypeRegistry.playS2C().register(CityTravelSyncPayload.TYPE, CityTravelSyncPayload.CODEC);
+		PayloadTypeRegistry.playC2S().register(CityTravelActionPayload.TYPE, CityTravelActionPayload.CODEC);
 	}
 
 	/**
@@ -125,6 +127,10 @@ public final class DshNetworking {
 	/** 服务端 → 客户端：一个电力设施 + 其所在电网的实时快照；open 为真时客户端打开终端界面。 */
 	public static void sendPower(ServerPlayer player, String json, boolean open) {
 		ServerPlayNetworking.send(player, new PowerSyncPayload(json, open));
+	}
+
+	public static void sendCityTravel(ServerPlayer player, String json, boolean open) {
+		ServerPlayNetworking.send(player, new CityTravelSyncPayload(json, open));
 	}
 
 	/** 服务端 → 客户端：接取/放弃/交付的结果提示。 */
@@ -1471,5 +1477,34 @@ public final class DshNetworking {
 			return TYPE;
 		}
 	}
-}
-
+
+
+	/** S2C: city travel snapshot; open=true opens the commuter terminal screen. */
+	public record CityTravelSyncPayload(String json, boolean open) implements CustomPacketPayload {
+		public static final Type<CityTravelSyncPayload> TYPE =
+				new Type<>(ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "city_travel_sync"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, CityTravelSyncPayload> CODEC = StreamCodec.of(
+				(buf, payload) -> {
+					buf.writeUtf(payload.json(), 16384);
+					buf.writeBoolean(payload.open());
+				},
+				buf -> new CityTravelSyncPayload(buf.readUtf(16384), buf.readBoolean()));
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** C2S: 0 = enter city, 1 = return to saved point, 2 = return to world spawn, 3 = refresh. */
+	public record CityTravelActionPayload(int action) implements CustomPacketPayload {
+		public static final Type<CityTravelActionPayload> TYPE =
+				new Type<>(ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "city_travel_action"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, CityTravelActionPayload> CODEC = StreamCodec.of(
+				(buf, payload) -> buf.writeVarInt(payload.action()),
+				buf -> new CityTravelActionPayload(buf.readVarInt()));
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+}

@@ -983,22 +983,6 @@ public final class CityGridFeature extends Feature<NoneFeatureConfiguration> {
 		};
 	}
 
-	private static void placeGate(WorldGenLevel level, int x, int y, int z) {
-		for (int dx = -2; dx <= 2; dx++) {
-			set(level, x + dx, y, z, Blocks.POLISHED_BLACKSTONE_BRICKS);
-			set(level, x + dx, y + 4, z, Blocks.POLISHED_BLACKSTONE_BRICKS);
-		}
-		for (int dy = 1; dy <= 3; dy++) {
-			set(level, x - 2, y + dy, z, Blocks.POLISHED_BLACKSTONE_BRICKS);
-			set(level, x + 2, y + dy, z, Blocks.POLISHED_BLACKSTONE_BRICKS);
-		}
-		for (int dx = -1; dx <= 1; dx++) {
-			for (int dy = 1; dy <= 3; dy++) {
-				set(level, x + dx, y + dy, z, com.dushiyineng.block.DshBlocks.CITY_PORTAL);
-			}
-		}
-	}
-
 	private static void buildWallParts(WorldGenLevel level, ChunkPos chunk) {
 		int half = CITY_HALF_CELLS * CELL;
 		for (int x = chunk.getMinBlockX(); x <= chunk.getMaxBlockX(); x++) {

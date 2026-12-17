@@ -166,23 +166,39 @@ public final class CityBuilder {
 		}
 	}
 
-	/** 5×5 黑石门框 + 3×3 传送门。origin 是底边中心。 */
+	/**
+	 * 学园都市通勤站：原版石英/深板岩站台 + 雨棚 + 灯带 + 中央定位基座。
+	 * 不再生成任何实体传送门；通勤通过随身终端完成。origin 是底边中心。
+	 */
 	public static void buildGate(ServerLevel level, int x, int y, int z) {
-		for (int dx = -2; dx <= 2; dx++) {
-			set(level, x + dx, y, z, Blocks.POLISHED_BLACKSTONE_BRICKS);
-			set(level, x + dx, y + 4, z, Blocks.POLISHED_BLACKSTONE_BRICKS);
-		}
-		for (int dy = 1; dy <= 3; dy++) {
-			set(level, x - 2, y + dy, z, Blocks.POLISHED_BLACKSTONE_BRICKS);
-			set(level, x + 2, y + dy, z, Blocks.POLISHED_BLACKSTONE_BRICKS);
-		}
-		for (int dx = -1; dx <= 1; dx++) {
-			for (int dy = 1; dy <= 3; dy++) {
-				set(level, x + dx, y + dy, z, DshBlocks.CITY_PORTAL);
+		// 站台面
+		for (int dx = -3; dx <= 3; dx++) {
+			for (int dz = -2; dz <= 2; dz++) {
+				set(level, x + dx, y - 1, z + dz, Blocks.POLISHED_DEEPSLATE);
 			}
 		}
-		// 门前平台
-		fill(level, x - 3, z - 1, x + 3, z + 1, y - 1, Blocks.POLISHED_BLACKSTONE);
+		// 深板岩基座与石英立柱
+		for (int dy = 0; dy <= 3; dy++) {
+			set(level, x - 2, y + dy, z, Blocks.QUARTZ_PILLAR);
+			set(level, x + 2, y + dy, z, Blocks.QUARTZ_PILLAR);
+		}
+		set(level, x, y, z, Blocks.LODESTONE);
+		set(level, x - 1, y, z, Blocks.POLISHED_BLACKSTONE_BRICKS);
+		set(level, x + 1, y, z, Blocks.POLISHED_BLACKSTONE_BRICKS);
+		// 雨棚与灯带
+		for (int dx = -3; dx <= 3; dx++) {
+			for (int dz = -1; dz <= 2; dz++) {
+				set(level, x + dx, y + 4, z + dz, Blocks.POLISHED_DEEPSLATE);
+			}
+		}
+		set(level, x, y + 3, z, Blocks.SEA_LANTERN);
+		set(level, x - 2, y + 3, z, Blocks.SEA_LANTERN);
+		set(level, x + 2, y + 3, z, Blocks.SEA_LANTERN);
+		// 侧向玻璃导视板
+		for (int dz = -1; dz <= 2; dz++) {
+			set(level, x - 3, y + 1, z + dz, Blocks.LIGHT_BLUE_STAINED_GLASS_PANE);
+			set(level, x + 3, y + 1, z + dz, Blocks.LIGHT_BLUE_STAINED_GLASS_PANE);
+		}
 	}
 
 	private static void wallRing(ServerLevel level, int y, BlockState block) {

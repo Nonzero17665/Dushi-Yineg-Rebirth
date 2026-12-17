@@ -82,7 +82,6 @@
   "tag.item.dushiyineng.blade": "Blades",
   "tag.item.dushiyineng.blunt": "Blunt Weapons",
   "tag.item.dushiyineng.polearm": "Polearms",
-  "block.dushiyineng.city_portal": "City Portal",
   "block.dushiyineng.city_elevator": "City Elevator",
   "item.dushiyineng.training_wood_sword": "Training Wooden Sword",
   "item.dushiyineng.aluminum_bat": "Aluminum Bat",
@@ -167,5 +166,6 @@
   "block.dushiyineng.solar_array": "Solar Array",
   "block.dushiyineng.battery_bank": "Battery Bank",
   "block.dushiyineng.grid_relay": "City Grid Relay",
-  "block.dushiyineng.ability_developer": "Ability Developer"
+  "block.dushiyineng.ability_developer": "Ability Developer",
+  "item.dushiyineng.commuter_terminal": "City Commuter Terminal"
 }

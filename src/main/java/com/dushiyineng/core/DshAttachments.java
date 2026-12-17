@@ -75,6 +75,14 @@ public final class DshAttachments {
 					.initializer(DevelopmentState::new)
 					.copyOnDeath());
 
+	/** 城际通勤：上次主世界返程点与冷却。 */
+	public static final AttachmentType<com.dushiyineng.city.CityTravelState> CITY_TRAVEL = AttachmentRegistry.create(
+			ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "city_travel"),
+			builder -> builder
+					.persistent(com.dushiyineng.city.CityTravelState.CODEC)
+					.initializer(com.dushiyineng.city.CityTravelState::new)
+					.copyOnDeath());
+
 	/** 社会通缉值：在城区公开用异能的累积后果，会自然衰减。 */
 	public static final AttachmentType<WantedState> WANTED = AttachmentRegistry.create(
 			ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "wanted"),

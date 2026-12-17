@@ -20,7 +20,7 @@ import org.jetbrains.annotations.Nullable;
  * 旧存档：已学技能对应的节点全部保留，并按当前评定补发全部 DP，不会回退玩家已有技能。
  */
 public final class DevelopmentService {
-	public static final int INITIAL_DP = 2;
+	public static final int INITIAL_DP = 3;
 	public static final int MAX_MASTERY_BONUS = 4;
 	/** 能力开发机：每 4800 IF 研究进度可提取 1 DP；每个角色最多 6 点，避免电力被无限刷成开发点。 */
 	public static final long RESEARCH_COST = 4800L;
@@ -227,12 +227,20 @@ public final class DevelopmentService {
 		}
 		DevelopmentTree.Tree tree = DevelopmentTree.forAbility(ability.abilityId());
 		LoadoutState loadout = LoadoutService.of(player);
+		int refund = 0;
 		for (String id : List.copyOf(state.learned())) {
 			DevelopmentTree.Node node = tree.node(id);
 			if (node == null) {
 				continue;
 			}
+			// 通用素养是跨能力共享的长期训练，重置专精时不退、不清。
+			if (node.isCommon()) {
+				continue;
+			}
 			state.forget(id);
+			if (!node.free()) {
+				refund += node.cost();
+			}
 			if (node.isActive() && !node.free() && !node.skill().isEmpty()) {
 				ResourceLocation skill = ResourceLocation.tryParse(node.skill());
 				if (skill != null && !basicSkill(skill)) {
@@ -249,8 +257,15 @@ public final class DevelopmentService {
 				}
 			}
 		}
-		state.setDp(state.dp() + state.spent());
-		state.setSpent(0);
+		int keptSpent = 0;
+		for (String id : state.learned()) {
+			DevelopmentTree.Node node = tree.node(id);
+			if (node != null && node.isCommon() && !node.free()) {
+				keptSpent += node.cost();
+			}
+		}
+		state.setDp(state.dp() + refund);
+		state.setSpent(keptSpent);
 		state.setLastRespecAt(now);
 		state.setRespecCount(state.respecCount() + 1);
 		apply(player);
@@ -404,6 +419,7 @@ public final class DevelopmentService {
 			out.addProperty("free", node.free());
 			out.addProperty("group", node.group() == null ? "" : node.group());
 			out.addProperty("learned", state.knows(node.id()));
+			out.addProperty("page", node.page());
 			JsonArray requires = new JsonArray();
 			for (String requirement : node.requires()) {
 				requires.add(requirement);

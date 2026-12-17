@@ -18,6 +18,7 @@ import com.dushiyineng.core.AwakeningService;
 import com.dushiyineng.core.DshAttachments;
 import com.dushiyineng.core.DevelopmentService;
 import com.dushiyineng.power.PowerGridService;
+import com.dushiyineng.city.CityTravelService;
 import com.dushiyineng.core.DshParticles;
 import com.dushiyineng.core.DshSounds;
 import com.dushiyineng.gear.DshGear;
@@ -192,6 +193,15 @@ public final class Dushiyineng implements ModInitializer {
 				return;
 			}
 			server.execute(() -> PowerGridService.handleAction(player, payload.action(), payload.pos()));
+		});
+
+		ServerPlayNetworking.registerGlobalReceiver(DshNetworking.CityTravelActionPayload.TYPE, (payload, context) -> {
+			ServerPlayer player = context.player();
+			MinecraftServer server = player.getServer();
+			if (server == null) {
+				return;
+			}
+			server.execute(() -> CityTravelService.handleAction(player, payload.action()));
 		});
 
 		ServerPlayNetworking.registerGlobalReceiver(DshNetworking.CastActivePayload.TYPE, (payload, context) -> {
@@ -383,6 +393,7 @@ public final class Dushiyineng implements ModInitializer {
 					LoadoutService.sync(handler.getPlayer());
 					AwakeningService.onJoin(handler.getPlayer());
 					DevelopmentService.onJoin(handler.getPlayer());
+					CityTravelService.onJoin(handler.getPlayer());
 					ProfileService.onJoin(handler.getPlayer());
 					com.dushiyineng.quest.QuestService.sync(handler.getPlayer());
 					FactionService.sync(handler.getPlayer());
@@ -403,6 +414,7 @@ public final class Dushiyineng implements ModInitializer {
 
 		ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
 			SkillCaster.clearStaleState(newPlayer);
+			CityTravelService.ensureTerminal(newPlayer);
 			StageStats.apply(newPlayer, true);
 			// 重生瞬间 attachments（评定/体魄）可能还没完全复制到位；
 			// 下一 tick 再落一次，保证最大生命/能量不会掉回基础值。

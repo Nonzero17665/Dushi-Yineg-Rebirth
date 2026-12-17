@@ -24,6 +24,10 @@ public final class DshItems {
 	private static final Item.Properties BLOCK_PROPERTIES = new Item.Properties();
 
 	public static final Item CITY_BILLBOARD = blockItem("city_billboard", DshBlocks.CITY_BILLBOARD);
+	public static final Item COMMUTER_TERMINAL = Registry.register(
+			BuiltInRegistries.ITEM,
+			ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "commuter_terminal"),
+			new CommuterTerminalItem(new Item.Properties().stacksTo(1)));
 	public static final Item WIND_TURBINE = blockItem("wind_turbine", DshBlocks.WIND_TURBINE);
 	public static final Item SOLAR_ARRAY = blockItem("solar_array", DshBlocks.SOLAR_ARRAY);
 	public static final Item BATTERY_BANK = blockItem("battery_bank", DshBlocks.BATTERY_BANK);
@@ -35,6 +39,7 @@ public final class DshItems {
 			.icon(() -> new ItemStack(DshBlocks.CITY_BILLBOARD))
 			.displayItems((parameters, output) -> {
 				output.accept(CITY_BILLBOARD);
+				output.accept(COMMUTER_TERMINAL);
 				// 常用现代建筑调色板：中键拾取不到的常用方块也集中在这里。
 				output.accept(Items.WHITE_CONCRETE);
 				output.accept(Items.LIGHT_GRAY_CONCRETE);

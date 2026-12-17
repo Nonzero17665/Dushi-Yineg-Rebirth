@@ -881,6 +881,7 @@ public final class DshCommands {
 		var city = Commands.literal("city");
 		city.then(Commands.literal("enter").executes(DshCommands::cityEnter));
 		city.then(Commands.literal("leave").executes(DshCommands::cityLeave));
+		city.then(Commands.literal("terminal").executes(DshCommands::cityTerminal));
 		city.then(Commands.literal("info").executes(DshCommands::cityInfo));
 		city.then(Commands.literal("build").executes(DshCommands::cityBuild));
 		city.then(Commands.literal("transit").executes(DshCommands::cityTransit));
@@ -894,8 +895,8 @@ public final class DshCommands {
 		if (player == null) {
 			return 0;
 		}
-		boolean ok = CityService.enter(player);
-		ctx.getSource().sendSuccess(() -> Component.literal(ok ? "已进入城市维度" : "城市维度不可用"), false);
+		boolean ok = com.dushiyineng.city.CityTravelService.enter(player);
+		ctx.getSource().sendSuccess(() -> Component.literal(ok ? "已进入城市维度" : "城市维度不可用或通勤冷却中"), false);
 		return ok ? 1 : 0;
 	}
 
@@ -904,8 +905,18 @@ public final class DshCommands {
 		if (player == null) {
 			return 0;
 		}
-		CityService.leave(player);
-		ctx.getSource().sendSuccess(() -> Component.literal("已返回主世界出生点"), false);
+		boolean ok = com.dushiyineng.city.CityTravelService.leave(player, false);
+		ctx.getSource().sendSuccess(() -> Component.literal(ok ? "已返回主世界" : "当前不在城市或通勤冷却中"), false);
+		return ok ? 1 : 0;
+	}
+
+	private static int cityTerminal(CommandContext<CommandSourceStack> ctx) {
+		ServerPlayer player = CommandSupport.playerOrFail(ctx);
+		if (player == null) {
+			return 0;
+		}
+		com.dushiyineng.city.CityTravelService.ensureTerminal(player);
+		ctx.getSource().sendSuccess(() -> Component.literal("已补发城市通勤终端"), false);
 		return 1;
 	}
 
