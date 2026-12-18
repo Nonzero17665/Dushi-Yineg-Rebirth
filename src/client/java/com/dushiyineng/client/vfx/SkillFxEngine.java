@@ -182,6 +182,8 @@ public final class SkillFxEngine {
 			PENDING.clear();
 			return;
 		}
+		// 等离子体：按住 R（ChargeController）蓄力时在头顶聚核心，随蓄力比例长大。
+		PlasmaChargeFx.tick(client);
 		flushPending();
 		Iterator<Effect> iterator = EFFECTS.iterator();
 		while (iterator.hasNext()) {

@@ -448,6 +448,13 @@ public final class VectorFieldService {
 		if (attacker == null || attacker == player) {
 			return true;
 		}
+		// 矢量反射是「身边一圈的场」：只反弹落在场内的来袭（半径 = 技能 range，v4.2 起 4.0，
+		// 再给 1 格实体碰撞宽度余量）。远处的近战/施法来源不在场内 → 正常吃伤害。
+		// 远处的箭矢 / 投射物依旧会在飞进场边界时被「掉头改主」（那是投射物扫描的活）。
+		double reach = field.radius + 1.0D;
+		if (attacker.distanceToSqr(player) > reach * reach) {
+			return true;
+		}
 		if (!(player.level() instanceof ServerLevel level)) {
 			return true;
 		}

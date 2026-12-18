@@ -247,64 +247,39 @@ final class VectorFx {
 		}
 	}
 
-	/** 等离子体起手（windup=60t）：在**头顶上空**（前 5 / 上 16 格）把核心从光点养成 3.8 格光球。 */
+	/**
+	 * 等离子体起手（v4.2：windup 只有 4 tick）—— 头顶的核心在「按住 R 蓄力」阶段已经由
+	 * {@code PlasmaChargeFx} 养起来了；这里只画松手瞬间的「收束 + 出手」：核心亮一下、
+	 * 三圈收束环一压，随即由 {@code PLASMA_SHOT} 把它扔出去。
+	 */
 	private static void castPlasma(SkillFxLibrary.Ev ev, int w) {
-		Vec3 feet = ev.at().add(0.0, 0.05, 0.0);
-		Vec3 chest = ev.chest();
 		Vec3 focus = plasmaFocus(ev);
+		Vec3 chest = ev.chest();
+		int life = w + 4;
+		SkillFxEngine.add(new QuadFx(VfxTextures.PLASMA_CORE, true, focus.x, focus.y, focus.z, life)
+				.size(3.4F, 5.0F, w + 2).roll(0.0F, 0.8F).color(ICE, WHITE).alpha(0.0F, 0.92F).fadeIn(1));
+		SkillFxLibrary.glow(focus, 1.2F, 3.6F, w + 2, life, ICE, 0.0F, 0.55F);
+		for (int i = 0; i < 3; i++) {
+			SkillFxEngine.add(SkillFxLibrary.ring(focus, i % 2 == 0 ? UP : ev.dir()).life(w + 2)
+					.radius(4.6F - i * 0.6F, 0.3F).thickness(0.14F, 0.02F).alpha(0.60F, 0.0F)
+					.color(i == 0 ? WHITE : ICE)
+					.spin((i % 2 == 0 ? 1.0F : -1.0F) * (1.4F + i * 0.5F)).build());
+		}
+		SkillFxEngine.add(RibbonFx.segment(VfxTextures.STREAK, true, chest.x, chest.y, chest.z,
+				focus.x, focus.y, focus.z).width(0.03F, 0.13F)
+				.tailColor(ICE[0], ICE[1], ICE[2]).headColor(WHITE[0], WHITE[1], WHITE[2])
+				.alpha(0.45F, 0.0F).life(w + 3).build());
 		RandomSource rng = ev.rng();
-		SkillFxEngine.add(new QuadFx(VfxTextures.PLASMA_CORE, true, focus.x, focus.y, focus.z, w + 4)
-				.size(0.28F, 5.2F, w).roll(0.0F, 3.4F).color(ICE, WHITE).alpha(0.0F, 0.95F).fadeIn(2));
-		SkillFxLibrary.glow(focus, 0.4F, 4.2F, w, w + 4, ICE, 0.0F, 0.55F);
-		SkillFxEngine.add(new ScheduledFx(focus.x, focus.y, focus.z, w - 6, () ->
-				new QuadFx(VfxTextures.PLASMA_CORE, true, focus.x, focus.y, focus.z, 10)
-						.size(4.6F, 8.0F, 6).roll(0.0F, 1.4F).color(ICE, WHITE).alpha(0.0F, 0.55F).fadeIn(1)));
-		for (int i = 0; i < 5; i++) {
-			SkillFxEngine.add(SkillFxLibrary.ring(focus, i % 2 == 0 ? UP : ev.dir()).life(w + 3 - i)
-					.radius(5.6F - i * 0.55F, 0.4F).thickness(0.13F, 0.02F)
-					.alpha(0.60F - 0.06F * i, 0.0F).color(i % 2 == 0 ? ICE : VIOLET)
-					.spin((i % 2 == 0 ? 1.0F : -1.0F) * (1.2F + i * 0.5F)).build());
-		}
-		for (int i = 0; i < 20; i++) {
+		for (int i = 0; i < 8; i++) {
 			double a = rng.nextDouble() * Mth.TWO_PI;
-			double b = (rng.nextDouble() - 0.5) * 1.8;
-			Vec3 out = new Vec3(Math.cos(a) * 0.85, b, Math.sin(a) * 0.85);
-			Vec3 from = focus.add(out.scale(4.4 + rng.nextDouble() * 2.6));
-			SkillFxLibrary.streak(VfxTextures.STREAK, from, focus, 0.010F, 0.07F, ICE, WHITE, 0.6F,
-					Math.max(3, w - 4 - i % 4), focus.subtract(from).scale(0.10));
+			Vec3 out = new Vec3(Math.cos(a), (rng.nextDouble() - 0.5) * 1.2, Math.sin(a));
+			Vec3 from = focus.add(out.scale(3.0 + rng.nextDouble() * 1.5));
+			SkillFxLibrary.streak(VfxTextures.STREAK, from, focus, 0.010F, 0.06F, ICE, WHITE, 0.55F,
+					w + 2, focus.subtract(from).scale(0.12));
 		}
-		for (int i = 0; i < 6; i++) {
-			Vec3 off = new Vec3((rng.nextDouble() - 0.5) * 4.0, (rng.nextDouble() - 0.5) * 2.6,
-					(rng.nextDouble() - 0.5) * 4.0);
-			Vec3 a = focus.add(off.scale(0.35));
-			Vec3 b = focus.add(off.scale(1.6));
-			SkillFxEngine.add(new BoltFx(VfxTextures.STREAK, true, a.x, a.y, a.z, b.x, b.y, b.z,
-					w + 2, 9, 0.08F, 0.30F, ICE, 0.6F, 0.0F));
-		}
-		// 从身体连到核心的「通道」光带（三道）—— 不抬头也能看见能量往天空聚
-		for (int i = -1; i <= 1; i++) {
-			Vec3 side = ev.right().scale(i * 0.22).add(ev.up().scale(i * 0.08));
-			SkillFxEngine.add(RibbonFx.segment(VfxTextures.STREAK, true,
-					chest.x + side.x, chest.y + side.y, chest.z + side.z,
-					focus.x + side.x * 0.4, focus.y + side.y * 0.4, focus.z + side.z * 0.4)
-					.width(0.03F, 0.14F - 0.03F * Math.abs(i))
-					.tailColor(ICE[0], ICE[1], ICE[2]).headColor(WHITE[0], WHITE[1], WHITE[2])
-					.alpha(0.42F - 0.08F * Math.abs(i), 0.0F).life(w + 2).build());
-		}
-		// 头顶上方的能量柱：几束从地面附近一路升到核心的光带
-		for (int i = 0; i < 6; i++) {
-			double a = rng.nextDouble() * Mth.TWO_PI;
-			Vec3 out = new Vec3(Math.cos(a), 0.0D, Math.sin(a)).scale(1.4 + rng.nextDouble() * 1.4);
-			Vec3 from = new Vec3(focus.x + out.x, feet.y + 0.2D, focus.z + out.z);
-			SkillFxLibrary.streak(VfxTextures.STREAK, from, focus, 0.012F, 0.07F, ICE, WHITE, 0.40F,
-					Math.max(4, w - 6 - i), new Vec3(0.0D, 0.26D, 0.0D));
-		}
-		SkillFxEngine.add(SkillFxLibrary.ring(feet, UP).life(w + 4).radius(0.4F, 3.8F)
-				.thickness(0.26F, 0.04F).alpha(0.45F, 0.0F).color(ICE).turbulence(0.5F).spin(1.5F).build());
-		SkillFxLibrary.motes(ev, feet.add(0.0, 0.12, 0.0), 8, 1.3, new Vec3(0.0, 0.06, 0.0), 0.12, 0.55F);
 		if (SkillFxLibrary.near(ev)) {
-			ScreenGradeFx.trigger(0.10F, 12, 0.30F, 0.46F, 1.0F, 0.35F);
-			CameraShake.add(focus, 0.22F, w + 6);
+			ScreenBloomFx.trigger(0.10F, 5);
+			CameraShake.add(focus, 0.22F, w + 5);
 		}
 	}
 

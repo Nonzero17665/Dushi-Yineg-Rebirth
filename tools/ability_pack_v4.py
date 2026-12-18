@@ -11,7 +11,7 @@
   vector_deviation    B  矢量偏移   —— 开关型减速/减速场，削弱生物、拖慢投射物（AC: vector_deviation）
   vector_reflection   A  矢量反射   —— 开关型反射场：反弹伤害/投射物、过滤负面状态（AC: vector_reflection）
   black_wing          S  黑翼       —— 黑翼展开，360° 两段翼斩 + 大范围破坏（AC: black_wing）
-  plasma_generation   S  等离子体   —— 12 tick 聚集后的大范围等离子爆炸（AC: plasma_generation）
+  plasma_generation   S  等离子体   —— 按住 R 蓄力时头顶聚能 → 松手扔向视线目标 → 落点大爆炸（AC: plasma_generation）
 
 另外：稀有度 A → **S**；旧 7 个技能的文件（skill/icon/animation/lang）一并清理，
 存档迁移见 `core/VectorLegacyMigration`（同档位一一对应，v3 老玩家进度不丢）。
@@ -83,7 +83,7 @@ SKILLS = [
     },
     {
         "id": "vector_reflection", "zh": "矢量反射", "en": "Vector Reflection", "tier": 4,
-        "w": 3, "i": 2, "r": 6, "shape": "forward_box", "range": 6.5, "angle": 360.0,
+        "w": 3, "i": 2, "r": 6, "shape": "forward_box", "range": 4.0, "angle": 360.0,
         "damage": 0.0, "cost": 0.0, "cooldown": 8, "knockback": 0.0, "launch": 0.0,
         "fx": "vector", "pose": "guard", "icon": "reflection",
         "vector_reflection": True,
@@ -98,12 +98,13 @@ SKILLS = [
         "hit": {"id": "minecraft:slowness", "duration": 60, "amplifier": 2},
     },
     {
-        # 等离子体（v4.1）：windup=60t → 头顶上空聚能 3 秒；命中帧把等离子核心「扔」向视线目标
-        # （range=32 是瞄准射线长度），落点由 PlasmaStrike 爆炸（伤害半径 10，见该类常量）。
+        # 等离子体（v4.2）：走本模组既有的「按住 R 蓄力三档」体系 —— 蓄力期间客户端在头顶上空聚核心
+        # （PlasmaChargeFx，随蓄力比例长大）；松手后只有 4 tick 出手前摇，命中帧把核心「扔」向
+        # 视线目标（range=32 是瞄准射线长度），落点由 PlasmaStrike 爆炸（伤害半径 10）。
         "id": "plasma_generation", "zh": "等离子体", "en": "Plasma Generation", "tier": 5,
-        "w": 60, "i": 2, "r": 14, "shape": "forward_box", "range": 32.0, "angle": 360.0,
+        "w": 4, "i": 2, "r": 16, "shape": "forward_box", "range": 32.0, "angle": 360.0,
         "damage": 78.0, "cost": 150.0, "cooldown": 85, "knockback": 1.8, "launch": 1.3,
-        "hitstop": 4, "fx": "vector", "pose": "gather", "icon": "plasma",
+        "hitstop": 4, "fx": "vector", "pose": "explode", "icon": "plasma",
         "destruction": {"radius": 3.0, "hardness": 3.2, "crater": "sphere", "debris": 0.9},
         "hit": {"id": "minecraft:weakness", "duration": 100, "amplifier": 2},
     },

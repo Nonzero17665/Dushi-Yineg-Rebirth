@@ -71,9 +71,9 @@ v3 的矢量操作（`design/ability-expansion-v3.md` §2.1）是临时赶出来
 | Lv1 | `vector_accel` | 矢量加速 | 盒 6 / 90° / 伤 22 / 耗 40 / 冷 20t / 冲刺 8 格（speed 1.4，起手） / iframe 10 / 4+2+8t | **蓄力矢量冲刺**：向前高速突进并打击路径上的敌人；收招快，可接其它技能 |
 | Lv2 | `dir_strike` | 导向踏击 | 环 8.5 / 360° / 伤 26 / 耗 46 / 冷 24t / 击退 1.45 / 上挑 .5 / 破坏 r1.5 圆柱（硬度 2.4） / 5+2+10t | **贴地环形动能冲击**：把力灌进地面，三圈错峰外扩的冲击环 + 龟裂 + 尘墙 |
 | Lv3 | `vector_deviation` | 矢量偏移 | 开关 / 半径 8 / 0 伤 / 冷 8t / 每 tick 抽 0.5 能量 | **偏移场**：场内生物持续缓慢 II + 虚弱 I + 挖掘疲劳 II（34t 刷新、10t 一次）；朝自己飞来的投射物被**折射 60° 侧上方**并改认施术者为主人（速度 ×1.2），其余路过投射物压到 12% 速度（v4.1） |
-| Lv4 | `vector_reflection` | 矢量反射 | 开关 / 半径 6.5 / 0 伤 / 冷 8t / 每 tick 抽 0.9 能量 | **反射场**：拦截来袭伤害并 85% 反弹（上限 120）、把飞入场内的投射物掉头改主、每 5 tick 过滤一次负面状态（过滤网）；与偏移场互斥（v4.1） |
+| Lv4 | `vector_reflection` | 矢量反射 | 开关 / **半径 4.0**（v4.2）/ 0 伤 / 冷 8t / 每 tick 抽 0.9 能量 | **反射场**：拦截身边（≤ 场半径 +1.0 格）的来袭伤害并 85% 反弹（上限 120）、把飞入场内的投射物掉头改主、每 5 tick 过滤一次负面状态（过滤网）；与偏移场互斥（v4.1） |
 | Lv5 | `black_wing` | 黑翼 | 环 10 / 360° / 伤 30×2（hit_ticks 0、3）/ 耗 120 / 冷 60t / 击退 2.0 / 上挑 1.05 / hitstop 3 / 破坏 r2.2 / 8+6+14t | **黑翼展开 + 360° 两段翼斩**：两扇 12 片炭黑羽刃撑开，随后 20 片羽刃沿径向甩出；短暂压暗 + 暗红分级 |
-| Lv5 | `plasma_generation` | 等离子体 | 瞄准 32 / 伤 78 / 耗 150 / 冷 85t / 击退 1.8 / 上挑 1.3 / hitstop 4 / 破坏 r3.0 / **60+2+14t**（v4.1） | **蓄能于上空 → 扔出去 → 落点爆炸**：风眼 3 秒在头顶前 4 / 上 11 格聚出 5.2 格核心；命中帧向视线选定位置（32 格内实体 / 方块命中点）扔出核心，1.5 格/tick 飞行；落点 10 格范围爆炸 + 三重环 + 12 道电弧 + 全屏白闪 / 泛光 / 蓝紫分级（详见 §9） |
+| Lv5 | `plasma_generation` | 等离子体 | 瞄准 32 / 伤 78 / 耗 150 / 冷 85t / 击退 1.8 / 上挑 1.3 / hitstop 4 / 破坏 r3.0 / **4+2+16t**（v4.2，蓄力在 ChargeController 的按住 R 阶段） | **按住 R 蓄力时头顶聚能 → 松手扔出去 → 落点爆炸**：蓄力期间（`PlasmaChargeFx`）在头顶前 4 / 上 11 格把核心养到 5.0 格；松手 4 tick 后向视线选定位置（32 格内实体 / 方块命中点）扔出核心，1.5 格/tick 飞行；落点 10 格范围爆炸 + 三重环 + 12 道电弧 + 全屏白闪 / 泛光 / 蓝紫分级（详见 §9 / §10） |
 
 - 5 个伤害技能都能长按 R 走三档蓄力（伤害 / 消耗 / 击退 / 上挑 / 射程按档位放大）；蓄力姿态统一
   `charge_vector`（侧身沉肩、掌心向前）。
@@ -489,3 +489,55 @@ v4.1 改动：
 过滤阴性状态在 v4.0 已验证（本轮逻辑未改），偏移场折射与 HUD 已在上表核对。若数值或手感需要
 再调，参数集中在：`VectorFieldService` 顶部常量、`PlasmaStrike` 顶部常量、`VectorFx` 的配色与
 尺寸、`tools/ability_pack_v4.py` 的技能表。
+
+## 10. v4.2 追补：等离子体并入标准蓄力体系；矢量反射范围收小（2026-12-18 第三轮反馈）
+
+反馈：
+
+> 当前等离子体怎么不是跟当前系统一套的蓄力体系？而且矢量反射的范围太大
+
+### 10.1 等离子体：改用「按住 R 蓄力三档」的标准体系
+
+v4.1 错在：把 3 秒聚能塞进技能自己的 `windup`（60 tick）。那是松手之后的「前摇」，
+玩家按 R 的时候走的是标准的 `ChargeController` 蓄力条，松手后却又要被冻住 3 秒 ——
+等于在既有蓄力体系外又造了第二套蓄力。v4.2 改回一套：
+
+| 项 | v4.1 | v4.2 |
+|---|---|---|
+| `windup / impact_window / recovery` | 60 / 2 / 14（3.8s 特殊「蓄力」） | **4 / 2 / 16**（总 22t = 1.1s，普通出手前摇） |
+| 蓄力 | 技能自己的 windup | **`ChargeController`（按住 R）**：HUD 的 `CHARGE LV.0/I/II/MAX` 条、`charge_vector` 蓄力架势、蓄力音效；`StageStats.chargeTicks(profile)`（默认 40t=2s）满蓄；松手按 `ChargeTier` 给伤害 / 消耗 / 击退倍率（1.0 / 1.6 / 2.4） |
+| 头顶聚能 | windup 期间由 `castPlasma` 一次画完 | **蓄力期间**由新 `PlasmaChargeFx` 逐 tick 养出来，大小跟 `ClientChargeState.ratio()` 走 |
+
+- 新增 `client/vfx/PlasmaChargeFx.java`（`SkillFxEngine.tick` 里每特效 tick 调用）：当
+  `ClientChargeState.charging()` 且当前选中技能是 `plasma_generation` 时，在 `focusOf(player)`
+  （前 4 / 上 11 格，与 `PlasmaStrike.focusOf` 同公式）持续生成：
+  - 核心 `plasma_core` 0.9 → 5.0 格（随蓄力比例长大，每 tick 续一颗 4 tick 寿命的光球重叠生长）
+    + `soft_glow` 光晕；
+  - 每 2 tick：收束环（冰蓝 / 紫交替，越蓄越快）、2 条向心电离丝、2 束地面升起的能量柱、
+    脚下随蓄力张开的聚能环；
+  - 每 3 tick：绕核电弧；每 6 tick：身体 → 核心的通道光带。
+  - 只画本地玩家（蓄力条本来就是本地状态）；其他玩家照常看到 `charge_vector` 架势，松手后的
+    发射（`PLASMA_SHOT`）与落点爆炸（`PLASMA_BOOM`）仍是 64 格内全体广播。
+- 松手后：`ChargeController.release` → `castCharged(tier)` → `SkillCaster` 开 windup=4 →
+  `castPlasma(ev, 4)` 重写为短促「收束 + 出手」（3.4→5.0 核心亮起 + 3 圈收束环 + 8 条向心丝 +
+  1 条通道光带 + 柔光 / 轻 bloom / 震屏）→ 4 tick 后命中帧 `PlasmaStrike.launch` 照旧把核心扔向
+  视线目标（32 格内）→ 落点 10 格爆炸。
+- 数值没动：伤害 78 × 档位（NONE 1.0 / MINOR 1.6 / MAJOR 2.4；`/dsh cast` 是 NONE）、消耗 150 ×
+  档位（1.0 / 1.2 / 1.5）、冷却 85t、射程 32、落点爆炸半径 10、破坏 3.0。
+- `plasma_generation` 动作改为 `pose=explode`、1.1s（与 22t 对齐）；蓄力阶段播的是既有
+  `charge_vector` 架势（`SkillAnimationCatalog.chargeStance` 原本就把 plasma 归到 `CHARGE_VECTOR`）。
+- 快速核对（CUA 按住 R 2.1s 松手）：HUD 显示 **`CHARGE LV.MAX` / `RELEASE R`**、蓄力条在涨，
+  松手后 0.2s 内在落点炸开（`v42-03-hold21.png` / `v42-05-release2.png`）；激光炮轨迹与落点
+  爆炸同 v4.1。
+
+### 10.2 矢量反射范围：6.5 → 4.0，并给「反弹伤害」加距离闸门
+
+- `vector_reflection` 的 `range` **6.5 → 4.0**（`tools/ability_pack_v4.py` 重新生成 skill JSON）。
+  `VectorFieldService.radiusOf()` 取的就是这个值 → 场半径 4.0；`VectorFx.field` 的边界环 / 球壳 /
+  脉冲环、以及投射物掉头扫描半径（`radius + 0.75 = 4.75`）全部跟着缩到 4.0。
+- `VectorFieldService.allowDamage` 新增距离闸门：**只有攻击者距施术者 ≤ 场半径 + 1.0 格
+  （= 5.0 格、给实体碰撞宽留的余量）才反弹伤害**；更远的近战/施法来源不在场内 → 正常吃伤害
+  （以前是不管多远都反弹）。远处射来的箭矢仍会在飞进场边界时由投射物扫描掉头改主，不受此闸门影响。
+- 其它不变：开关型、冷却 8t、每 tick 抽 0.9 能量、85% 反弹上限 120、`vector_reflect` 类型 +
+  重入保护、每 5 tick 过滤负面状态、与矢量偏移互斥、HUD `FIELD ON`。
+- 对照参考：AC 的反射「distortion ring」约 3.3 格半径 —— 4.0 的场半径与它同一档。
