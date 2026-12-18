@@ -8,6 +8,7 @@ import com.dushiyineng.client.state.ClientCooldowns;
 import com.dushiyineng.client.state.ClientLoadout;
 import com.dushiyineng.client.state.ClientProfile;
 import com.dushiyineng.client.state.ClientTimeState;
+import com.dushiyineng.client.state.ClientVectorFieldState;
 import com.dushiyineng.client.vfx.ScreenFlash;
 import java.util.Locale;
 import java.util.Objects;
@@ -53,6 +54,7 @@ public final class HudRenderer {
 	private static boolean lastCasting;
 	private static boolean lastTemporal;
 	private static boolean lastHaste;
+	private static boolean lastField;
 
 	private HudRenderer() {
 	}
@@ -80,9 +82,10 @@ public final class HudRenderer {
 		boolean casting = ClientCastState.isCasting();
 		boolean temporal = ClientTimeState.active();
 		boolean haste = ClientTimeState.hasting();
+		boolean field = ClientVectorFieldState.active(skill);
 		if (active != lastActiveSlot || !Objects.equals(skill, lastSkill) || charging != lastCharging
 				|| guarding != lastGuarding || casting != lastCasting || temporal != lastTemporal
-				|| haste != lastHaste) {
+				|| haste != lastHaste || field != lastField) {
 			pulse();
 			lastActiveSlot = active;
 			lastSkill = skill;
@@ -91,8 +94,9 @@ public final class HudRenderer {
 			lastCasting = casting;
 			lastTemporal = temporal;
 			lastHaste = haste;
+			lastField = field;
 		}
-		if (charging || guarding || casting || temporal || haste) {
+		if (charging || guarding || casting || temporal || haste || field) {
 			pulse();
 		}
 
@@ -108,7 +112,8 @@ public final class HudRenderer {
 		}
 
 		// 唯一的常驻 HUD：左上角「当前选中技能」面板。
-		drawSkillPanel(graphics, scale, alpha, active, skill, charging, guarding, casting, temporal, haste);
+		drawSkillPanel(graphics, scale, alpha, active, skill, charging, guarding, casting, temporal, haste,
+				field);
 	}
 
 	// ------------------------------------------------------------------
@@ -116,7 +121,8 @@ public final class HudRenderer {
 	// ------------------------------------------------------------------
 
 	private static void drawSkillPanel(GuiGraphics g, float s, float alpha, int active, @Nullable ResourceLocation skill,
-			boolean charging, boolean guarding, boolean casting, boolean temporal, boolean haste) {
+			boolean charging, boolean guarding, boolean casting, boolean temporal, boolean haste,
+			boolean field) {
 		int x = Math.round(18.0F * s);
 		int y = Math.round(16.0F * s);
 		int w = Math.round(208.0F * s);
@@ -129,7 +135,8 @@ public final class HudRenderer {
 		float chargeRatio = ClientChargeState.ratio();
 		int stateColor = charging ? (chargeRatio >= 1.0F ? CYAN : AMBER)
 				: guarding ? CYAN : (temporal || haste) ? VIOLET : casting ? TEXT : CYAN;
-		float statePulse = charging ? 0.82F + 0.18F * (float) Math.sin(Util.getMillis() / 120.0) : 1.0F;
+		float statePulse = charging ? 0.82F + 0.18F * (float) Math.sin(Util.getMillis() / 120.0)
+				: field ? 0.86F + 0.14F * (float) Math.sin(Util.getMillis() / 160.0) : 1.0F;
 
 		// 柔光 + 主体玻璃板（方形小切角，AcademyCraft 式结构层）
 		HoloUi.chamfer(g, x - 1, y - 1, w + 2, h + 2, cut + 1,
@@ -159,10 +166,12 @@ public final class HudRenderer {
 			tag = "HASTE";
 		} else if (casting) {
 			tag = "CAST";
+		} else if (field) {
+			tag = "FIELD ON";
 		} else {
 			tag = filled ? "READY" : "IDLE";
 		}
-		int tagColor = charging || guarding || casting || temporal || haste ? stateColor
+		int tagColor = charging || guarding || casting || temporal || haste || field ? stateColor
 				: filled ? CYAN : 0x99FFFFFF;
 		int tagW = HoloUi.width(tag, micro);
 		int tagX = x + w - pad - tagW;

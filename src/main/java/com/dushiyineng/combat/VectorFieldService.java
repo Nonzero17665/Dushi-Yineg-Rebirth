@@ -72,6 +72,7 @@ public final class VectorFieldService {
 	private static final int MAX_PROJECTILE_REFLECTIONS = 12;
 	/** 过滤负面状态的间隔（tick）。 */
 	private static final int FILTER_INTERVAL = 5;
+	private static final Vec3 UP = new Vec3(0.0D, 1.0D, 0.0D);
 
 	private static final class Field {
 		private final ServerPlayer owner;
@@ -124,6 +125,12 @@ public final class VectorFieldService {
 		if (!canActivate(owner)) {
 			return false;
 		}
+		// 两张矢量场互斥（AC 里开启一张会强制关掉另一张）
+		Field otherDeviation = REFLECTION.remove(owner.getUUID());
+		if (otherDeviation != null) {
+			SkillFxBroadcast.fieldPulse(level, owner, otherDeviation.skill, otherDeviation.type,
+					owner.position(), otherDeviation.radius, 0.0F);
+		}
 		Field field = new Field(owner, radiusOf(type), skill, type);
 		field.nextFx = level.getGameTime() + FX_INTERVAL;
 		field.nextTick = level.getGameTime();
@@ -141,6 +148,12 @@ public final class VectorFieldService {
 		}
 		if (!canActivate(owner)) {
 			return false;
+		}
+		// 两张矢量场互斥（AC 里开启一张会强制关掉另一张）
+		Field otherDeviation = DEVIATION.remove(owner.getUUID());
+		if (otherDeviation != null) {
+			SkillFxBroadcast.fieldPulse(level, owner, otherDeviation.skill, otherDeviation.type,
+					owner.position(), otherDeviation.radius, 0.0F);
 		}
 		Field field = new Field(owner, radiusOf(type), skill, type);
 		field.nextFx = level.getGameTime() + FX_INTERVAL;
@@ -260,9 +273,73 @@ public final class VectorFieldService {
 			if (velocity.lengthSqr() < 1.0E-7D) {
 				continue;
 			}
+			// 朝施术者飞来的投射物：矢量偏移把它「折」到侧上方 60° 去（AC 的 refract 行为），
+			// 改认施术者为主人并加速 1.2 倍 —— 偏移不是盾，是让攻击拐弯。
+			Vec3 chest = center.add(0.0D, owner.getBbHeight() * 0.5D, 0.0D);
+			Vec3 toOwner = chest.subtract(projectile.position());
+			if (toOwner.lengthSqr() > 1.0E-8D && velocity.dot(toOwner) > 0.0D
+					&& refractProjectile(level, field, projectile, chest, velocity)) {
+				continue;
+			}
+			// 不朝自己来的（路过、已经飞过头的）：压到 12% 速度，几乎悬停。
 			projectile.setDeltaMovement(velocity.scale(DEVIATION_PROJECTILE_SLOW));
 			projectile.hasImpulse = true;
 		}
+	}
+
+	/**
+	 * AC {@code VectorDeviation.refractedDirection} 的同一套几何：把来袭方向绕开视线 60°，
+	 * 竖直分量夹在 0～0.5（只往上偏、不往地里拐）。
+	 */
+	private static Vec3 refractedDirection(Vec3 viewDirection, Vec3 incomingDirection) {
+		Vec3 view = viewDirection.lengthSqr() < 1.0E-8D ? Vec3.ZERO : viewDirection.normalize();
+		Vec3 incoming = incomingDirection.lengthSqr() < 1.0E-8D ? Vec3.ZERO : incomingDirection.normalize();
+		if (view == Vec3.ZERO || incoming == Vec3.ZERO) {
+			return Vec3.ZERO;
+		}
+		Vec3 tangent = incoming.subtract(view.scale(incoming.dot(view)));
+		if (tangent.lengthSqr() < 1.0E-8D) {
+			tangent = view.cross(UP);
+			if (tangent.lengthSqr() < 1.0E-8D) {
+				tangent = view.cross(new Vec3(1.0D, 0.0D, 0.0D));
+			}
+		}
+		tangent = tangent.normalize();
+		Vec3 dir = view.scale(0.5D).add(tangent.scale(0.8660254037844386D)).normalize();
+		double y = net.minecraft.util.Mth.clamp(dir.y, 0.0D, 0.5D);
+		Vec3 horiz = new Vec3(dir.x, 0.0D, dir.z);
+		if (horiz.lengthSqr() < 1.0E-8D) {
+			horiz = new Vec3(view.x, 0.0D, view.z);
+		}
+		if (horiz.lengthSqr() < 1.0E-8D) {
+			horiz = new Vec3(0.0D, 0.0D, 1.0D);
+		}
+		horiz = horiz.normalize();
+		double horizontal = Math.sqrt(Math.max(0.0D, 1.0D - y * y));
+		return horiz.scale(horizontal).add(0.0D, y, 0.0D);
+	}
+
+	private static boolean refractProjectile(ServerLevel level, Field field, Projectile projectile,
+			Vec3 chest, Vec3 velocity) {
+		ServerPlayer owner = field.owner;
+		Vec3 out = refractedDirection(owner.getLookAngle(), velocity);
+		if (out.lengthSqr() < 1.0E-8D) {
+			return false;
+		}
+		double speed = velocity.length();
+		projectile.setOwner(owner);
+		Vec3 push = chest.add(out.scale(Math.max(owner.getBbWidth(), 0.75D) + 0.6D));
+		projectile.setPos(push.x, push.y, push.z);
+		projectile.setDeltaMovement(out.scale(Math.max(speed, 1.5D) * 1.2D));
+		projectile.hasImpulse = true;
+		Vec3 at = projectile.position();
+		SkillFxBroadcast.reflect(level, owner, field.skill, field.type, at, out, Math.max(2.0D, speed * 2.0D));
+		if (level.getGameTime() >= field.lastFeedback) {
+			field.lastFeedback = level.getGameTime() + 2;
+			level.playSound(null, owner.getX(), owner.getY(), owner.getZ(),
+					DshSounds.GUARD_PARRY, SoundSource.PLAYERS, 0.55F, 1.5F);
+		}
+		return true;
 	}
 
 	private static void tickReflection(ServerLevel level) {

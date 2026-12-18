@@ -144,6 +144,7 @@ public final class SkillFxEngine {
 		FovPunch.clear();
 		ComboHeat.clear();
 		VfxLab.clear();
+		com.dushiyineng.client.state.ClientVectorFieldState.clear();
 	}
 
 	private static void handle(DshNetworking.SkillFxPayload payload) {

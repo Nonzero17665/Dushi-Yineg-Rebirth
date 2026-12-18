@@ -1,8 +1,10 @@
 package com.dushiyineng.client.vfx;
 
+import com.dushiyineng.client.state.ClientVectorFieldState;
 import com.dushiyineng.combat.SkillFx;
 import com.dushiyineng.net.DshNetworking.SkillFxPayload;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
@@ -78,6 +80,8 @@ final class VectorFx {
 			case SkillFxPayload.CRATER -> crater(ev);
 			case SkillFxPayload.FIELD -> field(ev, path, payload.power());
 			case SkillFxPayload.REFLECT -> reflect(ev, payload);
+			case SkillFxPayload.PLASMA_SHOT -> plasmaShot(ev, payload);
+			case SkillFxPayload.PLASMA_BOOM -> plasmaBoom(ev, payload);
 			default -> {
 			}
 		}
@@ -243,46 +247,64 @@ final class VectorFx {
 		}
 	}
 
-	/** 等离体起手：头顶光球从光点长成 2.9 格，收束环 / 电离丝 / 电弧一起聚。 */
+	/** 等离子体起手（windup=60t）：在**头顶上空**（前 5 / 上 16 格）把核心从光点养成 3.8 格光球。 */
 	private static void castPlasma(SkillFxLibrary.Ev ev, int w) {
 		Vec3 feet = ev.at().add(0.0, 0.05, 0.0);
-		Vec3 fwd = ev.dir();
 		Vec3 chest = ev.chest();
-		Vec3 corePos = chest.add(0.0, 0.65, 0.0).add(fwd.scale(0.35));
+		Vec3 focus = plasmaFocus(ev);
 		RandomSource rng = ev.rng();
-		SkillFxEngine.add(new QuadFx(VfxTextures.PLASMA_CORE, true, corePos.x, corePos.y, corePos.z, w + 4)
-				.size(0.20F, 2.9F * (0.8F + 0.2F * ev.scale()), w).roll(0.0F, 2.6F)
-				.color(ICE, WHITE).alpha(0.0F, 0.95F).fadeIn(2));
-		SkillFxLibrary.glow(corePos, 0.25F, 2.4F, w, w + 4, ICE, 0.0F, 0.55F);
-		for (int i = 0; i < 4; i++) {
-			SkillFxEngine.add(SkillFxLibrary.ring(corePos, i % 2 == 0 ? UP : fwd).life(w + 3 - i)
-					.radius(2.4F - i * 0.35F, 0.3F).thickness(0.08F, 0.02F)
-					.alpha(0.55F - 0.07F * i, 0.0F).color(i % 2 == 0 ? ICE : VIOLET)
-					.spin(1.3F + i * 0.6F).build());
+		SkillFxEngine.add(new QuadFx(VfxTextures.PLASMA_CORE, true, focus.x, focus.y, focus.z, w + 4)
+				.size(0.28F, 5.2F, w).roll(0.0F, 3.4F).color(ICE, WHITE).alpha(0.0F, 0.95F).fadeIn(2));
+		SkillFxLibrary.glow(focus, 0.4F, 4.2F, w, w + 4, ICE, 0.0F, 0.55F);
+		SkillFxEngine.add(new ScheduledFx(focus.x, focus.y, focus.z, w - 6, () ->
+				new QuadFx(VfxTextures.PLASMA_CORE, true, focus.x, focus.y, focus.z, 10)
+						.size(4.6F, 8.0F, 6).roll(0.0F, 1.4F).color(ICE, WHITE).alpha(0.0F, 0.55F).fadeIn(1)));
+		for (int i = 0; i < 5; i++) {
+			SkillFxEngine.add(SkillFxLibrary.ring(focus, i % 2 == 0 ? UP : ev.dir()).life(w + 3 - i)
+					.radius(5.6F - i * 0.55F, 0.4F).thickness(0.13F, 0.02F)
+					.alpha(0.60F - 0.06F * i, 0.0F).color(i % 2 == 0 ? ICE : VIOLET)
+					.spin((i % 2 == 0 ? 1.0F : -1.0F) * (1.2F + i * 0.5F)).build());
 		}
-		for (int i = 0; i < 16; i++) {
+		for (int i = 0; i < 20; i++) {
 			double a = rng.nextDouble() * Mth.TWO_PI;
-			double b = (rng.nextDouble() - 0.5) * 1.5;
+			double b = (rng.nextDouble() - 0.5) * 1.8;
 			Vec3 out = new Vec3(Math.cos(a) * 0.85, b, Math.sin(a) * 0.85);
-			Vec3 from = corePos.add(out.scale(2.2 + rng.nextDouble() * 1.4));
-			SkillFxLibrary.streak(VfxTextures.STREAK, from, corePos, 0.010F, 0.06F, ICE, WHITE, 0.55F,
-					Math.max(2, w - 1 - i % 3), corePos.subtract(from).scale(0.16));
+			Vec3 from = focus.add(out.scale(4.4 + rng.nextDouble() * 2.6));
+			SkillFxLibrary.streak(VfxTextures.STREAK, from, focus, 0.010F, 0.07F, ICE, WHITE, 0.6F,
+					Math.max(3, w - 4 - i % 4), focus.subtract(from).scale(0.10));
 		}
-		for (int i = 0; i < 4; i++) {
-			Vec3 off = new Vec3((rng.nextDouble() - 0.5) * 2.2, (rng.nextDouble() - 0.5) * 1.5,
-					(rng.nextDouble() - 0.5) * 2.2);
-			Vec3 a = corePos.add(off.scale(0.4));
-			Vec3 b = corePos.add(off.scale(1.8));
+		for (int i = 0; i < 6; i++) {
+			Vec3 off = new Vec3((rng.nextDouble() - 0.5) * 4.0, (rng.nextDouble() - 0.5) * 2.6,
+					(rng.nextDouble() - 0.5) * 4.0);
+			Vec3 a = focus.add(off.scale(0.35));
+			Vec3 b = focus.add(off.scale(1.6));
 			SkillFxEngine.add(new BoltFx(VfxTextures.STREAK, true, a.x, a.y, a.z, b.x, b.y, b.z,
-					w + 2, 9, 0.06F, 0.22F, ICE, 0.55F, 0.0F));
+					w + 2, 9, 0.08F, 0.30F, ICE, 0.6F, 0.0F));
 		}
-		SkillFxEngine.add(SkillFxLibrary.ring(feet, UP).life(w + 4).radius(0.4F, 3.0F)
-				.thickness(0.26F, 0.04F).alpha(0.50F, 0.0F).color(ICE).turbulence(0.5F).spin(1.5F).build());
+		// 从身体连到核心的「通道」光带（三道）—— 不抬头也能看见能量往天空聚
+		for (int i = -1; i <= 1; i++) {
+			Vec3 side = ev.right().scale(i * 0.22).add(ev.up().scale(i * 0.08));
+			SkillFxEngine.add(RibbonFx.segment(VfxTextures.STREAK, true,
+					chest.x + side.x, chest.y + side.y, chest.z + side.z,
+					focus.x + side.x * 0.4, focus.y + side.y * 0.4, focus.z + side.z * 0.4)
+					.width(0.03F, 0.14F - 0.03F * Math.abs(i))
+					.tailColor(ICE[0], ICE[1], ICE[2]).headColor(WHITE[0], WHITE[1], WHITE[2])
+					.alpha(0.42F - 0.08F * Math.abs(i), 0.0F).life(w + 2).build());
+		}
+		// 头顶上方的能量柱：几束从地面附近一路升到核心的光带
+		for (int i = 0; i < 6; i++) {
+			double a = rng.nextDouble() * Mth.TWO_PI;
+			Vec3 out = new Vec3(Math.cos(a), 0.0D, Math.sin(a)).scale(1.4 + rng.nextDouble() * 1.4);
+			Vec3 from = new Vec3(focus.x + out.x, feet.y + 0.2D, focus.z + out.z);
+			SkillFxLibrary.streak(VfxTextures.STREAK, from, focus, 0.012F, 0.07F, ICE, WHITE, 0.40F,
+					Math.max(4, w - 6 - i), new Vec3(0.0D, 0.26D, 0.0D));
+		}
+		SkillFxEngine.add(SkillFxLibrary.ring(feet, UP).life(w + 4).radius(0.4F, 3.8F)
+				.thickness(0.26F, 0.04F).alpha(0.45F, 0.0F).color(ICE).turbulence(0.5F).spin(1.5F).build());
 		SkillFxLibrary.motes(ev, feet.add(0.0, 0.12, 0.0), 8, 1.3, new Vec3(0.0, 0.06, 0.0), 0.12, 0.55F);
 		if (SkillFxLibrary.near(ev)) {
-			ScreenGradeFx.trigger(0.12F, w + 4, 0.30F, 0.46F, 1.0F, 0.40F);
-			ScreenBloomFx.trigger(0.10F, 8);
-			CameraShake.add(feet, 0.25F, w + 6);
+			ScreenGradeFx.trigger(0.10F, 12, 0.30F, 0.46F, 1.0F, 0.35F);
+			CameraShake.add(focus, 0.22F, w + 6);
 		}
 	}
 
@@ -699,126 +721,209 @@ final class VectorFx {
 	}
 
 	// ==================================================================
-	// 常驻矢量场（矢量偏移 / 矢量反射）
+	// 常驻矢量场（矢量偏移 / 矢量反射）—— 开关型：安静的常驻场 + 触发式折射环
 	// ==================================================================
 
 	private static void field(SkillFxLibrary.Ev ev, String path, float phase) {
 		Vec3 ground = ev.ground(ev.at());
 		float radius = Math.max(2.5F, (float) ev.radius());
-		if (path.equals("vector_deviation")) {
-			fieldDeviation(ev, phase, ground, radius);
-		} else if (path.equals("vector_reflection")) {
-			fieldReflection(ev, phase, ground, radius);
+		boolean reflection = path.equals("vector_reflection");
+		boolean deviation = path.equals("vector_deviation");
+		if (!reflection && !deviation) {
+			return;
 		}
-	}
-
-	/** 矢量偏移：边界环 + 球壳 + 向心收束线；开/关各一次爆发。 */
-	private static void fieldDeviation(SkillFxLibrary.Ev ev, float phase, Vec3 ground, float radius) {
-		Vec3 center = ground.add(0.0, 0.06, 0.0);
+		// 开 / 关状态同步给 HUD（FIELD ON 标签）：只有开（phase=2）与关（phase=0）改状态，
+		// 每 4 tick 一次的 phase=1 脉冲保持原样。
+		ResourceLocation fieldId = ResourceLocation.fromNamespaceAndPath("dushiyineng", path);
 		if (phase >= 1.5F) {
-			SkillFxEngine.add(SkillFxLibrary.ring(center, UP).life(10).radius(0.4F, radius)
-					.thickness(0.36F, 0.04F).alpha(0.85F, 0.0F).color(ev.accent())
-					.turbulence(0.7F).spin(1.6F).build());
-			SkillFxEngine.add(SkillFxLibrary.ring(center.add(0.0, 0.02, 0.0), UP).life(11).radius(0.2F, radius * 0.8F)
-					.thickness(0.12F, 0.02F).alpha(0.7F, 0.0F).color(ev.core()).spin(-1.2F).build());
-			SkillFxLibrary.flash(center.add(0.0, 0.8, 0.0), 0.8F, radius * 0.75F, 6, ev.core(), 0.5F);
-			SkillFxLibrary.glow(center.add(0.0, 0.9, 0.0), 0.6F, radius * 0.9F, 6, 8, ev.accent(), 0.42F, 0.0F);
+			ClientVectorFieldState.set(fieldId, true);
+		} else if (phase <= 0.0F) {
+			ClientVectorFieldState.set(fieldId, false);
+		}
+		Vec3 center = ground.add(0.0, 0.06, 0.0);
+		Vec3 chest = new Vec3(ground.x, ground.y + 1.15D, ground.z);
+		float[] main = reflection ? WHITE : ACCENT;
+		float[] dim = reflection ? CORE : LINE;
+		if (phase >= 1.5F) {
+			// 开启：一圈很薄的红 / 白边界从脚下推开 + 一次屏幕折射波纹（AC 的 distortion ring 观感）
+			SkillFxEngine.add(SkillFxLibrary.ring(center, UP).life(11).radius(0.5F, radius)
+					.thickness(0.16F, 0.02F).alpha(0.62F, 0.0F).color(main)
+					.turbulence(0.45F).spin(1.5F).build());
+			SkillFxEngine.add(SkillFxLibrary.ring(center.add(0.0, 0.02, 0.0), UP).life(10)
+					.radius(0.2F, radius * 0.82F).thickness(0.05F, 0.012F).alpha(0.5F, 0.0F)
+					.color(dim).spin(-1.9F).build());
+			SkillFxEngine.add(SkillFxLibrary.ring(chest, UP).facingCamera().life(9)
+					.radius(0.35F, radius * 0.9F).thickness(0.08F, 0.015F).alpha(0.42F, 0.0F)
+					.color(dim).spin(1.2F).build());
+			SkillFxLibrary.flash(chest, 0.3F, 1.5F, 5, dim, 0.30F);
 			if (SkillFxLibrary.near(ev)) {
-				ScreenGradeFx.trigger(0.10F, 8, 1.0F, 0.35F, 0.28F, 0.35F);
-				CameraShake.add(center, 0.25F, 6);
+				SpatialWarpFx.trigger(0.16F, 5);
+				CameraShake.add(chest, 0.18F, 5);
 			}
 			return;
 		}
 		if (phase <= 0.0F) {
-			SkillFxEngine.add(SkillFxLibrary.ring(center, UP).life(9).radius(radius, 0.25F)
-					.thickness(0.28F, 0.20F).alpha(0.65F, 0.0F).color(ev.accent())
-					.turbulence(0.6F).spin(-1.8F).build());
-			SkillFxLibrary.flash(center.add(0.0, 0.8, 0.0), radius * 0.7F, 0.4F, 5, ev.accent(), 0.4F);
+			// 关闭：边界往回收
+			SkillFxEngine.add(SkillFxLibrary.ring(center, UP).life(9).radius(radius, 0.4F)
+					.thickness(0.12F, 0.06F).alpha(0.50F, 0.0F).color(main)
+					.turbulence(0.4F).spin(-1.9F).build());
+			SkillFxLibrary.flash(chest, radius * 0.5F, 0.3F, 5, dim, 0.25F);
+			if (SkillFxLibrary.near(ev)) {
+				SpatialWarpFx.trigger(0.10F, 4);
+			}
 			return;
 		}
-		// 持续脉冲
+		// 持续状态：只留极淡的一圈矢量边界 + 一层几乎看不见的球壳；不抢镜、不刷屏。
 		float spin = (ev.level().getGameTime() & 1L) == 0L ? 1.0F : -1.0F;
-		SkillFxEngine.add(SkillFxLibrary.ring(center, UP).life(8).radius(radius * 0.97F, radius * 0.90F)
-				.thickness(0.11F, 0.03F).alpha(0.40F, 0.0F).color(ev.accent())
-				.turbulence(0.9F).spin(spin).build());
+		SkillFxEngine.add(SkillFxLibrary.ring(center, UP).life(8).radius(radius * 0.985F, radius * 0.93F)
+				.thickness(0.055F, 0.012F).alpha(0.22F, 0.0F).color(main)
+				.turbulence(0.5F).spin(spin).build());
 		SkillFxEngine.add(SkillFxLibrary.ring(center.add(0.0, 0.02, 0.0), UP).life(7)
-				.radius(radius * 0.50F, radius * 0.58F).thickness(0.05F, 0.01F).alpha(0.28F, 0.0F)
-				.color(ev.core()).spin(-spin * 0.8F).build());
-		SkillFxEngine.add(new SphereShellFx(VfxTextures.RING, ground.x, ground.y + 1.15, ground.z, 6,
-				radius * 0.80F, radius * 0.96F, 0.16F, ev.accent()[0], ev.accent()[1], ev.accent()[2]));
-		for (int i = 0; i < 5; i++) {
-			double a = ev.rng().nextDouble() * Mth.TWO_PI;
-			Vec3 out = new Vec3(Math.cos(a), 0.0, Math.sin(a));
-			Vec3 from = center.add(out.scale(radius * 0.95F)).add(0.0, 0.35 + ev.rng().nextDouble() * 0.8, 0.0);
-			Vec3 to = center.add(out.scale(radius * 0.42F)).add(0.0, 0.45, 0.0);
-			SkillFxLibrary.streak(VfxTextures.STREAK, from, to, 0.008F, 0.045F, ev.accent(), ev.core(), 0.35F, 6,
-					out.scale(-0.10));
-		}
-	}
-
-	/** 矢量反射：常驻六边晶格罩（面向镜头、缓慢旋转）+ 贴地边界环 + 球壳。 */
-	private static void fieldReflection(SkillFxLibrary.Ev ev, float phase, Vec3 ground, float radius) {
-		Vec3 center = ground.add(0.0, 0.06, 0.0);
-		Vec3 chest = new Vec3(ground.x, ground.y + 1.15, ground.z);
-		if (phase >= 1.5F) {
-			SkillFxEngine.add(new QuadFx(VfxTextures.VECTOR_LATTICE, true, chest.x, chest.y, chest.z, 12)
-					.size(0.6F, radius * 1.9F, 8).roll(0.2F, -0.4F).color(WHITE, ACCENT).alpha(0.0F, 0.85F));
-			SkillFxEngine.add(SkillFxLibrary.ring(center, UP).life(10).radius(0.4F, radius)
-					.thickness(0.30F, 0.04F).alpha(0.8F, 0.0F).color(ev.core())
-					.turbulence(0.5F).spin(1.8F).build());
-			SkillFxLibrary.flash(chest, 0.7F, radius * 0.8F, 6, ev.core(), 0.55F);
-			SkillFxLibrary.glow(chest, 0.5F, 2.2F, 6, 8, ev.accent(), 0.35F, 0.0F);
-			if (SkillFxLibrary.near(ev)) {
-				ScreenGradeFx.trigger(0.10F, 8, 1.0F, 0.42F, 0.34F, 0.40F);
-				CameraShake.add(center, 0.25F, 6);
-			}
-			return;
-		}
-		if (phase <= 0.0F) {
-			SkillFxEngine.add(new QuadFx(VfxTextures.VECTOR_LATTICE, true, chest.x, chest.y, chest.z, 8)
-					.size(radius * 1.7F, radius * 0.4F, 8).roll(0.0F, 0.5F)
-					.color(ACCENT, WHITE).alpha(0.6F, 0.0F));
-			SkillFxEngine.add(SkillFxLibrary.ring(center, UP).life(10).radius(radius, 0.25F)
-					.thickness(0.25F, 0.16F).alpha(0.6F, 0.0F).color(ev.accent())
-					.turbulence(0.5F).spin(-2.0F).build());
-			return;
-		}
-		float spin = (float) (ev.level().getGameTime() % 20L) / 20.0F;
-		SkillFxEngine.add(new QuadFx(VfxTextures.VECTOR_LATTICE, true, chest.x, chest.y, chest.z, 9)
-				.size(radius * 1.45F, radius * 1.85F, 5).roll(spin * 0.5F, spin * 0.5F + 0.16F)
-				.color(ev.accent(), ev.core()).alpha(0.0F, 0.30F).fadeIn(1));
-		SkillFxEngine.add(SkillFxLibrary.ring(center, UP).life(8).radius(radius * 0.98F, radius * 0.92F)
-				.thickness(0.08F, 0.02F).alpha(0.38F, 0.0F).color(ev.core())
-				.turbulence(0.35F).spin(0.7F).build());
-		SkillFxEngine.add(new SphereShellFx(VfxTextures.RING, ground.x, ground.y + 1.15, ground.z, 6,
-				radius * 0.84F, radius * 0.98F, 0.14F, ev.core()[0], ev.core()[1], ev.core()[2]));
+				.radius(radius * 0.52F, radius * 0.58F).thickness(0.028F, 0.008F).alpha(0.14F, 0.0F)
+				.color(dim).spin(-spin * 0.8F).build());
+		SkillFxEngine.add(new SphereShellFx(VfxTextures.RING, ground.x, ground.y + 1.15D, ground.z, 6,
+				radius * 0.70F, radius * 0.78F, 0.06F,
+				reflection ? 0.24F : 0.26F, reflection ? 0.20F : 0.12F, reflection ? 0.19F : 0.11F));
 	}
 
 	// ==================================================================
-	// 反射触发
+	// 反射 / 偏转触发（一次折射环）
 	// ==================================================================
 
-	/** 一次反弹：晶格闪光 + 反冲环 + 光带沿"弹回去"的方向拉出去。 */
+	/**
+	 * 一次反射（反射场反弹伤害 / 投射物，或偏移场把投射物折走）：
+	 * 在触发点炸开一枚「折射环」—— 世界里的两层细环 + 星芒 + 一条回弹光带，
+	 * 再加一层屏幕径向折射（AC 的 DISTORTION_RING 观感）。
+	 */
 	private static void reflect(SkillFxLibrary.Ev ev, SkillFxPayload payload) {
 		Vec3 at = ev.at();
 		Vec3 dir = ev.dir();
 		float power = Math.max(1.0F, ev.power());
-		float scale = Mth.clamp(0.75F + (float) Math.sqrt(power) / 14.0F, 0.85F, 1.6F);
-		SkillFxEngine.add(new QuadFx(VfxTextures.VECTOR_LATTICE, true, at.x, at.y, at.z, 7)
-				.size(0.35F, 1.9F * scale, 4).roll(0.4F, -0.5F).color(WHITE, ACCENT).alpha(0.0F, 0.88F));
-		SkillFxEngine.add(SkillFxLibrary.ring(at, dir).facingCamera().life(7)
-				.radius(0.18F, 1.5F * scale).thickness(0.16F, 0.02F).alpha(0.95F, 0.0F)
-				.color(WHITE).turbulence(0.35F).spin(2.0F).build());
-		SkillFxEngine.add(SkillFxLibrary.ring(at, dir).life(6).radius(0.3F, 1.0F * scale)
-				.thickness(0.08F, 0.02F).alpha(0.8F, 0.0F).color(ACCENT).spin(-1.6F).build());
-		SkillFxLibrary.flash(at, 0.4F, 2.0F * scale, 5, WHITE, 0.85F);
+		float scale = Mth.clamp(0.80F + (float) Math.sqrt(power) / 16.0F, 0.85F, 1.45F);
+		SkillFxEngine.add(SkillFxLibrary.ring(at, dir).facingCamera().life(8)
+				.radius(0.15F, 1.65F * scale).thickness(0.14F, 0.02F).alpha(0.92F, 0.0F)
+				.color(WHITE).turbulence(0.35F).spin(2.6F).build());
+		final float innerScale = scale;
+		SkillFxEngine.add(new ScheduledFx(at.x, at.y, at.z, 1, () ->
+				SkillFxLibrary.ring(at, dir).facingCamera().life(8).radius(1.25F * innerScale, 0.12F)
+						.thickness(0.06F, 0.015F).alpha(0.78F, 0.0F).color(ACCENT).spin(-3.2F).build()));
+		SkillFxLibrary.flash(at, 0.35F, 1.9F * scale, 5, WHITE, 0.75F);
 		SkillFxLibrary.streak(VfxTextures.STREAK, at.subtract(dir.scale(1.9F * scale)),
-				at.add(dir.scale(0.6F)), 0.02F, 0.14F * scale, ACCENT, WHITE, 0.85F, 5, dir.scale(0.35));
-		SkillFxLibrary.sparks(ev, at, dir, 7, 0.42);
+				at.add(dir.scale(0.7F)), 0.02F, 0.13F * scale, ACCENT, WHITE, 0.85F, 5, dir.scale(0.35));
+		SkillFxLibrary.sparks(ev, at, dir, 6, 0.42);
+		SkillFxLibrary.glow(at, 0.3F, 1.4F * scale, 4, 6, ACCENT, 0.45F, 0.0F);
 		if (SkillFxLibrary.near(ev)) {
+			SpatialWarpFx.trigger(Mth.clamp(0.16F + 0.04F * scale, 0.16F, 0.30F), 5);
 			CameraShake.add(at, 0.16F, 4);
-			ScreenFlash.trigger(WHITE, 0.07F, 2);
-			ScreenImpactFx.trigger(0.10F, 2);
+			ScreenFlash.trigger(WHITE, 0.055F, 2);
+		}
+	}
+
+	// ==================================================================
+	// 等离子体：发射（PLASMA_SHOT）与落点爆炸（PLASMA_BOOM）
+	// ==================================================================
+
+	/** 与 PlasmaStrike.focusOf 同一公式：水平视线前 4 格、脚下上方 11 格。 */
+	private static Vec3 plasmaFocus(SkillFxLibrary.Ev ev) {
+		Vec3 fwd = ev.dir();
+		Vec3 flat = new Vec3(fwd.x, 0.0D, fwd.z);
+		if (flat.lengthSqr() < 1.0E-6D) {
+			flat = new Vec3(0.0D, 0.0D, 1.0D);
+		}
+		flat = flat.normalize();
+		return ev.at().add(flat.scale(4.0D)).add(0.0D, 11.0D, 0.0D);
+	}
+
+	private static void plasmaShot(SkillFxLibrary.Ev ev, SkillFxPayload payload) {
+		Vec3 start = ev.at();
+		Vec3 target = new Vec3(payload.dx(), payload.dy(), payload.dz());
+		int travel = Math.max(1, ev.windup());
+		SkillFxEngine.add(new PlasmaShotFx(start, target, travel));
+		// 起点：推出环 + 爆闪（核心离手的瞬间）
+		SkillFxEngine.add(SkillFxLibrary.ring(start, ev.dir()).facingCamera().life(9)
+				.radius(0.5F, 3.4F).thickness(0.40F, 0.03F).alpha(0.85F, 0.0F)
+				.color(WHITE).turbulence(0.45F).spin(2.2F).build());
+		SkillFxEngine.add(SkillFxLibrary.ring(start, ev.dir()).facingCamera().life(8)
+				.radius(0.2F, 2.0F).thickness(0.10F, 0.02F).alpha(0.75F, 0.0F)
+				.color(ICE).spin(-3.0F).build());
+		SkillFxLibrary.glow(start, 1.0F, 5.0F, 5, 8, ICE, 0.60F, 0.0F);
+		SkillFxLibrary.flash(start, 1.0F, 6.0F, 6, WHITE, 0.80F);
+		// 轨迹：一根从起点连到落点的冰蓝光带（外紫蓝 + 内白热两层），飞多久亮多久
+		SkillFxEngine.add(RibbonFx.segment(VfxTextures.STREAK, true,
+				start.x, start.y, start.z, target.x, target.y, target.z)
+				.width(0.16F, 0.34F)
+				.tailColor(VIOLET[0], VIOLET[1], VIOLET[2])
+				.headColor(WHITE[0], WHITE[1], WHITE[2])
+				.alpha(0.72F, 0.0F).life(travel + 2).build());
+		SkillFxEngine.add(RibbonFx.segment(VfxTextures.STREAK, true,
+				start.x, start.y, start.z, target.x, target.y, target.z)
+				.width(0.05F, 0.12F)
+				.tailColor(ICE[0], ICE[1], ICE[2])
+				.headColor(WHITE[0], WHITE[1], WHITE[2])
+				.alpha(0.90F, 0.0F).life(travel + 1).build());
+		// 沿途几道小电弧
+		RandomSource rng = ev.rng();
+		for (int i = 0; i < 5; i++) {
+			double t = (i + 1) / 6.0D;
+			final Vec3 at = start.add(target.subtract(start).scale(t));
+			final Vec3 jitter = new Vec3((rng.nextDouble() - 0.5D) * 2.0D,
+					(rng.nextDouble() - 0.5D) * 1.6D, (rng.nextDouble() - 0.5D) * 2.0D);
+			final int delay = Math.max(1, (int) Math.round(travel * t));
+			SkillFxEngine.add(new ScheduledFx(at.x, at.y, at.z, delay, () ->
+					new BoltFx(VfxTextures.STREAK, true, at.x, at.y, at.z,
+							at.x + jitter.x, at.y + jitter.y, at.z + jitter.z,
+							4, 8, 0.07F, 0.30F, ICE, 0.8F, 0.0F)));
+		}
+		if (SkillFxLibrary.near(ev)) {
+			ScreenBloomFx.trigger(0.08F, 5);
+			CameraShake.add(start, 0.25F, 6);
+		}
+	}
+
+	/** 等离子体落点爆炸：中心是目标点（不是施术者）；半径取事件带的 EXPLOSION_RADIUS。 */
+	private static void plasmaBoom(SkillFxLibrary.Ev ev, SkillFxPayload payload) {
+		Vec3 center = ev.at();
+		float radius = Math.max(5.0F, ev.radius());
+		RandomSource rng = ev.rng();
+		Vec3 ground = ev.ground(center);
+		SkillFxEngine.add(new QuadFx(VfxTextures.PLASMA_CORE, true, center.x, center.y, center.z, 14)
+				.size(1.8F, radius * 2.1F, 8).roll(0.0F, 2.0F).color(ICE, WHITE).alpha(0.0F, 0.92F).fadeIn(1));
+		SkillFxEngine.add(new QuadFx(VfxTextures.PLASMA_CORE, true, center.x, center.y, center.z, 10)
+				.size(0.8F, radius * 1.05F, 4).roll(1.0F, 3.2F).color(VIOLET, ICE).alpha(0.0F, 0.62F).fadeIn(1));
+		SkillFxLibrary.glow(center, 1.6F, radius * 1.7F, 8, 12, ICE, 0.55F, 0.0F);
+		SkillFxLibrary.flash(center, 1.2F, Math.min(8.0F, radius * 1.25F), 7, WHITE, 0.66F);
+		SkillFxEngine.add(SkillFxLibrary.ring(ground.add(0.0, 0.06, 0.0), UP).life(13)
+				.radius(0.8F, radius * 1.2F).thickness(1.2F, 0.08F).alpha(1.0F, 0.0F)
+				.color(WHITE).turbulence(0.5F).spin(1.6F).build());
+		SkillFxEngine.add(new ScheduledFx(center.x, center.y, center.z, 1, () ->
+				SkillFxLibrary.ring(ground.add(0.0, 0.08, 0.0), UP).life(14)
+						.radius(0.5F, radius * 1.1F).thickness(0.6F, 0.05F).alpha(0.9F, 0.0F)
+						.color(ICE).turbulence(0.7F).spin(-1.4F).build()));
+		SkillFxEngine.add(new ScheduledFx(center.x, center.y, center.z, 2, () ->
+				SkillFxLibrary.ring(center, UP).facingCamera().life(13)
+						.radius(1.0F, radius * 1.0F).thickness(0.35F, 0.03F).alpha(0.8F, 0.0F)
+						.color(VIOLET).turbulence(0.6F).spin(2.0F).build()));
+		for (int i = 0; i < 12; i++) {
+			double a = rng.nextDouble() * Mth.TWO_PI;
+			double lift = (rng.nextDouble() - 0.3) * 1.2;
+			Vec3 out = new Vec3(Math.cos(a), lift, Math.sin(a)).normalize();
+			Vec3 end = center.add(out.scale(radius * (0.45 + rng.nextDouble() * 0.55)));
+			SkillFxEngine.add(new BoltFx(VfxTextures.STREAK, true, center.x, center.y, center.z,
+					end.x, end.y, end.z, 6 + rng.nextInt(4), 10, 0.10F, 0.42F,
+					i % 2 == 0 ? ICE : WHITE, 0.9F, 0.0F));
+		}
+		SkillFxLibrary.crack(ev, center, radius * 1.25F);
+		SkillFxLibrary.dustWall(ev, ground, radius * 0.95F, 26);
+		SkillFxLibrary.shards(ev, center.add(0.0, -0.3, 0.0), 24, 0.46);
+		SkillFxLibrary.smokeBurst(ev, center, 6);
+		SkillFxLibrary.motes(ev, center, 18, radius * 0.6, new Vec3(0.0, 0.10, 0.0), 0.16, 0.7F);
+		if (SkillFxLibrary.near(ev)) {
+			CameraShake.add(center, 1.5F, 20);
+			ScreenHitFrameFx.trigger(0.62F, 4);
+			ScreenImpactFx.trigger(0.38F, 4);
+			ScreenFlash.trigger(ICE, 0.22F, 4);
+			ScreenBloomFx.trigger(0.36F, 14);
+			ScreenGradeFx.trigger(0.22F, 14, 0.42F, 0.58F, 1.0F, 0.65F);
 		}
 	}
 }

@@ -434,6 +434,16 @@ public final class SkillCaster {
 				return;
 			}
 			double damage = type.damage() * context.damageMultiplier();
+			// 等离子体：不走通用近身判定 —— 蓄力结束后把头顶的等离子核心「扔」向视线目标，
+			// 飞行与落点爆炸由 PlasmaStrike 调度（爆炸中心是目标点，不是施术者脚下）。
+			if (PlasmaStrike.SKILL.equals(id)) {
+				if (impactTick == 0) {
+					PlasmaStrike.launch(level, caster, id, type, damage,
+							context.knockbackMultiplier(), context.launchMultiplier(),
+							context.rangeBonus());
+				}
+				return;
+			}
 			// 每个命中帧都报一次出手：连击、三连震这类技能的第二、三下要各有各的那一下动静。
 			// 单段技能只有第 0 帧命中，行为不变。
 			// 伤害为 0 的位移/闪避（后空翻、瞬移）不报"出手"事件 —— 它们没有攻击性，

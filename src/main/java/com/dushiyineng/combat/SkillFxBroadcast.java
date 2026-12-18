@@ -123,6 +123,27 @@ public final class SkillFxBroadcast {
 				(float) power, 1.0F));
 	}
 
+	/**
+	 * 等离子体发射：{@code from} 是头顶聚能核心的位置，{@code target} 是落点（绝对坐标放在
+	 * dx/dy/dz 里，和换位事件同一套写法），{@code travelTicks} 是飞行时长。
+	 */
+	public static void plasmaShot(ServerLevel level, LivingEntity caster, ResourceLocation id, SkillType type,
+			Vec3 from, Vec3 target, int travelTicks) {
+		send(level, new SkillFxPayload(caster.getId(), SkillFxPayload.PLASMA_SHOT, id, type.fx().ordinal(),
+				WeaponStyle.of(caster.getMainHandItem()).ordinal(), travelTicks,
+				from.x, from.y, from.z, (float) target.x, (float) target.y, (float) target.z,
+				0.0F, 0.0F));
+	}
+
+	/** 等离子体落点爆炸：{@code center} 是爆炸中心，{@code radius} 是伤害半径，{@code damage} 是伤害量。 */
+	public static void plasmaBoom(ServerLevel level, LivingEntity caster, ResourceLocation id,
+			SkillType type, Vec3 center, double radius, double damage) {
+		send(level, new SkillFxPayload(caster.getId(), SkillFxPayload.PLASMA_BOOM, id, type.fx().ordinal(),
+				WeaponStyle.of(caster.getMainHandItem()).ordinal(), 0,
+				center.x, center.y, center.z, 0.0F, 0.0F, 0.0F,
+				(float) damage, (float) radius));
+	}
+
 	/** 瞬移的两端各报一次：起点是收束，落点是炸开。 */
 	public static void blink(ServerLevel level, LivingEntity caster, ResourceLocation id, SkillType type,
 			Vec3 from, Vec3 to) {

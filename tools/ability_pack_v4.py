@@ -77,14 +77,14 @@ SKILLS = [
     {
         "id": "vector_deviation", "zh": "矢量偏移", "en": "Vector Deviation", "tier": 3,
         "w": 3, "i": 2, "r": 6, "shape": "forward_box", "range": 8.0, "angle": 360.0,
-        "damage": 0.0, "cost": 0.0, "cooldown": 20, "knockback": 0.0, "launch": 0.0,
+        "damage": 0.0, "cost": 0.0, "cooldown": 8, "knockback": 0.0, "launch": 0.0,
         "fx": "vector", "pose": "gather", "icon": "deviation",
         "vector_deviation": True,
     },
     {
         "id": "vector_reflection", "zh": "矢量反射", "en": "Vector Reflection", "tier": 4,
         "w": 3, "i": 2, "r": 6, "shape": "forward_box", "range": 6.5, "angle": 360.0,
-        "damage": 0.0, "cost": 0.0, "cooldown": 24, "knockback": 0.0, "launch": 0.0,
+        "damage": 0.0, "cost": 0.0, "cooldown": 8, "knockback": 0.0, "launch": 0.0,
         "fx": "vector", "pose": "guard", "icon": "reflection",
         "vector_reflection": True,
     },
@@ -98,10 +98,12 @@ SKILLS = [
         "hit": {"id": "minecraft:slowness", "duration": 60, "amplifier": 2},
     },
     {
+        # 等离子体（v4.1）：windup=60t → 头顶上空聚能 3 秒；命中帧把等离子核心「扔」向视线目标
+        # （range=32 是瞄准射线长度），落点由 PlasmaStrike 爆炸（伤害半径 10，见该类常量）。
         "id": "plasma_generation", "zh": "等离子体", "en": "Plasma Generation", "tier": 5,
-        "w": 12, "i": 4, "r": 16, "shape": "forward_box", "range": 12.0, "angle": 360.0,
+        "w": 60, "i": 2, "r": 14, "shape": "forward_box", "range": 32.0, "angle": 360.0,
         "damage": 78.0, "cost": 150.0, "cooldown": 85, "knockback": 1.8, "launch": 1.3,
-        "hitstop": 4, "fx": "vector", "pose": "explode", "icon": "plasma",
+        "hitstop": 4, "fx": "vector", "pose": "gather", "icon": "plasma",
         "destruction": {"radius": 3.0, "hardness": 3.2, "crater": "sphere", "debris": 0.9},
         "hit": {"id": "minecraft:weakness", "duration": 100, "amplifier": 2},
     },

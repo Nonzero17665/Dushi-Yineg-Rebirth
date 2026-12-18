@@ -703,6 +703,13 @@ public final class DshNetworking {
 		 * 只有矢量操作会发这种事件（由 VectorFieldService 触发）。
 		 */
 		public static final int REFLECT = 10;
+		/**
+		 * 等离子体发射：position 是聚能核心起点，dx/dy/dz 直接携带**目标点的绝对坐标**，
+		 * windup 是飞行 tick 数（客户端据此做匀速飞行插值）。
+		 */
+		public static final int PLASMA_SHOT = 11;
+		/** 等离子体落点爆炸：position 是爆炸中心，radius 是伤害半径，power 是伤害量。 */
+		public static final int PLASMA_BOOM = 12;
 
 		public static final Type<SkillFxPayload> TYPE =
 				new Type<>(ResourceLocation.fromNamespaceAndPath(Dushiyineng.MOD_ID, "skill_fx"));

@@ -70,10 +70,10 @@ v3 的矢量操作（`design/ability-expansion-v3.md` §2.1）是临时赶出来
 | 起始 | `vector_blast` | 矢量冲击 | 直线 24 / 伤 26 / 耗 36 / 冷 16t / 击退 1.55 / 上挑 .22 / hitstop 2 / 4+3+8t | **24 格矢量炮**：沿视线的直线冲击（AC 原版为 64 格），命中挂缓慢 I。白灰云雾漏斗 + 风眼 + 赤白轴线 |
 | Lv1 | `vector_accel` | 矢量加速 | 盒 6 / 90° / 伤 22 / 耗 40 / 冷 20t / 冲刺 8 格（speed 1.4，起手） / iframe 10 / 4+2+8t | **蓄力矢量冲刺**：向前高速突进并打击路径上的敌人；收招快，可接其它技能 |
 | Lv2 | `dir_strike` | 导向踏击 | 环 8.5 / 360° / 伤 26 / 耗 46 / 冷 24t / 击退 1.45 / 上挑 .5 / 破坏 r1.5 圆柱（硬度 2.4） / 5+2+10t | **贴地环形动能冲击**：把力灌进地面，三圈错峰外扩的冲击环 + 龟裂 + 尘墙 |
-| Lv3 | `vector_deviation` | 矢量偏移 | 开关 / 半径 8 / 0 伤 / 冷 20t / 每 tick 抽 0.5 能量 | **减速场**：场内生物持续缓慢 II + 虚弱 I + 挖掘疲劳 II（34t 刷新、10t 一次），投射物每 tick 保留 12% 速度 |
-| Lv4 | `vector_reflection` | 矢量反射 | 开关 / 半径 6.5 / 0 伤 / 冷 24t / 每 tick 抽 0.9 能量 | **反射场**：拦截来袭伤害并 85% 反弹（上限 120）、把飞入场内的投射物掉头改主、每 5 tick 过滤一次负面状态（过滤网） |
+| Lv3 | `vector_deviation` | 矢量偏移 | 开关 / 半径 8 / 0 伤 / 冷 8t / 每 tick 抽 0.5 能量 | **偏移场**：场内生物持续缓慢 II + 虚弱 I + 挖掘疲劳 II（34t 刷新、10t 一次）；朝自己飞来的投射物被**折射 60° 侧上方**并改认施术者为主人（速度 ×1.2），其余路过投射物压到 12% 速度（v4.1） |
+| Lv4 | `vector_reflection` | 矢量反射 | 开关 / 半径 6.5 / 0 伤 / 冷 8t / 每 tick 抽 0.9 能量 | **反射场**：拦截来袭伤害并 85% 反弹（上限 120）、把飞入场内的投射物掉头改主、每 5 tick 过滤一次负面状态（过滤网）；与偏移场互斥（v4.1） |
 | Lv5 | `black_wing` | 黑翼 | 环 10 / 360° / 伤 30×2（hit_ticks 0、3）/ 耗 120 / 冷 60t / 击退 2.0 / 上挑 1.05 / hitstop 3 / 破坏 r2.2 / 8+6+14t | **黑翼展开 + 360° 两段翼斩**：两扇 12 片炭黑羽刃撑开，随后 20 片羽刃沿径向甩出；短暂压暗 + 暗红分级 |
-| Lv5 | `plasma_generation` | 等离子体 | 环 12 / 360° / 伤 78 / 耗 150 / 冷 85t / 击退 1.8 / 上挑 1.3 / hitstop 4 / 破坏 r3.0 / 12+4+16t | **蓄能等离子爆炸**：12 tick 聚集（光球从光点长到 2.9 格 + 16 道电离丝 + 4 道绕核电弧），出手时 2.1 倍半径光球爆开 + 三重环 + 12 道电弧 + 全屏白闪 / 泛光 / 蓝紫分级 |
+| Lv5 | `plasma_generation` | 等离子体 | 瞄准 32 / 伤 78 / 耗 150 / 冷 85t / 击退 1.8 / 上挑 1.3 / hitstop 4 / 破坏 r3.0 / **60+2+14t**（v4.1） | **蓄能于上空 → 扔出去 → 落点爆炸**：风眼 3 秒在头顶前 4 / 上 11 格聚出 5.2 格核心；命中帧向视线选定位置（32 格内实体 / 方块命中点）扔出核心，1.5 格/tick 飞行；落点 10 格范围爆炸 + 三重环 + 12 道电弧 + 全屏白闪 / 泛光 / 蓝紫分级（详见 §9） |
 
 - 5 个伤害技能都能长按 R 走三档蓄力（伤害 / 消耗 / 击退 / 上挑 / 射程按档位放大）；蓄力姿态统一
   `charge_vector`（侧身沉肩、掌心向前）。
@@ -334,3 +334,158 @@ v3 测试存档（7 个旧矢量技能全部已学、旧主动节点已亮、装
 
 - 测试用 `run/saves/vector-test`（`新的世界` 的副本）已删除；未改用户世界 `新的世界`。
 - 验收后关闭 `runClient`；`build/` 下的临时截图 / 脚本不纳入提交。
+
+## 9. v4.1 追补：按「学园都市项目」再对齐（2026-12-18 第二轮反馈）
+
+第二轮用户反馈：
+
+> 当前技能效果和学园都市项目不符合，例如矢量偏移和矢量反射这两个开关型技能，
+> 还有电浆炮是蓄力在上空在扔出去
+
+对照 AcademyCraft-Reborn 源码（`VectorDeviation.java`、`VectorReflection.java`、
+`VectorReflectionClientRuntime.java`、`GlowCircleRenderer.java`、`PlasmaGeneration.java`、
+`Plasma.java`、`PlasmaVfxClient.java`、`PlasmaChargeVisuals.java`）后改了三处。
+
+### 9.1 等离子体：头顶蓄能 3 秒 → 扔向视线目标 → 落点爆炸
+
+AC 的 `PlasmaGeneration`：蓄力时在**头顶上空**（`chargeFocus` = 前方 6 格 / 上方 31 格）
+聚出 `Plasma` 核心；蓄力完成向**视线选定的位置**发射（目标 = 视线 128 格内的实体 / 方块
+命中点 / 射程尽头，飞行 2.5 格/tick）；抵达后在那里爆炸，伤害半径 = stage×5、伤害 =
+stage×50、地形破坏 = stage×2.5。
+
+v4.0 的做法（不符）：12 tick 蓄能后在**自己脚下** 360° 炸开 —— 没有「蓄力在上空」，
+也不是「扔出去」。v4.1 改为：
+
+| 项 | v4.0 | v4.1 |
+|---|---|---|
+| `windup / impact_window / recovery` | 12 / 4 / 16 | **60 / 2 / 14**（总 3.8s，其中 3s 聚能） |
+| `range` | 12（近身范围） | **32**（瞄准射线长度） |
+| 爆炸中心 | 施术者脚下 | **视线目标点**（32+rangeBonus 格内实体 / 方块命中点 / 尽头） |
+| 伤害半径 | `range`≈12 | **10**（`PlasmaStrike.EXPLOSION_RADIUS`） |
+| 飞行 | 无 | 从头顶核心到目标，1.5 格/tick（`TRAVEL_SPEED`）；`travelTicks = clamp(round(dist/1.5), 3, 60)` |
+| 破坏 | 自身 `destruction` at caster | 同一 `destruction`（r3.0 / 硬度 3.2 / 球）但挖在**落点** |
+| 伤害 | 78 | 78 × 蓄力档（NONE 1.0 / MINOR 1.6 / MAJOR 2.4）× 既有面板倍率；10 格内 `canHarm` 目标；施术者不吃自己的爆炸 |
+
+新增 `combat/PlasmaStrike.java`：
+
+- `focusOf(caster)` = `caster.position() + 水平视线×4 + (0, 11, 0)`（AC 是前 6 / 上 31；
+  按本模组 32 格射程与城市空间收近，客户端 `VectorFx.plasmaFocus()` 用同一组常量）。
+- `launch(...)`：`pickTarget` 先对本射线附近 `canHarm` 的活体做 ray-AABB（inflate 0.35）取最近，
+  否则 `level.clip(COLLIDER)` 取方块命中点（+0.15 法线偏移），再否则射程尽头。记 `Shot`
+  （`travelTicks` / `explodeTick`），广播 `PLASMA_SHOT`，播发射音。
+- `tickLevel(level)`（在 `Dushiyineng` 的 `END_SERVER_TICK` 里）：到 `explodeTick` → `explode`：
+  - `SkillFxBroadcast.plasmaBoom(...)`、`SoundEvents.GENERIC_EXPLODE`（音量 2.6）；
+  - 10 格内 `canHarm` 活体：`DshDamageTypes.skillImpact` 伤害 → `HitStop.punch`（击退/上挑/
+    命中停顿，按档位倍率）→ `SkillFxBroadcast.hit`；`FactionService.canHarm` + 球形距离二次精筛；
+  - `Craters.carve(level, center, destruction)` + `crater` 事件（在落点）。
+- `clear()` 挂在 `ServerLifecycleEvents.SERVER_STOPPED`。
+
+`SkillCaster.ImpactBehavior.onImpactTick` 最前面按 id 分流 `PlasmaStrike.SKILL`：命中帧调用
+`launch(...)`（带 `type.damage() × context.damageMultiplier()` 与击退/上挑倍率、`rangeBonus`），
+**不再**走 `SkillHitbox` 的 360° 近身判定、`strike` 事件、通用 destruction —— 等离子只从落点
+结算一次。
+
+协议（`DshNetworking.SkillFxPayload`，只加常量、不改结构）：
+
+- `PLASMA_SHOT = 11`：`position` = 聚能核心起点，`dx/dy/dz` = **目标点绝对坐标**（同换位事件写法），
+  `windup` = 飞行 tick 数。
+- `PLASMA_BOOM = 12`：`position` = 爆炸中心，`radius` = 10，`power` = 伤害量。
+- 出口：`SkillFxBroadcast.plasmaShot / plasmaBoom`。
+
+客户端 `VectorFx`：
+
+- `castPlasma`（`windup=60`）：在 focus 画**头顶聚能** —— `plasma_core` 0.28→5.2 格 + 5 圈围绕
+  核心的收束环（冰蓝 / 紫交替）+ 20 条向心电离丝 + 6 道电弧 + 3 条从胸口连到核心的能量通道
+  光带 + 6 束从地面升起的能量柱 + 脚下扩环 + 尘点；`w-6` 时再预爆一层 4.6→8 格的光。
+  蓝紫分级 / 轻震全程。
+- `plasmaShot` → 新 `PlasmaShotFx`：沿 start→target 匀速插值、镜头朝向、缓慢旋转的
+  `plasma_core` 光球（3.2→6 格）+ 外紫蓝 / 内白热双层轨迹光带 + 5 道预约时刻的小电弧 +
+  起点推出环 / 爆闪 / 柔光 + 轻 bloom。
+- `plasmaBoom`：原 `burstPlasma` 的实现搬到落点（中心 = 事件 `center`）：`plasma_core`
+  1.8→2.1R 主球 + 0.8→1.05R 紫蓝副球 + glow + flash + 三重冲击环 + 12 道向外电弧 + 暗裂 +
+  尘墙 + 碎石 + 烟 + 尘点 + `ScreenHitFrameFx` 0.62 / `ScreenImpactFx` 0.38 / `ScreenFlash` 0.22 /
+  `ScreenBloomFx` 0.36 / 蓝紫分级 0.22 / 震屏 1.5。
+- `hit`（每个被炸到的目标）沿用原来的 plasma 命中配方（小号 `plasma_core` + 白环 + 3 道电弧）。
+- 蓄力三档仍按 `SkillCaster` 的既有倍率乘伤害（`/dsh cast` 是 NONE 档；长按 R 松手 = 档位）。
+
+### 9.2 矢量反射 / 矢量偏移：回到 AC 的「安静开关场 + 触发式折射环」
+
+v4.0 的问题：把两张开关场做成了很醒目的**常驻六边晶格球罩 / 多层大环 + 球壳** —— AC 里没有
+这种常驻大特效。AC 的开关场平时几乎不可见，只在**反射 / 折射发生的那一瞬间**在触发点弹出一枚
+屏幕空间的 **distortion ring**（`GlowCircle` → `DISTORTION_RING`，`LIFE_TICKS=10`、半径约 3.3 格、
+带屏幕折射）+ 音效；另外：
+
+- 两张场**互斥**：`VectorReflection` 开启时会 `VectorDeviation.Server.forceDeactivate(player)`，
+  `VectorDeviation` 的事件里也检查 `canMaintainLinearReflectionLease`；
+- **矢量偏移**对来袭投射物是**折射**：`VectorDeviation.refractedDirection(view, incoming)` =
+  `view×cos60° + tangent×sin60°` 再归一化、竖直分量夹 0～0.5；然后 `setOwner(player)`、
+  `setPos(玩家中心 + 折射方向×(宽+0.5))`、速度 `max(speed,1.5)×1.2`（不是简单减速）；
+- 反射：`ALLOW_DAMAGE` 拦截 / 85% 反弹 / 投射物掉头 / 过滤负面状态（v4.0 已做）。
+
+v4.1 改动：
+
+**服务端 `VectorFieldService`**
+
+- 互斥：`toggleDeviation` 开时关掉已开的反射场（并发 `FIELD phase=0` 收场事件 + 收场音）；
+  `toggleReflection` 开时同样关掉已开的偏移场。
+- 偏移场投射物：朝施术者飞来的（`velocity·toOwner > 0`）→ `refractProjectile`：AC 同款
+  `refractedDirection(owner.getLookAngle(), velocity)`、`setOwner(owner)`、
+  `setPos(chest + out×(max(bbWidth,0.75)+0.6))`、`setDeltaMovement(out×max(speed,1.5)×1.2)`；
+  广播 `REFLECT` 事件（复用折射环客户端配方）+ 音效（2 tick 节流）。不朝施术者飞来的路过
+  投射物仍压到 12% 速度（近乎悬停）。生物 缓慢 II / 虚弱 I / 挖掘疲劳 II 不变。
+- 反射场逻辑不变（拦截伤害 85% 反弹上限 120、`vector_reflect` 类型 + 重入保护、投射物掉头
+  改主、每 5 tick 过滤负面状态、每 tick 扫投射物）。
+
+**客户端 `VectorFx`**
+
+- **删掉**常驻六边晶格球罩、大球壳、向心线、大爆光芒（`VfxTextures.VECTOR_LATTICE` 不再被
+  任何配方使用 —— 贴图保留备用）。
+- `field(...)` 改成 AC 风的「安静场」：
+  - 开启（phase 2）：一圈很薄的红/白边界 0.5→R 推开（厚 0.16）+ 反向细环 + 顺滑环 + 小 flash；
+    `SpatialWarpFx.trigger(0.16, 5)`（屏幕径向折射 = AC 的 distortion ring 观感）+ 轻震。
+  - 持续（phase 1，每 4 tick）：只剩一圈极淡边界（alpha 0.22、厚 0.055、缓慢旋转）+ 内层细环
+    （alpha 0.14）+ 一层几乎看不见的球壳（厚 0.06、亮度 0.2 左右）。不抢镜、不刷屏。
+  - 关闭（phase 0）：边界往回收 + 收场 flash + `SpatialWarpFx.trigger(0.10, 4)`。
+- `reflect(...)`（反射 / 折射触发）：去晶格闪光，改为「两层朝向来袭点的折射环（白 0.15→1.65×scale，
+    1 tick 后反向细赤环 1.25×scale→0.12）+ 星芒 + 回弹光带 + 6 火星 + 柔光」+ 
+  `SpatialWarpFx.trigger(0.16~0.30, 5)` + `ScreenFlash` 0.055 + 轻震。
+- 起手 `cast` 的 `vector_reflection`：去身前晶格，改为 2 圈收束环 + 柔光。
+- 起手 `cast` 的 `vector_deviation`：沿用原 3 圈收束环 + 柔光。
+
+**HUD 开关状态**
+
+- 新增 `client/state/ClientVectorFieldState`（`Set<ResourceLocation>`）：`VectorFx.field` 收到
+  `FIELD phase=2` → 置 ON，`phase=0` → 置 OFF，`phase=1` 不动（修复了第一版把脉冲误当 OFF 的
+  问题）；`SkillFxEngine.clear()`（断线 / 切世界）清空。
+- `HudRenderer`：ACTIVE SKILL 面板右上标签新增 **`FIELD ON`**（青色呼吸）—— 选中的技能是
+  `vector_deviation` / `vector_reflection` 且场开着时显示，关掉或换到别的技能即回 `READY`。
+- 冷却：`vector_deviation` 20→**8**、`vector_reflection` 24→**8**（总时长 11 tick + 8 = 19 tick，
+  开关切换跟手，不会被旧冷却卡住）。
+
+### 9.3 随动
+
+- `tools/ability_pack_v4.py`：plasma 改为 `w=60 / i=2 / r=14 / range=32 / pose=gather`；
+  偏移 / 反射 `cooldown=8`；重新生成技能 JSON / 动作（`plasma_generation` 动作 3.8s）/
+  lang（不变）/ 图标（不变）。
+- `PlasmaStrike` 的 focus / 速度常量与 `VectorFx.plasmaFocus` 同值：前 4 / 上 11 / 1.5 格每 tick。
+- 未改：`SkillType` 字段、`SkillLegacyMigration` 映射（技能 id 未变）、其它 12 本源。
+
+### 9.4 验证（2026-12-18 第二轮）
+
+> 注：本轮按用户要求「测试交给用户」，不再追加实机验收循环；以下为改完后跑过的快速核对。
+
+| 项 | 结果 |
+|---|---|
+| `gradlew build` | BUILD SUCCESSFUL |
+| 迁移（新拷贝的 v3 旧存档上线） | `[vector] Player628 的矢量操作旧技能已迁移到 v4（7）` |
+| 偏移场折射 | 箭 `Motion` `(1.5, 0, 0)` → **`(-0.617, -0.0995, 1.653)`**（绕视线约 60° 偏到 +z 侧上方）；`Owner` 变为玩家 UUID；玩家 HP 210→210 |
+| 偏移场 debuff | 场内僵尸 `active_effects` = slowness amp1 / mining_fatigue amp1 / weakness amp0，duration 34 |
+| 反射场能量 | 1000 → 980.2（开启后 1s）；1.5s 后 980.2 → 953.2（27 = 0.9×30 tick，确认反射场开着） |
+| 反射场 HUD | 选中 `vector_reflection` 且场开着 → 面板右上显示 **`FIELD ON`**（`.screenshots/vector-v4/10-field-on-hud.png`） |
+| 等离子体 | `/dsh cast plasma_generation`：60 tick 头顶聚能（`plasma-02..06-charge.png`）；随后发射、落点爆炸；目标铁傀儡被清掉（伤害 > 100，含面板倍率），**施术者 HP 210→210**、落点留下爆坑（`plasma-08..11`）；无 ERROR / Exception / `[vfx]` 日志 |
+| 互斥 | 偏移场开着时施放反射 → 能量抽取速率从 0.5/tick 变为 0.9/tick（偏移已关、反射已开），无报错 |
+
+**未做的验证**：按用户要求停止继续实机循环；`vector_reflection` 的伤害反弹 / 投射物掉头 /
+过滤阴性状态在 v4.0 已验证（本轮逻辑未改），偏移场折射与 HUD 已在上表核对。若数值或手感需要
+再调，参数集中在：`VectorFieldService` 顶部常量、`PlasmaStrike` 顶部常量、`VectorFx` 的配色与
+尺寸、`tools/ability_pack_v4.py` 的技能表。

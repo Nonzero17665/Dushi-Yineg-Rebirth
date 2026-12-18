@@ -1,9 +1,9 @@
 {
-	"windup": 12,
-	"impact_window": 4,
-	"recovery": 16,
+	"windup": 60,
+	"impact_window": 2,
+	"recovery": 14,
 	"shape": "forward_box",
-	"range": 12.0,
+	"range": 32.0,
 	"angle": 360.0,
 	"damage": 78.0,
 	"cost": 150.0,

@@ -112,6 +112,8 @@ public final class Dushiyineng implements ModInitializer {
 		com.dushiyineng.combat.SpeedsterDodge.init();
 		com.dushiyineng.combat.GradeDefense.init();
 		com.dushiyineng.combat.VectorFieldService.init();
+		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(
+				server -> com.dushiyineng.combat.PlasmaStrike.clear());
 		com.dushiyineng.quest.QuestService.init();
 		DialogueService.init();
 		CityService.init();
@@ -443,6 +445,7 @@ public final class Dushiyineng implements ModInitializer {
 				com.dushiyineng.combat.ShadowField.tickLevel(level);
 				com.dushiyineng.combat.SpatialField.tickLevel(level);
 				com.dushiyineng.combat.VectorFieldService.tickLevel(level);
+				com.dushiyineng.combat.PlasmaStrike.tickLevel(level);
 			com.dushiyineng.quest.QuestService.tickLevel(level);
 			com.dushiyineng.trial.TrialService.tick(level);
 			com.dushiyineng.party.PartyService.tick(level);
