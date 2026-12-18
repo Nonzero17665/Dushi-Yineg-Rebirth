@@ -19,7 +19,8 @@
 - 不再绘制旧的中下方六格技能栏；
 - 不再绘制中下方选中技能卡、右上角地点/时间/状态芯片；
 - 不再绘制自绘准星（原版准星恢复）、屏幕四角括号、右侧刻度尺；
-- 不再在 HUD 中显示能量 / 个人评定 / 能力名；这些留在档案面板；
+- 不再在 HUD 中显示个人评定 / 能力名；这些留在档案面板；
+- **v4.3 增补**：面板底部重新加回一条能量条（实时显示当前能量 / 上限），见 §7；
 - 其他任何 Screen（档案、能力树、觉醒、地图、技能轮盘、商店、对话等）**一律未改**；
   原版快捷栏、血条、饥饿、准星、聊天也保持原样。
 
@@ -102,3 +103,24 @@
 - `src/client/java/com/dushiyineng/client/state/ClientChargeState.java`：只读 `maxTicks / minorRatio / majorRatio`。
 - 未改：`Chrome` / `Palette` / `Txt` / `DshScreen` / `AbilityTreeScreen` / `SkillWheelScreen` /
   其他任何 Screen、mixins、网络包、服务端逻辑。
+
+## 7. v4.3 增补：面板内能量条（2026-12-18）
+
+用户要求：「帮我在玩家第一人称左上角的 HUD 框内添加能量条，实时显示玩家当前的能量」。
+
+- 数据源：`ClientProfile.energy()` / `ClientProfile.max()`（服务端 `DshNetworking.sendProfile`
+  每 5 tick = 4 Hz 广播一次，施法扣能、每 tick 回能都会反映出来；`ClientProfile.energyRatio()`
+  已存在）。不新增网络包、不改服务端。
+- 位置：仍在唯一的左上角面板内。面板高度 **62 → 87** 参考单位（`x=18*s, y=16*s, w=208*s`），
+  原技能内容坐标不动（底部细轨改为固定 `y + 54*s`，不再贴面板底），新块接在细轨下面。
+- 能量块布局（新增 `HudRenderer.drawEnergySection`）：
+  - 左侧小标 `ENERGY`（tracked 字距，`micro` 字号，`TEXT_DIM`）；
+  - 右侧数值 `当前 / 上限`（`%.0f / %.0f`，例如 `432 / 1000`，右对齐，颜色随能量状态）；
+  - 一条宽 `w-2*pad`、高 `6*s` 的连续填充条：1px 半透明白描边 + 深色轨 `0xB008111A`，
+    填充为 `ENERGY` 青绿 `0xFF7DF7E4`，顶部压一条 1/3 高亮；未满时填充头一根白色刻线；
+    25 / 50 / 75% 三道压暗刻度。
+  - 语义色（沿用 HUD v2）：正常青绿 → ≤30% 琥珀 `AMBER` → ≤12% 玫红 `ROSE` 且 150ms 正弦呼吸；
+    数值文字同色。
+  - 面板淡出（待机 72% 透明度）照旧作用于整块面板；**能量下降超过 0.5（施法 / 蓄力 / 开关节流）
+    时调用 `pulse()` 唤醒面板**（`lastEnergy` 追踪），纯回能不会一直钉在满亮。
+- 未动：`SkillWheelScreen`、任何 Screen、mixins、网络协议、服务端逻辑、原版快捷栏/血条。

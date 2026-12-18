@@ -25,7 +25,8 @@ import org.jetbrains.annotations.Nullable;
  * <p>按用户验收意见连续收敛：中下方六格技能栏、选中的底部技能卡、右上角地点 / 状态芯片、
  * 屏幕四角刻度与自绘准星全部移除；HUD 仅保留左上角这一块，框内只显示当前选中的技能：
  * 图标、名称、槽位 / 施放键提示，以及轻量的 READY / CHARGE / GUARD / CAST / TEMPORAL 状态标签。
- * 能量、个人评定等其它信息留给档案面板，不再占用第一人称视野。
+ * 面板底部另有能量条（v4.3）：实时显示当前能量 / 上限与填充比例，施法掉能时唤醒面板。
+ * 个人评定等其它信息仍留给档案面板。
  *
  * <p>视觉参考 AcademyCraft-Reborn：深色半透明平面 + 细白线做结构，青色只表示在线 /
  * 就绪，琥珀只表示蓄力，品红只表示告急，紫色只表示时缓 / 加速；方形 + 1px 切角，
@@ -45,6 +46,8 @@ public final class HudRenderer {
 	private static final int ROSE = 0xFFFF6C8A;
 	private static final int VIOLET = 0xFFB7A4FF;
 	private static final int COOLDOWN = 0xFFC9D6E2;
+	/** 能量条填充色（青绿）；告急时换成琥珀 / 玫红。 */
+	private static final int ENERGY = 0xFF7DF7E4;
 
 	private static long lastActiveAt;
 	private static int lastActiveSlot = -1;
@@ -55,6 +58,7 @@ public final class HudRenderer {
 	private static boolean lastTemporal;
 	private static boolean lastHaste;
 	private static boolean lastField;
+	private static float lastEnergy;
 
 	private HudRenderer() {
 	}
@@ -99,6 +103,12 @@ public final class HudRenderer {
 		if (charging || guarding || casting || temporal || haste || field) {
 			pulse();
 		}
+		// 能量条：服务端每 5 tick 同步一次 ClientProfile；掉能（施法 / 蓄力 / 开关场抽能）时唤醒面板。
+		float energyNow = ClientProfile.energy();
+		if (energyNow < lastEnergy - 0.5F) {
+			pulse();
+		}
+		lastEnergy = energyNow;
 
 		int screenWidth = graphics.guiWidth();
 		int screenHeight = graphics.guiHeight();
@@ -126,7 +136,8 @@ public final class HudRenderer {
 		int x = Math.round(18.0F * s);
 		int y = Math.round(16.0F * s);
 		int w = Math.round(208.0F * s);
-		int h = Math.round(62.0F * s);
+		// 62 → 87：底部多出 ~25 格给能量条（标签 / 数值 / 条）
+		int h = Math.round(87.0F * s);
 		int cut = Math.max(2, Math.round(5.0F * s));
 		float micro = Math.max(0.55F, Math.min(0.86F, s * 0.78F));
 		float title = Math.max(0.84F, Math.min(1.24F, s * 1.06F));
@@ -209,7 +220,7 @@ public final class HudRenderer {
 		int bx = iconX;
 		int bw = w - pad * 2;
 		int bh = Math.max(2, Math.round(4.0F * s));
-		int by = y + h - Math.round(8.0F * s);
+		int by = y + Math.round(54.0F * s);
 		float cooldown = filled ? ClientCooldowns.ratio(skill) : 0.0F;
 		if (charging) {
 			drawSegmentedBar(g, bx, by, bw, bh, chargeRatio, stateColor, alpha * statePulse, 0.78F);
@@ -221,6 +232,49 @@ public final class HudRenderer {
 			HoloUi.vTick(g, bx + bw - 1, by, by + bh, 1, HoloUi.mul(accent, alpha * 0.7F));
 			HoloUi.diamond(g, bx + bw / 2, by + bh / 2, Math.max(1, Math.round(1.4F * s)),
 					HoloUi.mul(accent, alpha * 0.6F));
+		}
+		drawEnergySection(g, s, alpha, x, y, w, pad, micro);
+	}
+
+	/**
+	 * 面板底部的能量条（v4.3）：`ENERGY` 小标 + 右侧「当前 / 上限」数值 + 一条连续填充条。
+	 *
+	 * <p>数据来自 {@link ClientProfile#energy()} / {@link ClientProfile#max()} —— 服务端每 5 tick
+	 * （4 Hz）同步一次，施法扣能 / 回能都能看到变化。填充色：正常青绿，≤30% 琥珀，≤12% 玫红
+	 * 并做呼吸提示（沿用 HUD v2 的语义色：玫红只留给「能量告急」）。
+	 */
+	private static void drawEnergySection(GuiGraphics g, float s, float alpha, int x, int y, int w, int pad,
+			float micro) {
+		float max = Math.max(1.0F, ClientProfile.max());
+		float energy = Math.max(0.0F, Math.min(max, ClientProfile.energy()));
+		float ratio = energy / max;
+		int color = ratio <= 0.12F ? ROSE : ratio <= 0.30F ? AMBER : ENERGY;
+		float pulse = ratio <= 0.12F ? 0.70F + 0.30F * (float) Math.sin(Util.getMillis() / 150.0) : 1.0F;
+		int labelY = y + Math.round(62.0F * s);
+		HoloUi.text(g, Txt.tracked("ENERGY"), x + pad, labelY, micro, HoloUi.mul(TEXT_DIM, alpha));
+		String value = String.format(Locale.ROOT, "%.0f / %.0f", energy, max);
+		HoloUi.textRight(g, value, x + w - pad, labelY, micro, HoloUi.mul(color, alpha * pulse), false);
+		// 轨道（与底部细轨同一套 1px 描边 + 深色底）
+		int barX = x + pad;
+		int barW = w - pad * 2;
+		int barH = Math.max(3, Math.round(6.0F * s));
+		int barY = y + Math.round(73.0F * s);
+		g.fill(barX - 1, barY - 1, barX + barW + 1, barY + barH + 1, HoloUi.mul(0x40FFFFFF, alpha));
+		g.fill(barX, barY, barX + barW, barY + barH, HoloUi.mul(0xB008111A, alpha));
+		int fillW = Math.round(barW * ratio);
+		if (fillW > 0) {
+			g.fill(barX, barY, barX + fillW, barY + barH, HoloUi.mul(color, alpha * pulse));
+			g.fill(barX, barY, barX + fillW, barY + Math.max(1, barH / 3),
+					HoloUi.mul(0x55FFFFFF, alpha * pulse));
+			if (ratio < 1.0F) {
+				HoloUi.vTick(g, Math.max(barX, barX + fillW - 1), barY - 1, barY + barH + 1, 1,
+						HoloUi.mul(0xD8FFFFFF, alpha));
+			}
+		}
+		// 25 / 50 / 75% 刻度（压暗细线，不抢填充）
+		for (int i = 1; i <= 3; i++) {
+			int tx = barX + barW * i / 4;
+			g.fill(tx, barY, tx + 1, barY + barH, HoloUi.mul(0x3A000000, alpha));
 		}
 	}
 
